@@ -70,6 +70,43 @@ describe("diffWorldSchemas", () => {
     expect(diff.changes).toContainEqual({ kind: "meta", op: "modified", id: "name", name: "name", fields: [{ field: "name", before: "A", after: "B" }] });
   });
 
+  it("includes added and removed content only in detailed diffs", () => {
+    const prev = w({
+      entries: [{ id: "old", name: "旧", content: "被删掉的", portrait: "@asset:old" } as any],
+      rootComponent: { files: { "gone.tsx": "bye" } } as any,
+      routes: [{ id: "old-route", name: "Old route", guidance: "Take the old path" } as any],
+      endings: [{ id: "old-ending", name: "Old ending", prose: "The old ending" } as any],
+    });
+    const next = w({
+      entries: [{ id: "new", name: "新", content: "新写的", portrait: "@asset:new" } as any],
+      rootComponent: { files: { "panel.tsx": "hi" } } as any,
+      routes: [{ id: "new-route", name: "New route", guidance: "Take the new path" } as any],
+      endings: [{ id: "new-ending", name: "New ending", prose: "The new ending" } as any],
+    });
+    const before = structuredClone(prev);
+    const after = structuredClone(next);
+    const diff = diffWorldSchemas(prev, next, { detail: true });
+    for (const [id, field, value, op] of [
+      ["old", "content", "被删掉的", "removed"],
+      ["new", "content", "新写的", "added"],
+      ["old", "portrait", "@asset:old", "removed"],
+      ["new", "portrait", "@asset:new", "added"],
+      ["old-route", "guidance", "Take the old path", "removed"],
+      ["new-route", "guidance", "Take the new path", "added"],
+      ["old-ending", "prose", "The old ending", "removed"],
+      ["new-ending", "prose", "The new ending", "added"],
+      ["gone.tsx", "gone.tsx", "bye", "removed"],
+      ["panel.tsx", "panel.tsx", "hi", "added"],
+    ]) {
+      expect(diff.changes.find(change => change.id === id)?.fields).toContainEqual({
+        field, before: op === "removed" ? value : "", after: op === "added" ? value : "",
+      });
+    }
+    expect(diffWorldSchemas(prev, next).changes.every(change => change.fields === undefined)).toBe(true);
+    expect(prev).toEqual(before);
+    expect(next).toEqual(after);
+  });
+
   it("returns empty diff for identical schemas", () => {
     const a = w({ entries: [{ id: "e1", name: "x", content: "c" } as any] });
     expect(diffWorldSchemas(a, a).changes).toEqual([]);

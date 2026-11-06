@@ -1,3 +1,4 @@
+import { withSessionHistoryMutation } from "@/lib/session-history-operations";
 import "../music-dj/youtube-player.css";
 import { YouTubeMusicPlayer } from "../music-dj/youtube-player";
 import { useMusicDj } from "../music-dj/use-music-dj";
@@ -505,11 +506,11 @@ export function WorldRenderer({
           return;
         case "swipeMessage": {
           const sid = sessionIdRef.current;
-          if (!sid) return Promise.resolve({});
+          if (!sid || useChatStore.getState().isStreaming || useChatStore.getState().session?.id !== sid) return Promise.resolve({});
           const [swipeMsgId, direction] = args as [string, "left" | "right"];
           if (isPendingMessageId(swipeMsgId)) return Promise.resolve({});
           const apiBase = import.meta.env.VITE_API_URL || "";
-          return fetch(`${apiBase}/api/messages/${swipeMsgId}/swipe`, {
+          return withSessionHistoryMutation(sid, () => fetch(`${apiBase}/api/messages/${swipeMsgId}/swipe`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             credentials: "include",
@@ -519,6 +520,7 @@ export function WorldRenderer({
             const json = await r.json();
             const data = json.data ?? json;
             const store = (await import("@/stores/chat")).useChatStore.getState();
+            if (store.session?.id !== sid) return {};
             if (data.content !== undefined) {
               store.updateMessage(swipeMsgId, {
                 content: data.content,
@@ -540,7 +542,7 @@ export function WorldRenderer({
               } : {});
             }
             return data;
-          }).catch(() => ({}));
+          }).catch(() => ({})));
         }
         case "navigateTo":
           currentApi.navigateTo?.(args[0] as string);
@@ -644,11 +646,9 @@ export function WorldRenderer({
         // ── Message revert / branch ──
         case "revertToMessage": {
           const sid = sessionIdRef.current;
-          if (!sid) return Promise.resolve(undefined);
+          if (!sid || useChatStore.getState().isStreaming || useChatStore.getState().session?.id !== sid) return Promise.resolve(undefined);
           if (isPendingMessageId(args[0])) return Promise.resolve(undefined);
-          return import("@/stores/chat").then((m) =>
-            m.useChatStore.getState().revertToMessage(args[0] as string)
-          );
+          return useChatStore.getState().revertToMessage(args[0] as string);
         }
         case "branchFromMessage": {
           const sid = sessionIdRef.current;
@@ -726,10 +726,11 @@ export function WorldRenderer({
         // ── Chat actions ──
         case "editMessage": {
           const sid = sessionIdRef.current;
-          if (!sid) return Promise.resolve(false);
+          if (!sid || useChatStore.getState().isStreaming || useChatStore.getState().session?.id !== sid) return Promise.resolve(false);
           const [messageId, content] = args as [string, string];
           if (isPendingMessageId(messageId)) return Promise.resolve(false);
-          return fetch(`${apiBase}/api/messages/${messageId}`, {
+          const generationStopNonce = useChatStore.getState().generationStopNonce;
+          return withSessionHistoryMutation(sid, () => fetch(`${apiBase}/api/messages/${messageId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             credentials: "include",
@@ -737,34 +738,41 @@ export function WorldRenderer({
           }).then(async (r) => {
             if (!r.ok) return false;
             const { data } = await r.json();
-            const store = (await import("@/stores/chat")).useChatStore.getState();
+            const store = useChatStore.getState();
             if (store.session?.id !== sid) return false;
             store.updateMessage(messageId, data);
+            return true;
+          }).catch(() => false)).then((success) => {
+            if (!success) return false;
+            const store = useChatStore.getState();
+            if (store.session?.id !== sid) return false;
+            if (store.generationStopNonce !== generationStopNonce) return true;
             const msgs = store.messages;
             const lastMsg = msgs[msgs.length - 1];
             const secondToLast = msgs[msgs.length - 2];
-            if (lastMsg?.role === "assistant" && secondToLast?.id === messageId) {
+            if (lastMsg?.role === "assistant" && secondToLast?.id === messageId && secondToLast.role === "user") {
               store.regenerateMessage(lastMsg.id);
             } else if (lastMsg?.id === messageId && lastMsg.role === "user") {
               store.continueLastMessage();
             }
             return true;
-          }).catch(() => false);
+          });
         }
         case "deleteMessage": {
           const sid = sessionIdRef.current;
-          if (!sid) return Promise.resolve(false);
+          if (!sid || useChatStore.getState().isStreaming || useChatStore.getState().session?.id !== sid) return Promise.resolve(false);
           const [msgId] = args as [string];
           if (isPendingMessageId(msgId)) return Promise.resolve(false);
-          return fetch(`${apiBase}/api/messages/${msgId}`, {
+          return withSessionHistoryMutation(sid, () => fetch(`${apiBase}/api/messages/${msgId}`, {
             method: "DELETE",
             credentials: "include",
           }).then(async (r) => {
             if (!r.ok) return false;
-            const store = (await import("@/stores/chat")).useChatStore.getState();
+            const store = useChatStore.getState();
+            if (store.session?.id !== sid) return false;
             store.removeMessage(msgId);
             return true;
-          }).catch(() => false);
+          }).catch(() => false));
         }
         case "regenerateMessage": {
           const sid = sessionIdRef.current;

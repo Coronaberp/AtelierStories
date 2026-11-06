@@ -99,7 +99,7 @@ export function diffWorldSchemas(
     const nextMap = indexById(spec.get(next));
     for (const [id, row] of nextMap) {
       if (!prevMap.has(id)) {
-        changes.push({ kind: spec.kind, op: "added", id, name: labelOf(row, id) });
+        changes.push({ kind: spec.kind, op: "added", id, name: labelOf(row, id), ...(detail ? { fields: diffFields({}, row, spec.fields) } : {}) });
       } else {
         const fields = diffFields(prevMap.get(id)!, row, spec.fields);
         if (fields.length > 0) {
@@ -108,7 +108,7 @@ export function diffWorldSchemas(
       }
     }
     for (const [id, row] of prevMap) {
-      if (!nextMap.has(id)) changes.push({ kind: spec.kind, op: "removed", id, name: labelOf(row, id) });
+      if (!nextMap.has(id)) changes.push({ kind: spec.kind, op: "removed", id, name: labelOf(row, id), ...(detail ? { fields: diffFields(row, {}, spec.fields) } : {}) });
     }
   }
 
@@ -117,13 +117,13 @@ export function diffWorldSchemas(
   const nextFiles = ((next.rootComponent as unknown as Row | undefined)?.files as Record<string, string> | undefined) ?? {};
   for (const name of Object.keys(nextFiles)) {
     if (!(name in prevFiles)) {
-      changes.push({ kind: "customUI", op: "added", id: name, name });
+      changes.push({ kind: "customUI", op: "added", id: name, name, ...(detail ? { fields: [{ field: name, before: "", after: nextFiles[name]! }] } : {}) });
     } else if (prevFiles[name] !== nextFiles[name]) {
       changes.push({ kind: "customUI", op: "modified", id: name, name, ...(detail ? { fields: [{ field: name, before: prevFiles[name]!, after: nextFiles[name]! }] } : {}) });
     }
   }
   for (const name of Object.keys(prevFiles)) {
-    if (!(name in nextFiles)) changes.push({ kind: "customUI", op: "removed", id: name, name });
+    if (!(name in nextFiles)) changes.push({ kind: "customUI", op: "removed", id: name, name, ...(detail ? { fields: [{ field: name, before: prevFiles[name]!, after: "" }] } : {}) });
   }
 
   const prevStructured = prev.settings?.storyStructureEnabled ?? true;

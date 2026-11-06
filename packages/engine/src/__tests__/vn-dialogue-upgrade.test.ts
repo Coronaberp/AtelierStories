@@ -14,6 +14,13 @@ const oldChoiceSpans = `function choiceSpans(text) {
   }));
 }`;
 
+function legacyMenuSource(): string {
+  return readFileSync(new URL("index.tsx", source), "utf8").replace(
+    /function Menu\(\{ api, (?:currentMessage, )?onClose, setPanel, settings, onSetting, busy, run(?:, onRestore)? \}\)/,
+    "function Menu({ api, onClose, setPanel, settings, onSetting, busy, run })",
+  );
+}
+
 function savedRoot(): RootComponent {
   let dialogue = readFileSync(new URL("dialogue-spans.ts", source), "utf8");
   dialogue = dialogue.replace(/^.*if \(closing &&.*$/m, `    ${oldGuard}`);
@@ -51,7 +58,7 @@ it("does not change an unrelated authored renderer", () => {
 
 it("upgrades saved choice labels without replacing authored interface code", () => {
   const root = savedRoot();
-  root.files!["index.tsx"] = readFileSync(new URL("index.tsx", source), "utf8")
+  root.files!["index.tsx"] = legacyMenuSource()
     .replace(/^import \{ ChoiceText, plainChoiceText \} from "\.\/choice-text";\n/m, "")
     .replace('<ChoiceText text={playerText(choice, api.user?.name)} />', '<span>{choice}</span>')
     .replace('aria-label={plainChoiceText(playerText(choice, api.user?.name))}', 'aria-label={choice}') + '\n// Authored menu stays.\n';
@@ -76,7 +83,7 @@ it('repairs the shipped saved choice formatter while retaining surrounding custo
 
 it('moves the old shipped Persona button into a greeting-only row without touching status configuration', () => {
   const root = savedRoot();
-  let index = readFileSync(new URL('index.tsx', source), 'utf8');
+  let index = legacyMenuSource();
   const row = /          <div className="vn-menu-action-row vn-menu-persona-row"[\s\S]*?\n          <\/div>/.exec(index)![0];
   index = index.replace(row, '').replace('import { canSelectPersona } from "./persona-menu";\n', '').replace('  const personaAvailable = canSelectPersona(api);\n', '');
   const button = '{api.sessionId && !api.readOnly && <button className="vn-menu-item vn-menu-persona" onClick={() => { onClose(); api.openPersonaManager(); }}><Icons.UserRound /><span>Persona</span></button>}';
@@ -95,7 +102,7 @@ it('moves the old shipped Persona button into a greeting-only row without touchi
 
 it('centers the shipped Export button when Persona is hidden without replacing custom menu code', () => {
   const root = savedRoot();
-  root.files['index.tsx'] = readFileSync(new URL('index.tsx', source), 'utf8')
+  root.files['index.tsx'] = legacyMenuSource()
     .replace('style={{ gridColumn: personaAvailable ? 2 : "1 / -1", justifySelf: personaAvailable ? undefined : "center", width: personaAvailable ? undefined : "fit-content" }}', 'style={{ gridColumn: 2 }}')
     + '\n// Authored menu customization stays.\n';
   root.files['persona-menu.ts'] = readFileSync(new URL('persona-menu.ts', source), 'utf8');

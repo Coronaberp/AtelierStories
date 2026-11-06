@@ -18,6 +18,7 @@ import { useAssetStore, type Asset } from "@/stores/assets";
 import { useUserAssetStore, type UserAsset } from "@/stores/user-assets";
 import { getUploadMetadata } from "@/lib/asset-upload";
 import { cardImageUrl, fallbackToOriginalOnError } from "@/lib/asset-url";
+import { feedback } from "@/lib/feedback";
 
 interface AssetPickerProps {
   worldId: string;
@@ -45,11 +46,15 @@ export function AssetPicker({ worldId, filterType, onSelect, onClose }: AssetPic
   const alive = useRef(true);
   const selection = useRef(0);
   const lifecycle = useRef(new AbortController());
-  const { assets, loading, uploading, uploadingCount, uploadProgress: progress, fetchAssets, uploadAsset } = useAssetStore();
+  const { assets, loading, fetchAssets } = useAssetStore();
   const {
     assets: globalAssets,
     loading: globalLoading,
     fetchAssets: fetchGlobalAssets,
+    uploadAsset,
+    uploading,
+    uploadingCount,
+    uploadProgress: progress,
   } = useUserAssetStore();
   const [search, setSearch] = useState("");
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
@@ -69,23 +74,51 @@ export function AssetPicker({ worldId, filterType, onSelect, onClose }: AssetPic
     fetchGlobalAssets({ page: 1, ...(filterType ? { type: filterType } : {}) });
   }, [worldId, fetchAssets, fetchGlobalAssets, filterType]);
 
+  const selectAsset = useCallback(async (asset: Asset | UserAsset, token: number, signal: AbortSignal) => {
+    const isCurrent = () => alive.current && currentScope.current === scope && !signal.aborted && token === selection.current;
+    if (!isCurrent()) return false;
+    if (!assets.some((item) => item.id === asset.id)) {
+      let linked = false;
+      try {
+        const response = await fetch(`${apiBase}/api/worlds/${worldId}/asset-refs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ assetId: asset.id }),
+          signal,
+        });
+        linked = response.ok;
+      } catch {
+        linked = false;
+      }
+      if (!isCurrent()) return false;
+      if (!linked) {
+        feedback.error(t("assetPicker.linkFailed", "Couldn't add this asset to the card. Try again."));
+        return false;
+      }
+    }
+    if (!isCurrent()) return false;
+    selection.current++;
+    onSelect(`@asset:${asset.id}`);
+    return true;
+  }, [worldId, assets, onSelect, scope, t]);
+
+  const handleSelectAsset = useCallback((asset: Asset | UserAsset) =>
+    selectAsset(asset, ++selection.current, lifecycle.current.signal), [selectAsset]);
+
   const uploadSingleFile = useCallback(async (file: File, context?: ImageImportContext) => {
     const token = ++selection.current;
     const signal = context ? AbortSignal.any([context.signal, lifecycle.current.signal]) : lifecycle.current.signal;
     if (signal.aborted) { if (context) signal.throwIfAborted(); return null; }
     const { type } = getUploadMetadata(file, filterType);
-    const asset = await uploadAsset(worldId, file, type, { signal, onProgress: context?.onProgress, silent: !!context });
+    const asset = await uploadAsset(file, type, undefined, { signal, onProgress: context?.onProgress, silent: !!context });
     if (signal.aborted) { if (context) signal.throwIfAborted(); return null; }
     if (!alive.current || currentScope.current !== scope || token !== selection.current) {
       if (context) throw new Error(t("imageImport.failed"));
       return null;
     }
-    if (asset) {
-      selection.current++;
-      onSelect(`@asset:${asset.id}`);
-    }
-    return asset;
-  }, [filterType, onSelect, uploadAsset, worldId, scope, t]);
+    return asset && await selectAsset(asset, token, signal) ? asset : null;
+  }, [filterType, selectAsset, uploadAsset, scope, t]);
 
   const handleUpload = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,32 +179,6 @@ export function AssetPicker({ worldId, filterType, onSelect, onClose }: AssetPic
     }
     return true;
   });
-
-  const handleSelectAsset = useCallback(
-    async (asset: Asset | UserAsset) => {
-      const token = ++selection.current;
-      const signal = lifecycle.current.signal;
-      // If it's a global asset, auto-create reference for this world
-      const isGlobal = !assets.some((a) => a.id === asset.id);
-      if (isGlobal) {
-        try {
-          await fetch(`${apiBase}/api/worlds/${worldId}/asset-refs`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ assetId: asset.id }),
-            signal,
-          });
-        } catch {
-          // Best-effort
-        }
-      }
-      if (!alive.current || currentScope.current !== scope || signal.aborted || token !== selection.current) return;
-      selection.current++;
-      onSelect(`@asset:${asset.id}`);
-    },
-    [worldId, assets, onSelect, scope]
-  );
 
   const isLoading = loading || globalLoading;
 

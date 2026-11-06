@@ -1,3 +1,4 @@
+import { afterSessionHistory, whenSessionHistorySettled, withSessionHistoryMutation } from "../lib/session-history-operations";
 import { listenerModeForSession } from "../features/music-dj/preferences";
 import { canSelectStoryOpening } from "@/lib/can-select-story-opening";
 import { findReplyRecoveryAnchor, hasReplyAfterAnchor } from "../features/chat/reply-recovery";
@@ -349,6 +350,7 @@ interface ChatState {
   streamingBg: string | null;
   streamStartTime: number | null;
   abortController: AbortController | null;
+  generationStopNonce: number;
 
   // AI-provided choices
   pendingChoices: string[];
@@ -801,6 +803,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   streamingBg: null,
   streamStartTime: null,
   abortController: null,
+  generationStopNonce: 0,
   pendingChoices: [],
   pendingSilentChanges: [],
   checkpoints: [],
@@ -1100,6 +1103,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // Add user message immediately so it appears in chat before AI responds
     const retryMessageId = retry?.userMessageId ?? existingUserMessageId;
     const tempUserMsgId = retryMessageId ?? `__pending_${Date.now()}`;
+    const optimisticUserMessage: Message = {
+      id: tempUserMsgId,
+      sessionId: session.id,
+      role: "user",
+      content,
+      attachments: attachments?.map(a => ({ type: a.type, name: a.name, mimeType: a.mimeType, url: `data:${a.mimeType};base64,${a.data}` })),
+      createdAt: new Date().toISOString(),
+    };
     set((s) => ({
       isStreaming: true,
       streamingContent: "",
@@ -1111,17 +1122,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       pendingChoices: [],
       pendingSilentChanges: [],
       error: null,
-      messages: retryMessageId ? s.messages : [
-        ...s.messages,
-        {
-          id: tempUserMsgId,
-          sessionId: session.id,
-          role: "user" as const,
-          content,
-          attachments: attachments?.map(a => ({ type: a.type, name: a.name, mimeType: a.mimeType, url: `data:${a.mimeType};base64,${a.data}` })),
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      messages: retryMessageId ? s.messages : [...s.messages, optimisticUserMessage],
     }));
 
     const sseUrl = `${apiBase}/api/sessions/${session.id}/messages`;
@@ -1540,10 +1541,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // sit in "streaming" until the flush finished.
     const preflight = new AbortController();
     set({ abortController: preflight });
-    void whenSessionStateSettled()
+    void Promise.all([whenSessionStateSettled(), whenSessionHistorySettled(session.id)])
       .catch(() => {})
       .then(() => {
-        if (preflight.signal.aborted) return; // stopped while the flush drained
+        if (preflight.signal.aborted || get().session?.id !== session.id) return;
+        set((state) => ({
+          messages: !retryMessageId && !state.messages.some(message => message.id === tempUserMsgId)
+            ? [...state.messages, optimisticUserMessage]
+            : state.messages,
+          pendingChoices: [],
+          pendingSilentChanges: [],
+        }));
         startSSE(useModel);
       });
   },
@@ -1655,7 +1663,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       error: null,
     });
 
-    const controller = connectSSE(
+    const controller = afterSessionHistory(session.id, () => connectSSE(
       `${apiBase}/api/messages/${messageId}/regenerate`,
       {
         method: "POST",
@@ -1870,7 +1878,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           },
         },
       }
-    );
+    ));
 
     set({ abortController: controller });
   },
@@ -1903,7 +1911,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       error: null,
     });
 
-    const controller = connectSSE(
+    const controller = afterSessionHistory(session.id, () => connectSSE(
       `${apiBase}/api/sessions/${session.id}/messages`,
       {
         method: "POST",
@@ -2124,14 +2132,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
           },
         },
       }
-    );
+    ));
 
     set({ abortController: controller });
   },
 
   stopGeneration: () => {
     fallbackReplay = null;
-    set({ modelFallback: null });
+    set((state) => ({ modelFallback: null, generationStopNonce: state.generationStopNonce + 1 }));
     const { abortController, session } = get();
     _isSending = false;
     // Cancel any connection-loss recovery poll — the user chose to stop.
@@ -2191,30 +2199,33 @@ export const useChatStore = create<ChatState>((set, get) => ({
         retryAction(() => void get().revertLastExchange()),
       );
 
-    try {
-      const res = await fetch(`${apiBase}/api/sessions/${session.id}/revert`, {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Revert failed" }));
-        console.warn("Revert failed:", (err as { error: string }).error);
+    return withSessionHistoryMutation(session.id, async () => {
+      try {
+        const res = await fetch(`${apiBase}/api/sessions/${session.id}/revert`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: "Revert failed" }));
+          console.warn("Revert failed:", (err as { error: string }).error);
+          fail();
+          return;
+        }
+        const { data } = await res.json();
+        if (get().session?.id !== session.id) return;
+        const newGameState = ((data.state as Record<string, unknown>)
+          ?.variables as Record<string, number | string | boolean | Record<string, unknown> | unknown[]>) ?? {};
+        set({
+          messages: data.messages ?? [],
+          pendingChoices: pendingChoicesFromMessages(data.messages ?? []),
+          gameState: newGameState,
+          storyProgress: ((data.state as StoryState | undefined)?.story ?? { status: "playing" }) as StoryProgress,
+          pendingSilentChanges: [],
+        });
+      } catch {
         fail();
-        return;
       }
-      const { data } = await res.json();
-      const newGameState = ((data.state as Record<string, unknown>)
-        ?.variables as Record<string, number | string | boolean | Record<string, unknown> | unknown[]>) ?? {};
-      set({
-        messages: data.messages ?? [],
-        pendingChoices: pendingChoicesFromMessages(data.messages ?? []),
-        gameState: newGameState,
-        storyProgress: ((data.state as StoryState | undefined)?.story ?? { status: "playing" }) as StoryProgress,
-        pendingSilentChanges: [],
-      });
-    } catch {
-      fail();
-    }
+    });
   },
 
   revertToMessage: async (messageId: string) => {
@@ -2226,32 +2237,35 @@ export const useChatStore = create<ChatState>((set, get) => ({
         retryAction(() => void get().revertToMessage(messageId)),
       );
 
-    try {
-      const res = await fetch(`${apiBase}/api/sessions/${session.id}/revert`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ messageId }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Revert failed" }));
-        console.warn("Revert failed:", (err as { error: string }).error);
+    return withSessionHistoryMutation(session.id, async () => {
+      try {
+        const res = await fetch(`${apiBase}/api/sessions/${session.id}/revert`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ messageId }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: "Revert failed" }));
+          console.warn("Revert failed:", (err as { error: string }).error);
+          fail();
+          return;
+        }
+        const { data } = await res.json();
+        if (get().session?.id !== session.id) return;
+        const newGameState = ((data.state as Record<string, unknown>)
+          ?.variables as Record<string, number | string | boolean | Record<string, unknown> | unknown[]>) ?? {};
+        set({
+          messages: data.messages ?? [],
+          pendingChoices: pendingChoicesFromMessages(data.messages ?? []),
+          gameState: newGameState,
+          storyProgress: ((data.state as StoryState | undefined)?.story ?? { status: "playing" }) as StoryProgress,
+          pendingSilentChanges: [],
+        });
+      } catch {
         fail();
-        return;
       }
-      const { data } = await res.json();
-      const newGameState = ((data.state as Record<string, unknown>)
-        ?.variables as Record<string, number | string | boolean | Record<string, unknown> | unknown[]>) ?? {};
-      set({
-        messages: data.messages ?? [],
-        pendingChoices: pendingChoicesFromMessages(data.messages ?? []),
-        gameState: newGameState,
-        storyProgress: ((data.state as StoryState | undefined)?.story ?? { status: "playing" }) as StoryProgress,
-        pendingSilentChanges: [],
-      });
-    } catch {
-      fail();
-    }
+    });
   },
 
   branchFromMessage: async (messageId: string) => {
@@ -2307,6 +2321,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         return;
       }
       const { data } = await res.json();
+      if (get().session?.id !== session.id) return;
       const newGameState = ((data.state as Record<string, unknown>)
         ?.variables as Record<string, number | string | boolean | Record<string, unknown> | unknown[]>) ?? {};
 
@@ -2581,7 +2596,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   switchGreeting: (index: number) => {
     const state = get();
     const { messages } = state;
-    if (!canSelectStoryOpening(state)) return;
+    if (!canSelectStoryOpening(state) || !state.session) return;
+    const sessionId = state.session.id;
 
     // Find the first assistant message (the greeting)
     const greetingMsg = messages.find((m) => m.role === "assistant");
@@ -2594,7 +2610,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (index === currentIndex) return;
 
     // Call the swipe endpoint with index
-    fetch(`${apiBase}/api/messages/${greetingMsg.id}/swipe`, {
+    void withSessionHistoryMutation(sessionId, () => fetch(`${apiBase}/api/messages/${greetingMsg.id}/swipe`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -2605,6 +2621,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         return res.json();
       })
       .then(({ data }) => {
+        if (get().session?.id !== sessionId) return;
         // Update the greeting message locally
         get().updateMessage(greetingMsg.id, {
           content: data.content,
@@ -2624,6 +2641,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
           set({ gameState: nextGameState, storyProgress: ((data.state as StoryState | undefined)?.story ?? { status: "playing" }) as StoryProgress });
         }
       })
-      .catch(() => {});
+      .catch(() => {}));
   },
 }));

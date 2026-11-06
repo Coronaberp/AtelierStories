@@ -11,21 +11,25 @@ test("asset image import forwards cancellation/progress, retains failures and re
   const globals = { window: dom.window, document: dom.window.document, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true };
   const previous = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({});
   let owner = "owner", world = "world-a", fail = false;
   let resolveUpload!: (value: unknown) => void;
   const options: Array<{ signal?: AbortSignal; onProgress?: unknown; silent?: boolean }> = [];
   const selected: string[] = [];
   const noop = () => {};
   let importer!: { onImport: (files: File[], context: { signal: AbortSignal; onProgress: () => void }) => Promise<void>; onClose: () => void };
-  const assets = { assets: [], loading: false, uploading: false, uploadingCount: 0, uploadProgress: null, fetchAssets: noop,
-    uploadAsset: async (_world: string, _file: File, _type: string, value: typeof options[number]) => { options.push(value); return fail ? null : new Promise(resolve => { resolveUpload = resolve; }); } };
+  const assets = { assets: [], loading: false, fetchAssets: noop };
+  const personalAssets = { ...assets, uploading: false, uploadingCount: 0, uploadProgress: null,
+    uploadAsset: async (_file: File, _type: string, _folder: string | undefined, value: typeof options[number]) => { options.push(value); return fail ? null : new Promise(resolve => { resolveUpload = resolve; }); } };
   const module = { exports: {} as { AssetPicker: unknown } };
   const mocks: Record<string, unknown> = {
     "react-i18next": { useTranslation: () => ({ t: (key: string) => key }) },
     "@/stores/assets": { useAssetStore: () => assets },
-    "@/stores/user-assets": { useUserAssetStore: () => ({ assets: [], loading: false, fetchAssets: noop }) },
+    "@/stores/user-assets": { useUserAssetStore: () => personalAssets },
     "@/lib/auth-client": { useSession: () => ({ data: { user: { id: owner } }, isPending: false }) },
     "@/lib/asset-upload": { getUploadMetadata: () => ({ type: "image" }) },
+    "@/lib/feedback": { feedback: { error: noop } },
     "@/lib/asset-url": {}, "@/lib/utils": { cn: (...values: unknown[]) => values.join(" ") },
     "@/components/image-import-dialog": { ImageImportDialog: (props: typeof importer) => { importer = props; return React.createElement("div", { "data-import": true }); } },
   };
@@ -59,6 +63,7 @@ test("asset image import forwards cancellation/progress, retains failures and re
     assert.deepEqual(selected, ["@asset:retried"]);
   } finally {
     await React.act(async () => root.unmount()); dom.window.close();
+    globalThis.fetch = previousFetch;
     for (const [key, descriptor] of previous) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); }
   }
 });

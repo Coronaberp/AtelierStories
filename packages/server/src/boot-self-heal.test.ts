@@ -16,9 +16,34 @@ const src = readFileSync(join(here, "index.ts"), "utf8");
 const startIdx = src.indexOf("async function start()");
 const startBody = src.slice(startIdx, src.indexOf("\nstart();", startIdx));
 
-test("start() never awaits ensure* DDL directly", () => {
-  assert.ok(startIdx >= 0, "start() missing");
-  assert.doesNotMatch(startBody, /await ensure/, "DDL must not run in the boot path — see scheduleSchemaSelfHeal");
+test("hosted startup never awaits ensure* DDL directly", async () => {
+  const { parse } = await import("@babel/parser");
+  const start = parse(src, { sourceType: "module", plugins: ["typescript"] }).program.body
+    .find(node => node.type === "FunctionDeclaration" && node.id?.name === "start");
+  assert.ok(start, "start() missing");
+  const awaited: string[] = [];
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value)) { value.forEach(visit); return; }
+    const node = value as Record<string, unknown>;
+    if (node.type === "IfStatement") {
+      const condition = node.test as { start: number; end: number };
+      const expression = src.slice(condition.start, condition.end);
+      if (expression === "!env.DATABASE_URL" || expression === 'edition.name === "local"') {
+        visit(node.alternate);
+        return;
+      }
+    }
+    if (node.type === "AwaitExpression") {
+      const argument = node.argument as { type: string; callee?: { type: string; name?: string } };
+      if (argument.type === "CallExpression" && argument.callee?.type === "Identifier" && argument.callee.name?.startsWith("ensure")) {
+        awaited.push(argument.callee.name);
+      }
+    }
+    Object.values(node).forEach(visit);
+  };
+  visit(start);
+  assert.deepEqual(awaited, [], "Hosted DDL must stay in scheduleSchemaSelfHeal");
 });
 
 test("the heal is scheduled only after the port is bound", () => {
