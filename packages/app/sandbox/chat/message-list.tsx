@@ -1,6 +1,10 @@
+import { CardFormatTitle } from "../../src/components/card-format-title";
+import { HoldToConfirm } from "../../src/components/ui/hold-to-confirm";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import { useYumina } from "../sandbox-context";
+import "./classic-chat.css";
 import { MessageBubble } from "./message-bubble";
+import { ChatPortrait } from "./chat-portrait";
 import { MessageActions } from "./message-actions";
 import { SwipeControls } from "./swipe-controls";
 import { makeChatT } from "./i18n";
@@ -80,8 +84,100 @@ interface MessageListProps {
 
 const AT_BOTTOM_THRESHOLD_PX = 80;
 
-export function MessageList({ rendererComponent }: MessageListProps) {
+// A small hue histogram keeps a portrait's recurring color from being averaged
+// into gray by shadows, line art, or a white background.
+function portraitAccent(image: HTMLImageElement): string | undefined {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.drawImage(image, 0, 0, 32, 32);
+  const pixels = ctx.getImageData(0, 0, 32, 32).data;
+  const bins = Array.from({ length: 24 }, () => ({ weight: 0, r: 0, g: 0, b: 0 }));
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [r, g, b, alpha] = pixels.subarray(i, i + 4);
+    const high = Math.max(r, g, b), chroma = high - Math.min(r, g, b);
+    if (alpha < 128 || chroma < 15) continue;
+    const hue = high === r ? (g - b) / chroma : high === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma;
+    const bin = bins[Math.round((hue + 6) * 4) % 24];
+    bin.weight += chroma;
+    bin.r += r * chroma;
+    bin.g += g * chroma;
+    bin.b += b * chroma;
+  }
+  const best = bins.reduce((a, b) => a.weight >= b.weight ? a : b);
+  if (!best.weight) return;
+  const rgb = [best.r, best.g, best.b].map(channel => channel / best.weight);
+  const brightness = rgb[0] * .213 + rgb[1] * .715 + rgb[2] * .072;
+  const tint = Math.max(0, (165 - brightness) / (255 - brightness));
+  return "rgb(" + rgb.map(channel => Math.round(channel + (255 - channel) * tint)).join(" ") + ")";
+}
+
+export function MessageList(props: MessageListProps) {
   const api = useYumina();
+  const cover = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = cover.current;
+    const scope = image?.closest(".classic-heading")?.parentElement;
+    if (!image || !scope) return;
+    const sample = () => {
+      try {
+        const accent = portraitAccent(image);
+        if (accent) scope.style.setProperty("--bot-accent", accent);
+      } catch { /* Remote covers can disallow canvas reads. */ }
+    };
+    if (image.complete && image.naturalWidth) sample();
+    image.addEventListener("load", sample);
+    return () => {
+      image.removeEventListener("load", sample);
+      scope.style.removeProperty("--bot-accent");
+    };
+  }, [api.worldCover, api.sessionId, api.readOnly]);
+  return <>
+    {api.sessionId && !api.readOnly && <header className="classic-heading">
+      {api.worldCover && <ChatPortrait imageRef={cover} src={api.worldCover} name={api.worldName || "Story cover"} />}
+      <div><strong><CardFormatTitle name={api.worldName} /></strong>{api.threadDescription && <p>{api.threadDescription}</p>}</div>
+      <div id="classic-chat-tools" />
+    </header>}
+    <ChatTranscript key={api.sessionId} {...props} />
+  </>;
+}
+
+function ChatTranscript({ rendererComponent }: MessageListProps) {
+  const api = useYumina();
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const deletingRef = useRef(false);
+  useEffect(() => {
+    if (!api.sessionId || api.readOnly) return;
+    const start = () => setSelecting(true);
+    document.addEventListener("classic-select-messages", start);
+    return () => document.removeEventListener("classic-select-messages", start);
+  }, [api.sessionId, api.readOnly]);
+  function cancelSelection() {
+    setSelecting(false);
+    setSelected([]);
+  }
+  async function deleteSelected() {
+    if (deletingRef.current || !selected.length || api.isStreaming) return;
+    deletingRef.current = true;
+    setDeleting(true);
+    const remaining = new Set(selected);
+    try {
+      for (const id of selected) {
+        if (!await api.deleteMessage(id).catch(() => false)) break;
+        remaining.delete(id);
+      }
+    } finally {
+      deletingRef.current = false;
+      setDeleting(false);
+      if (remaining.size) {
+        setSelected([...remaining]);
+        api.showToast("Deletion stopped. The remaining messages are still selected.", "error");
+      } else cancelSelection();
+    }
+  }
   const t = useMemo(() => makeChatT(api.language), [api.language]);
   const messages = api.messages as unknown as SandboxMessage[];
   const isStreaming = api.isStreaming;
@@ -626,7 +722,7 @@ export function MessageList({ rendererComponent }: MessageListProps) {
               variables={gameState as Record<string, unknown>}
               messageIndex={0}
             />
-            <div ref={bottomRef} className="h-4" />
+            <div id="classic-chat-choices" /><div ref={bottomRef} className="h-4" />
           </div>
         </div>
       );
@@ -645,6 +741,7 @@ export function MessageList({ rendererComponent }: MessageListProps) {
 
   // ── Main message list ──
   return (
+    <>
     <div
       ref={scrollContainerRef}
       onScroll={handleScroll}
@@ -703,7 +800,11 @@ export function MessageList({ rendererComponent }: MessageListProps) {
           const isLastAssistant = isLastMessage && message.role === "assistant";
 
           return (
-            <div key={message.id} data-mid={message.id} className="play-message-row">
+            <div key={message.id} data-mid={message.id} className="play-message-row" data-selecting={selecting || undefined}>
+              {selecting && <div className="classic-selection-rail"><label className="classic-message-select">
+                <input type="checkbox" aria-label={`Select ${message.role} message: ${message.content.slice(0, 55)}`} checked={selected.includes(message.id)} disabled={deleting || api.isStreaming}
+                  onChange={event => { const checked = event.currentTarget.checked; setSelected(ids => checked ? [...ids, message.id] : ids.filter(id => id !== message.id)); }} />
+              </label></div>}
               <MessageBubble
                 message={message}
                 rendererComponent={rendererComponent}
@@ -781,8 +882,23 @@ export function MessageList({ rendererComponent }: MessageListProps) {
           </div>
         )}
 
-        <div ref={bottomRef} className="h-4" />
+        <div id="classic-chat-choices" /><div ref={bottomRef} className="h-4" />
       </div>
     </div>
+    {selecting && <div className="classic-bulk-toolbar" role="group" aria-label="Bulk delete messages">
+      <span className="classic-bulk-count" aria-live="polite">{selected.length ? `${selected.length} selected` : "Select messages"}</span>
+      <button type="button" disabled={deleting} onClick={cancelSelection}>Cancel</button>
+      <HoldToConfirm
+        key={selected.join(",")}
+        language={api.language}
+        aria-label={`Permanently delete ${selected.length} selected ${selected.length === 1 ? "message" : "messages"}`}
+        aria-busy={deleting}
+        disabled={!selected.length || deleting || api.isStreaming}
+        onClick={() => void deleteSelected()}
+      >
+        {t("delete")}
+      </HoldToConfirm>
+    </div>}
+    </>
   );
 }

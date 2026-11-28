@@ -1,4 +1,4 @@
-# StoryHaven memory in Yumina
+# StoryHaven memory in AtelierStories
 
 
 AI config exposes prompt context (`maxContext`), recent conversation (`storyMemory`), and an optional recalled-memory ceiling (`memoryBudgetTokens`). A saved endpoint's Context window limits total input and output; prompt context can impose a smaller input ceiling. Reply/reasoning tokens and estimator headroom are reserved before prompt composition. Recent history and recall share the resulting input budget.
@@ -9,7 +9,7 @@ Enabled, non-hidden character names remain in the static roster and retain their
 
 Recall uses the chat's explicit `memoryBudgetTokens` first, then `preferences.aiConfig.memoryBudgetTokens`, then the shipped default. Account changes take effect on subsequent recalls, without writing over chat settings. Menu → Memory shows whether the recall budget is inherited; `Use account default` clears only that chat override. A settings PATCH with `{ "settings": { "memoryBudgetTokens": null } }` performs the same reset. Both Classic and VN use the same server retrieval path.
 
-Yumina implements StoryHaven's memory system in TypeScript, pinned to source commit `d2e2f96236bbc95512719204126395bd87561302`. The original extraction, reconciliation, ranking, standalone budgeting/rendering, clustering, lore override and secret detection algorithms are retained. Complete story requests add a model-aware packing pass that counts headings and skips oversized optional candidates. Python is used only to generate reference fixtures; the application runs entirely in TypeScript/Node.
+AtelierStories implements StoryHaven's memory system in TypeScript, pinned to source commit `d2e2f96236bbc95512719204126395bd87561302`. The original extraction, reconciliation, ranking, standalone budgeting/rendering, clustering, lore override and secret detection algorithms are retained. Complete story requests add a model-aware packing pass that counts headings and skips oversized optional candidates. Python is used only to generate reference fixtures; the application runs entirely in TypeScript/Node.
 
 ## Configure it
 
@@ -23,11 +23,11 @@ The built-in Story memory launcher is available in the composer and its compact 
 
 ## Independent storage
 
-Local installs create an independent PGlite database at `<YUMINA_DATA_DIR>/memory`. Override that location with `MEMORY_PGLITE_DATA_DIR`. PostgreSQL installs can set `MEMORY_DATABASE_URL` to a **different database**, with pgvector installed or permission to create the extension and schemas. `DATABASE_URL` continues to hold ordinary Yumina data. Back up both stores and retain the encryption key.
+Local installs create an independent PGlite database at `<YUMINA_DATA_DIR>/memory`. Override that location with `MEMORY_PGLITE_DATA_DIR`. PostgreSQL installs can set `MEMORY_DATABASE_URL` to a **different database**, with pgvector installed or permission to create the extension and schemas. `DATABASE_URL` continues to hold ordinary AtelierStories data. Back up both stores and retain the encryption key.
 
-Each user's immutable embedding profile has a generated schema containing the original `memory_facts`, `memory_vectors`, cursors, batches, reinforcement logs, clusters, memberships, lore, chunks, links, secrets, overrides, reveals, and vector tables. The original inline fact vectors and column layouts are preserved. Minimal identity mirrors bind these rows to the authoritative Yumina owner, session and world. Profile/job/provenance metadata lives outside those canonical tables.
+Each user's immutable embedding profile has a generated schema containing the original `memory_facts`, `memory_vectors`, cursors, batches, reinforcement logs, clusters, memberships, lore, chunks, links, secrets, overrides, reveals, and vector tables. The original inline fact vectors and column layouts are preserved. Minimal identity mirrors bind these rows to the authoritative AtelierStories owner, session and world. Profile/job/provenance metadata lives outside those canonical tables.
 
-Dimensions can be 1–16000, subject to the endpoint returning exactly that many finite nonzero float32 values. Schemas up to 2000 dimensions use pgvector HNSW cosine indexes; larger vectors use exact cosine searches over the original vectors. Different users and profiles never share a vector space. Credentials are encrypted and omitted from API responses; canonical memory text uses the source Fernet format with Yumina's own encryption key.
+Dimensions can be 1–16000, subject to the endpoint returning exactly that many finite nonzero float32 values. Schemas up to 2000 dimensions use pgvector HNSW cosine indexes; larger vectors use exact cosine searches over the original vectors. Different users and profiles never share a vector space. Credentials are encrypted and omitted from API responses; canonical memory text uses the source Fernet format with AtelierStories’ own encryption key.
 
 ## History and disclosure
 

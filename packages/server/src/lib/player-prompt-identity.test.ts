@@ -48,3 +48,29 @@ test("defined character display names and unique parenthetical aliases are prote
   const result = anonymizePlayerPrompt([{ content: original }], ["Sera", "Seraphine", "Robin", "User"], ["NPC: Sera (Seraphine)"]);
   assert.equal(result[0]!.content, "Sera greets Seraphine. {{user}} answers {{user}}.");
 });
+
+test("state correction identifiers survive anonymization without exposing player prose", () => {
+  const ids = ["player-hp", "player-stamina", "player-profile"];
+  const draft = '[player-hp: subtract 2]\n[player-profile.mood: set "Player waits."]';
+  const packet = { variables: ids.map(id => ({ id, name: `Player's ${id}`, behaviorRules: "Player rests." })), writableVariableIds: ids, state: { "player-hp": 100 }, draft, history: [JSON.stringify({ variableId: "player-profile.energy", value: "Player rests." })] };
+  const [result] = anonymizePlayerPrompt([{ content: JSON.stringify(packet) }], ["Player"], [], ids);
+  const data = JSON.parse(result!.content);
+  assert.deepEqual(data.variables.map((v: { id: string }) => v.id), ids);
+  assert.deepEqual(data.writableVariableIds, ids);
+  assert.deepEqual(data.state, { "player-hp": 100 });
+  assert.match(data.draft, /\[player-hp: subtract 2\]/);
+  assert.match(data.draft, /\[player-profile.mood: set "\{\{user\}\} waits\."\]/);
+  assert.equal(JSON.parse(data.history[0]).variableId, "player-profile.energy");
+  assert.equal(JSON.parse(data.history[0]).value, "{{user}} rests.");
+  assert.equal(data.variables[0].behaviorRules, "{{user}} rests.");
+  assert.match(anonymizePlayerPrompt([{ content: JSON.stringify(packet) }], ["Player"])[0]!.content, /\{\{user\}\}-hp/);
+});
+
+test("protected IDs handle regex metacharacters and never protect longer unrelated identifiers", () => {
+  const content = JSON.stringify({ id: "Player+hp", variableId: "Player+hp.energy", text: 'Player+hp is prose.', other: 'Player+hp-other' });
+  const data = JSON.parse(anonymizePlayerPrompt([{ content }], ["Player"], [], ["Player+hp"])[0]!.content);
+  assert.equal(data.id, "Player+hp");
+  assert.equal(data.variableId, "Player+hp.energy");
+  assert.equal(data.text, "{{user}}+hp is prose.");
+  assert.equal(data.other, "{{user}}+hp-other");
+});

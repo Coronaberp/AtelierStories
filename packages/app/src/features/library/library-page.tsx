@@ -88,6 +88,9 @@ export function LibraryPage() {
     if (view === "assets") {
       setActiveTab("assets");
       setSelectedItem(null);
+    } else if (view === "review-progress") {
+      setActiveTab("projects");
+      setSelectedItem(null);
     }
   }, [setActiveTab, view]);
 
@@ -221,6 +224,7 @@ export function LibraryPage() {
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
+              aria-label={t("page.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("page.searchPlaceholder")}
@@ -234,6 +238,8 @@ export function LibraryPage() {
             return (
               <button
                 key={tab.key}
+                type="button"
+                aria-pressed={effectiveActiveTab === tab.key}
                 data-active={effectiveActiveTab === tab.key ? "true" : "false"}
                 onClick={() => {
                   setActiveTab(tab.key);
@@ -283,6 +289,7 @@ export function LibraryPage() {
           searchQuery={searchQuery}
           onSelectItem={handleSelectItem}
           loading={loading}
+          openReviewProgress={view === "review-progress"}
         />
         </>
       )}

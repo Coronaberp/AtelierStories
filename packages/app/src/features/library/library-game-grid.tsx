@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -558,14 +559,14 @@ export function LibraryGameGrid({
             >
               {t("dialog.cancel")}
             </button>
-            <button
+            <HoldToConfirm
               onClick={handleBulkDelete}
               disabled={bulkDeleting}
               className="px-4 py-2 text-sm bg-red-600 text-white font-medium rounded hover:bg-red-700 transition-colors flex items-center gap-2"
             >
               {bulkDeleting && <Loader2 size={14} className="animate-spin" />}
               {bulkDeleting ? t("bulk.deleting") : t("bulk.delete")}
-            </button>
+            </HoldToConfirm>
           </DialogFooter>
         </DialogContent>
       </Dialog>

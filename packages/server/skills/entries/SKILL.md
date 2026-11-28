@@ -131,7 +131,7 @@ Use in entry content — resolved at runtime:
 | Macro | Result |
 |-------|--------|
 | `{{char}}` | Character name |
-| `{{user}}` | **Persona-aware player name.** Resolution: active persona name → Yumina account nickname → world's `playerName` → `"User"`. No `{{user_avatar}}` macro — for avatars in TSX use `useYumina().user.avatar`. |
+| `{{user}}` | **Persona-aware player name.** Resolution: active persona name → AtelierStories account nickname → world's `playerName` → `"User"`. No `{{user_avatar}}` macro — for avatars in TSX use `useYumina().user.avatar`. |
 | `{{persona_name}}` / `{{persona_appearance}}` / `{{persona_personality}}` / `{{persona_backstory}}` | Individual persona fields. Empty strings when no persona is active. |
 | `{{persona}}` | Full persona block assembled as `Name: X\nAppearance: ...\nPersonality: ...\nBackstory: ...` (only non-empty fields included). Useful in system prompts to brief the AI on who the player is role-playing as. |
 | `{{variableId}}` | Variable's current value (use kebab-case ID) |

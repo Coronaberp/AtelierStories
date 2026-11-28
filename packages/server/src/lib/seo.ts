@@ -7,10 +7,11 @@ import { user } from "../db/schema.js";
 
 const SITE_URL = PUBLIC_ORIGIN;
 const DEFAULT_DESCRIPTION =
-  "Play and create AI-powered interactive worlds on Yumina. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI.";
-const DEFAULT_TITLE = "Yumina - AI Interactive Fiction Platform";
+  "Play and create AI-powered interactive worlds on AtelierStories. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI.";
+const DEFAULT_TITLE = "AtelierStories - AI Interactive Fiction Platform";
+const DEFAULT_IMAGE = `${SITE_URL}/atelierstories-share-v1.png`;
 // krew.io (the pirate .io game) redirects permanently to /krew, so this page is
-// what search engines index for the game. Keep its identity, not Yumina's.
+// what search engines index for the game. Keep its identity, not AtelierStories’.
 const KREW_TITLE = "Krew.io - Free Multiplayer Pirate Ship Battle Game";
 const KREW_DESCRIPTION =
   "Krew.io is a free online 3D pirate game. Captain a ship or join a krew, fire cannons, fish, trade and sink rivals to rule the seven seas. Play now, no download.";
@@ -28,7 +29,7 @@ export interface PageMeta {
   imageHeight?: number;
   type?: string;
   /**
-   * Serve this page's own title in <title>. Yumina pages keep the brand as the
+   * Serve this page's own title in <title>. AtelierStories pages keep the brand as the
    * tab title; a page that is its own product (krew.io) needs its real title,
    * because <title> is what search engines rank and display.
    */
@@ -48,27 +49,27 @@ const STATIC_META: Record<string, PageMeta> = {
     url: SITE_URL,
   },
   "/app/hub": {
-    title: "Yumina - Browse AI Worlds",
+    title: "AtelierStories - Browse AI Worlds",
     description:
       "Discover thousands of AI-powered interactive worlds. RPGs, visual novels, horror, romance, strategy games and more — play for free or build your own.",
     url: `${SITE_URL}/app/hub`,
   },
   "/app/community": {
-    title: "Community - Yumina",
+    title: "Community - AtelierStories",
     description:
-      "Join the Yumina community. Share your creations, get feedback, discuss AI interactive fiction, and connect with creators and players.",
+      "Join the AtelierStories community. Share your creations, get feedback, discuss AI interactive fiction, and connect with creators and players.",
     url: `${SITE_URL}/app/community`,
   },
   "/app/bundles": {
-    title: "World Bundles - Yumina",
+    title: "World Bundles - AtelierStories",
     description:
-      "Browse curated bundles of AI interactive worlds on Yumina. Themed collections assembled by creators and the community.",
+      "Browse curated bundles of AI interactive worlds on AtelierStories. Themed collections assembled by creators and the community.",
     url: `${SITE_URL}/app/bundles`,
   },
   "/app/worlds": {
-    title: "Create a World - Yumina",
+    title: "Create a World - AtelierStories",
     description:
-      "Build AI-powered interactive worlds with Yumina Studio. No coding required — Studio AI writes the code for you. Earn 80% revenue share as a creator.",
+      "Build AI-powered interactive worlds with AtelierStories Studio. No coding required — Studio AI writes the code for you. Earn 80% revenue share as a creator.",
     url: `${SITE_URL}/app/worlds`,
   },
   "/krew": {
@@ -109,19 +110,19 @@ const STATIC_META: Record<string, PageMeta> = {
       inLanguage: "en",
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" },
-      publisher: { "@type": "Organization", name: "Yumina", url: SITE_URL },
+      publisher: { "@type": "Organization", name: "AtelierStories", url: SITE_URL },
     },
   },
   "/login": {
-    title: "Sign In - Yumina",
+    title: "Sign In - AtelierStories",
     description:
-      "Sign in to Yumina to play, create, and share AI interactive worlds.",
+      "Sign in to AtelierStories to play, create, and share AI interactive worlds.",
     url: `${SITE_URL}/login`,
   },
   "/register": {
-    title: "Create Account - Yumina",
+    title: "Create Account - AtelierStories",
     description:
-      "Join Yumina — the open-source AI interactive fiction platform. Play worlds, build worlds, earn revenue from your creations.",
+      "Join AtelierStories — the open-source AI interactive fiction platform. Play worlds, build worlds, earn revenue from your creations.",
     url: `${SITE_URL}/register`,
   },
 };
@@ -148,7 +149,7 @@ export async function getMetaForPath(rawPath: string): Promise<PageMeta> {
 
   if (NOINDEX_PREFIXES.some((prefix) => path.startsWith(prefix))) {
     return {
-      title: "Yumina",
+      title: "AtelierStories",
       description: DEFAULT_DESCRIPTION,
       url: `${SITE_URL}${path}`,
       noindex: true,
@@ -202,7 +203,7 @@ export async function getMetaForPath(rawPath: string): Promise<PageMeta> {
             (world.description.length > 155 ? "..." : "")
           : DEFAULT_DESCRIPTION;
         return {
-          title: `${world.name}${world.creatorName ? ` by ${world.creatorName}` : ""} - Yumina`,
+          title: `${world.name}${world.creatorName ? ` by ${world.creatorName}` : ""} - AtelierStories`,
           description: desc,
           url: `${SITE_URL}/app/hub/${worldMatch[1]}`,
           image: world.thumbnailUrl || undefined,
@@ -216,9 +217,9 @@ export async function getMetaForPath(rawPath: string): Promise<PageMeta> {
   // Community thread: /app/community/thread/:threadId
   if (path.startsWith("/app/community/thread/")) {
     return {
-      title: "Community Discussion - Yumina",
+      title: "Community Discussion - AtelierStories",
       description:
-        "Read and join the conversation in the Yumina community. Discuss AI interactive fiction, share tips, and connect with other players and creators.",
+        "Read and join the conversation in the AtelierStories community. Discuss AI interactive fiction, share tips, and connect with other players and creators.",
       url: `${SITE_URL}${path}`,
     };
   }
@@ -226,9 +227,9 @@ export async function getMetaForPath(rawPath: string): Promise<PageMeta> {
   // Community forum: /app/community/:forumSlug
   if (path.startsWith("/app/community/")) {
     return {
-      title: "Community - Yumina",
+      title: "Community - AtelierStories",
       description:
-        "Browse discussions in the Yumina community. Share your creations, get feedback, and connect with creators and players.",
+        "Browse discussions in the AtelierStories community. Share your creations, get feedback, and connect with creators and players.",
       url: `${SITE_URL}${path}`,
     };
   }
@@ -236,9 +237,9 @@ export async function getMetaForPath(rawPath: string): Promise<PageMeta> {
   // User profile: /app/users/:userId
   if (path.startsWith("/app/users/")) {
     return {
-      title: "Creator Profile - Yumina",
+      title: "Creator Profile - AtelierStories",
       description:
-        "View this creator's profile and published worlds on Yumina, the open-source AI interactive fiction platform.",
+        "View this creator's profile and published worlds on AtelierStories, the open-source AI interactive fiction platform.",
       url: `${SITE_URL}${path}`,
     };
   }
@@ -265,10 +266,10 @@ function escapeAttr(str: string): string {
 export function injectMeta(baseHtml: string, meta: PageMeta): string {
   let html = baseHtml;
 
-  // Yumina pages keep the brand as the tab title (owner decision); a page that
+  // AtelierStories pages keep the brand as the tab title (owner decision); a page that
   // is its own product serves its real title, since <title> is what search
   // engines rank and display. Social previews always get the specific title.
-  const tabTitle = meta.ownTitle ? meta.title : "Yumina";
+  const tabTitle = meta.ownTitle ? meta.title : "AtelierStories";
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeText(tabTitle)}</title>`);
 
   html = html.replace(
@@ -294,34 +295,28 @@ export function injectMeta(baseHtml: string, meta: PageMeta): string {
     `$1${meta.url}$2`,
   );
 
+  // Crawlers need an absolute image URL. Do not attach the default dimensions
+  // to a world cover whose actual dimensions are unknown.
+  let image = DEFAULT_IMAGE;
+  let customImage = false;
   if (meta.image) {
-    for (const [dimension, value] of [["width", meta.imageWidth], ["height", meta.imageHeight]] as const) {
-      if (value !== undefined) {
-        html = html.replace(
-          new RegExp(`(<meta property="og:image:${dimension}" content=")[^"]*(" \\/>)`),
-          (_match, before: string, after: string) => `${before}${value}${after}`,
-        );
+    try {
+      const resolved = new URL(meta.image, SITE_URL);
+      if (resolved.protocol === "https:" || resolved.protocol === "http:") {
+        image = resolved.href;
+        customImage = true;
       }
-    }
-    html = html.replace(
-      /(<meta property="og:image" content=")[^"]*(" \/>)/,
-      `$1${meta.image}$2`,
-    );
-    html = html.replace(
-      /(<meta name="twitter:image" content=")[^"]*(" \/>)/,
-      `$1${meta.image}$2`,
-    );
-    if (meta.imageAlt) {
-      html = html.replace(
-        /(<meta property="og:image:alt" content=")[^"]*(" \/>)/,
-        `$1${escapeAttr(meta.imageAlt)}$2`,
-      );
-      html = html.replace(
-        /(<meta name="twitter:image:alt" content=")[^"]*(" \/>)/,
-        `$1${escapeAttr(meta.imageAlt)}$2`,
-      );
-    }
+    } catch { /* fall back to the branded image */ }
   }
+  for (const [dimension, value] of [["width", customImage ? meta.imageWidth : 1200], ["height", customImage ? meta.imageHeight : 630]] as const) {
+    const tag = new RegExp(`\\s*<meta property="og:image:${dimension}" content="[^"]*" \\/>`);
+    html = value === undefined ? html.replace(tag, "") : html.replace(tag, `\n    <meta property="og:image:${dimension}" content="${value}" />`);
+  }
+  const imageAlt = escapeAttr(customImage ? (meta.imageAlt ?? meta.title) : "AtelierStories");
+  html = html.replace(/(<meta property="og:image" content=")[^"]*(" \/>)/, (_match, before: string, after: string) => `${before}${escapeAttr(image)}${after}`);
+  html = html.replace(/(<meta name="twitter:image" content=")[^"]*(" \/>)/, (_match, before: string, after: string) => `${before}${escapeAttr(image)}${after}`);
+  html = html.replace(/(<meta property="og:image:alt" content=")[^"]*(" \/>)/, (_match, before: string, after: string) => `${before}${imageAlt}${after}`);
+  html = html.replace(/(<meta name="twitter:image:alt" content=")[^"]*(" \/>)/, (_match, before: string, after: string) => `${before}${imageAlt}${after}`);
 
   html = html.replace(
     /(<meta name="twitter:title" content=")[^"]*(" \/>)/,

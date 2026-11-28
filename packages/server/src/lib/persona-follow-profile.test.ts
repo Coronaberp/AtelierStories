@@ -17,10 +17,10 @@ async function session(id: string) {
   return result.rows[0] as Parameters<typeof resolvePersonaForSession>[0];
 }
 before(async () => {
-  await db.execute(sql`CREATE TABLE play_sessions (id text PRIMARY KEY, user_id text, state jsonb, session_persona jsonb, persona_locked boolean NOT NULL DEFAULT false, updated_at timestamp)`);
+  await db.execute(sql`CREATE TABLE play_sessions (id text PRIMARY KEY, user_id text, state jsonb, session_persona jsonb, persona_locked boolean NOT NULL DEFAULT false, updated_at timestamp, world_id text)`);
   await db.execute(sql`CREATE TABLE messages (id text PRIMARY KEY, session_id text, role text, model text)`);
-  await db.execute(sql`CREATE TABLE user_personas (id text PRIMARY KEY, user_id text, name text, avatar_url text, appearance text, personality text, backstory text, entries jsonb NOT NULL DEFAULT '[]'::jsonb, note text, is_active boolean, created_at timestamp, updated_at timestamp)`);
-  await db.execute(sql`CREATE TABLE user_world_personas (user_id text, world_id text, persona_id text, created_at timestamp, updated_at timestamp)`);
+  await db.execute(sql`CREATE TABLE user_personas (id text PRIMARY KEY, user_id text, name text, avatar_url text, appearance text, personality text, backstory text, entries jsonb NOT NULL DEFAULT '[]'::jsonb, sprites jsonb NOT NULL DEFAULT '{}'::jsonb, note text, is_active boolean, created_at timestamp, updated_at timestamp)`);
+  await db.execute(sql`CREATE TABLE user_world_personas (user_id text, world_id text, persona_id text, created_at timestamp, updated_at timestamp, starting_stats jsonb NOT NULL DEFAULT '{}'::jsonb)`);
 });
 beforeEach(async () => {
   await db.execute(sql`TRUNCATE play_sessions, user_personas, user_world_personas`);
@@ -28,7 +28,9 @@ beforeEach(async () => {
     await db.execute(sql`INSERT INTO user_personas (id,user_id,name,avatar_url,appearance,personality,backstory,note,is_active,created_at,updated_at) VALUES (${p.id}, 'tester', ${p.name}, '', ${p.appearance}, ${p.personality}, ${p.backstory}, 'PRIVATE NOTE', ${p.id === 'A'}, now(), now())`);
     await db.execute(sql`INSERT INTO play_sessions VALUES (${p.id}, 'tester', '{"variables":{"hp":9},"metadata":{"personaName":"Old"}}', ${JSON.stringify(captureSessionPersona(p))}::jsonb, false, now())`);
   }
-  await db.execute(sql`INSERT INTO user_world_personas VALUES ('tester','world','B',now(),now())`);
+  // A and B are account personas. A scene-bound persona is a separate identity.
+  await db.execute(sql`INSERT INTO user_personas (id, user_id, name, is_active) VALUES ('scene', 'tester', 'Scene persona', false)`);
+  await db.execute(sql`INSERT INTO user_world_personas VALUES ('tester','world','scene',now(),now())`);
 });
 after(async () => { await (db as unknown as { $client: { close(): Promise<void> } }).$client.close(); });
 

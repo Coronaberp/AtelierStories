@@ -1,3 +1,4 @@
+export { FIRST_PARTY_GAME_ROOTS, isFirstPartyGamePath, foreignGamePath } from "./game-path.js";
 export type { ModelRoutingRecord } from "./types/model-routing.js";
 // Types
 export * from "./studio-task.js";

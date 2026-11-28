@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ListTree,
   Cog,
   Image,
   LayoutGrid,
@@ -32,7 +33,7 @@ export const PANEL_MENU_GROUPS = [
   {
     labelKey: "studio.groups.story",
     items: [
-      { id: "chapters", labelKey: "sections.chapters", icon: BookOpen },
+      { id: "chapters", labelKey: "sections.chapters", icon: ListTree },
       { id: "first-message", labelKey: "studio.panels.firstMessage", icon: MessageCircle },
       { id: "lorebook", labelKey: "studio.panels.lorebook", icon: BookOpen },
       { id: "variables", labelKey: "studio.panels.variables", icon: Variable },

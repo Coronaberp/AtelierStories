@@ -1,3 +1,4 @@
+import { ModalHeader, ModalSurface } from "@/components/ui/modal-surface";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -665,7 +666,7 @@ export function EditorTour({ onClose, mobile = false }: { onClose: () => void; m
       {/* ── Card ── */}
       {centered ? (
         <div className="absolute inset-0 flex items-center justify-center p-4" style={{ pointerEvents: "none" }}>
-          <div
+          <ModalSurface
             className="pointer-events-auto flex w-full max-w-md flex-col items-center rounded-2xl border border-gold/30 bg-popover p-6 text-center shadow-2xl"
             style={{ animation: "tourCardIn 0.35s ease-out both" }}
           >
@@ -676,9 +677,9 @@ export function EditorTour({ onClose, mobile = false }: { onClose: () => void; m
               style={{ animation: "tourMushieBob 2.4s ease-in-out infinite" }}
               draggable={false}
             />
-            <h2 className="mb-2 text-lg font-bold text-foreground">
+            <ModalHeader asChild><h2 className="mb-2 text-lg font-bold text-foreground">
               {t(`tour.steps.${step.id}.title` as any)}
-            </h2>
+            </h2></ModalHeader>
             <p className="mb-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
               {t(`tour.steps.${step.id}.body` as any)}
             </p>
@@ -696,7 +697,7 @@ export function EditorTour({ onClose, mobile = false }: { onClose: () => void; m
                 {stepNumber === 1 ? t("tour.start") : t("tour.done")}
               </button>
             </div>
-          </div>
+          </ModalSurface>
         </div>
       ) : (
         (() => {

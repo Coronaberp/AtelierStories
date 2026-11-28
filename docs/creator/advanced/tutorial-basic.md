@@ -2,7 +2,7 @@
 
 We're going to build a horror survival game inspired by **"No, I'm not a Human"**. The premise is simple: the apocalypse has arrived, and outside there are "Visitors" disguised as humans. You're alone at home, and every night someone comes knocking. Peer through the peephole to judge whether they're human or monster, make your choice, and survive 14 nights.
 
-Finish this tutorial and you'll have a solid grasp of Yumina's core creation skills — entries, variables, directives, components, and the lorebook. Whatever kind of world you want to build in the future, this is where it starts (•̀ᴗ•́)و
+Finish this tutorial and you'll have a solid grasp of AtelierStories’ core creation skills — entries, variables, directives, components, and the lorebook. Whatever kind of world you want to build in the future, this is where it starts (•̀ᴗ•́)و
 
 ---
 
@@ -166,7 +166,7 @@ Switch to the **Variables** section and click **Add Variable**. Create 5 variabl
 
 You might be wondering — now that variables are set up, how does the AI know when to change them?
 
-**Good news: you don't need to teach the AI manually.** As long as your world has variables, the Yumina engine automatically does two things:
+**Good news: you don't need to teach the AI manually.** As long as your world has variables, the AtelierStories engine automatically does two things:
 
 1. **Automatically tells the AI the directive format**: The engine silently slips a set of instructions to the AI each turn, telling it to use `[variableID: operation value]` syntax to update state. You don't need to do anything for this.
 2. **Automatically sends your behavior rules to the AI**: The rules you wrote for each variable in Step 4 are visible to the AI on every turn. It uses those rules to decide when to update what.
@@ -198,7 +198,7 @@ At this point your world is playable. But all the player sees is plain text — 
 
 "Write code?" Nope — let AI do it for you (￣▽￣)ノ
 
-### Method 1: Use Yumina's built-in Studio AI (recommended)
+### Method 1: Use AtelierStories’ built-in Studio AI (recommended)
 
 1. Click **Enter Studio** at the top of the editor
 2. Open the **AI Assistant** panel
@@ -260,10 +260,10 @@ Just like that — a slick frontend, assembled effortlessly!
 
 ### Method 2: Use an external AI (Claude, ChatGPT, etc.)
 
-If you're more comfortable with another AI, that works too. Send the effect description above along with the Yumina technical info appended at the end:
+If you're more comfortable with another AI, that works too. Send the effect description above along with the AtelierStories technical info appended at the end:
 
 ```
-Yumina technical info (please follow these rules when writing code):
+AtelierStories technical info (please follow these rules when writing code):
 - Root component: export `export default function MyWorld() { return <Chat renderBubble={(msg) => ...} /> }`
 - `<Chat />` is the platform-provided chat building block — it handles the input box, message
   list, streaming cursor; we only customize each bubble via renderBubble
@@ -409,7 +409,7 @@ These five pieces working together make a complete interactive world.
 
 ## What else you can do
 
-This tutorial only used the most fundamental features. There's a lot more Yumina can do:
+This tutorial only used the most fundamental features. There's a lot more AtelierStories can do:
 
 - **[Rules Engine](./rules-deep.md)** — auto-trigger a death ending when HP hits 0, no need to rely on the AI remembering
 - **[Custom UI Guide](./custom-ui-deep.md)** — turn messages into speech bubbles, visual novel scenes, or battle logs

@@ -200,6 +200,16 @@ test('recovered ask_user calls pause without executing a combined write', async 
   assert.ok(events(result.stream, 'assistant_turn_commit').some(turn => String(turn.textContent).includes('Which opening')));
 });
 
+test('an ideation approval pauses a mixed batch and offers apply or keep discussing', async () => {
+  const output = JSON.stringify([{ tool: 'ask_user', arguments: { purpose: 'action_approval', question: 'Add the proposed mage to the opening?' } }, JSON.parse(textCall)]);
+  const result = await runFixture([{ type: 'text', content: output }], 'Brainstorm a mage for this story.');
+  assert.equal(result.saved.entries.length, 0);
+  assert.equal(result.run.status, 'awaiting_user');
+  const commit = events(result.stream, 'assistant_turn_commit').find(turn => turn.questionPrompt);
+  const prompt = commit?.questionPrompt as { options: { label: string }[] };
+  assert.deepEqual(prompt.options.map(option => option.label), ['Apply the proposed changes', 'Keep discussing']);
+});
+
 test('unrecoverable printed tool requests retry actual calls and then end in an execution error', async () => {
   const step: StreamChunk[] = [{ type: 'text', content: malformedTextCall }];
   const result = await runFixture([], 'Create the Dramatic Heroine and Seira characters.', 10, { steps: [step, step, step], allowError: true });

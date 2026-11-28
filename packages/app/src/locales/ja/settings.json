@@ -17,7 +17,7 @@
     "notifications": "通知",
     "display": "表示／言語",
     "wallpaper": "壁紙",
-    "about": "Yuminaについて"
+    "about": "AtelierStoriesについて"
   },
   "aiConfig": {
     "title": "AI設定"
@@ -75,7 +75,7 @@
         "content": "ワールド、バンドル、公開コンテンツ、プレイ履歴、メッセージ、ペルソナ、アップロードが削除されます。",
         "community": "あなたのコンテンツに紐づく他のプレイヤーのプレイ履歴、レビュー、返信が失われる場合があります。",
         "billing": "有効なサブスクリプションは直ちに終了します。残りの期間とMushiesは返金されません。",
-        "records": "決済事業者は、法令・会計・不正防止上必要な請求情報や本人確認記録を保持する場合がありますが、有効なYuminaアカウントとの関連付けは解除されます。",
+        "records": "決済事業者は、法令・会計・不正防止上必要な請求情報や本人確認記録を保持する場合がありますが、有効なAtelierStoriesアカウントとの関連付けは解除されます。",
         "antiAbuse": "不正防止とサービス運営のため、仮名化されたセキュリティログと限定的な分析情報を必要な期間保持する場合があります。",
         "cache": "保存済みアップロードは削除されますが、既存のブラウザまたは配信ネットワークのキャッシュは以前の有効期限まで表示される場合があります。"
       },
@@ -351,13 +351,13 @@
     "folderError": "「wallpaper」アセットフォルダの準備に失敗しました"
   },
   "about": {
-    "title": "Yuminaについて",
+    "title": "AtelierStoriesについて",
     "version": "バージョン",
-    "versionValue": "Yumina v1.0.0",
+    "versionValue": "AtelierStories v1.0.0",
     "termsOfService": "利用規約",
     "privacyPolicy": "プライバシーポリシー",
     "licenses": "GitHub OSS",
-    "contactSupport": "Yuminaに連絡",
+    "contactSupport": "AtelierStoriesに連絡",
     "messageOfficial": "{{username}} にメッセージ",
     "emailSupport": "メールサポート",
     "emailCopied": "メールをコピーしました: {{email}}"

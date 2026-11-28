@@ -35,7 +35,7 @@ export function parseSafeInternalFallback(value: unknown): string | undefined {
 }
 
 /**
- * TanStack assigns index zero to the first Yumina entry and increments it only
+ * TanStack assigns index zero to the first AtelierStories entry and increments it only
  * for router-owned pushes. An index above zero therefore proves Back will stay
  * inside this app; browser history length alone cannot make that guarantee.
  */

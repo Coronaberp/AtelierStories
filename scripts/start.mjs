@@ -84,7 +84,7 @@ syncPublic();
 
 const host = env.HOST || "127.0.0.1";
 const port = env.PORT || "3000";
-console.log(`[start] Yumina is starting at http://${host === "0.0.0.0" ? "localhost" : host}:${port}`);
+console.log(`[start] AtelierStories is starting at http://${host === "0.0.0.0" ? "localhost" : host}:${port}`);
 
 const child = spawn("node", ["dist/index.js"], {
   cwd: SERVER_DIR,

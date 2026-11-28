@@ -1,6 +1,6 @@
 /**
  * One-time script: migrate DND worlds and related sessions to the current
- * official Yumina schema/runtime shape.
+ * official AtelierStories schema/runtime shape.
  *
  * This does two things:
  * 1. Rewrites DND world schemas to the canonical Cards/DND.json structure.

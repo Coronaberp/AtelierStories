@@ -1,3 +1,4 @@
+import { FailedDraftPreview } from "./failed-draft";
 import type { StateValidationAudit } from "@yumina/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, History } from "lucide-react";
@@ -6,11 +7,11 @@ import { clampLanguage } from "../../../src/lib/language-clamp";
 export { validationRecords } from "./audit-records";
 
 const copy = {
-  en: ["State Update Guard", "No checked turns yet. Protection applies to new replies after installation.", "Checked commands", "No AI updates", "Not required", "Checking", "Correcting", "Failed", "Cancelled", "Interrupted / stale", "Format checking cannot guarantee story accuracy. Automatic rules can still change values. Saved corrections with paid Yumina models cost mushies. Free models and BYOK do not deduct mushies; BYOK provider charges may apply.", "Commands", "Corrections", "Close"],
-  zh: ["状态更新守卫", "尚无检查记录。安装后保护新生成的回复。", "指令已验证", "无需 AI 更新", "无需检查", "检查中", "修正中", "检查失败", "已取消", "已中断或过期", "格式检查不保证剧情判断正确。自动规则仍可更新数值。使用 Yumina 付费模型保存修正会扣除蘑菇。免费模型和自备 API 不扣蘑菇，但 API 服务商可能收费。", "指令", "修正次数", "关闭"],
-  "zh-Hant": ["狀態更新守衛", "尚無檢查記錄。安裝後保護新產生的回覆。", "指令已驗證", "無需 AI 更新", "無需檢查", "檢查中", "修正中", "檢查失敗", "已取消", "已中斷或過期", "格式檢查不保證劇情判斷正確。自動規則仍可更新數值。使用 Yumina 付費模型儲存修正會扣除蘑菇。免費模型和自備 API 不扣蘑菇，但 API 服務商可能收費。", "指令", "修正次數", "關閉"],
-  ja: ["状態更新ガード", "確認済みの返信はまだありません。インストール後の新しい返信が対象です。", "コマンド確認済み", "AIの更新なし", "確認不要", "確認中", "修正中", "失敗", "キャンセル済み", "中断・期限切れ", "形式の確認は物語の正確さを保証しません。自動ルールは値を更新できます。Yuminaの有料モデルで保存した修正にはマッシュが必要です。無料モデルと自分のAPIではマッシュを消費しませんが、APIプロバイダーの料金は発生する場合があります。", "コマンド", "修正回数", "閉じる"],
-  es: ["Protección de estado", "Aún no hay respuestas comprobadas. Protege las respuestas nuevas tras instalarla.", "Comandos verificados", "Sin cambios de IA", "No necesario", "Comprobando", "Corrigiendo", "Falló", "Cancelado", "Interrumpido / caducado", "Comprobar el formato no garantiza la precisión narrativa. Las reglas automáticas siguen funcionando. Las correcciones guardadas con modelos de pago de Yumina cuestan mushies. Los modelos gratuitos y BYOK no descuentan mushies; tu proveedor de API puede cobrar.", "Comandos", "Correcciones", "Cerrar"],
+  en: ["State Update Guard", "No checked turns yet. Protection applies to new replies after installation.", "Checked commands", "No AI updates", "Not required", "Checking", "Correcting", "Failed", "Cancelled", "Interrupted / stale", "Format checking cannot guarantee story accuracy. Automatic rules can still change values. Saved corrections with paid AtelierStories models cost mushies. Free models and BYOK do not deduct mushies; BYOK provider charges may apply.", "Commands", "Corrections", "Close"],
+  zh: ["状态更新守卫", "尚无检查记录。安装后保护新生成的回复。", "指令已验证", "无需 AI 更新", "无需检查", "检查中", "修正中", "检查失败", "已取消", "已中断或过期", "格式检查不保证剧情判断正确。自动规则仍可更新数值。使用 AtelierStories 付费模型保存修正会扣除蘑菇。免费模型和自备 API 不扣蘑菇，但 API 服务商可能收费。", "指令", "修正次数", "关闭"],
+  "zh-Hant": ["狀態更新守衛", "尚無檢查記錄。安裝後保護新產生的回覆。", "指令已驗證", "無需 AI 更新", "無需檢查", "檢查中", "修正中", "檢查失敗", "已取消", "已中斷或過期", "格式檢查不保證劇情判斷正確。自動規則仍可更新數值。使用 AtelierStories 付費模型儲存修正會扣除蘑菇。免費模型和自備 API 不扣蘑菇，但 API 服務商可能收費。", "指令", "修正次數", "關閉"],
+  ja: ["状態更新ガード", "確認済みの返信はまだありません。インストール後の新しい返信が対象です。", "コマンド確認済み", "AIの更新なし", "確認不要", "確認中", "修正中", "失敗", "キャンセル済み", "中断・期限切れ", "形式の確認は物語の正確さを保証しません。自動ルールは値を更新できます。AtelierStoriesの有料モデルで保存した修正にはマッシュが必要です。無料モデルと自分のAPIではマッシュを消費しませんが、APIプロバイダーの料金は発生する場合があります。", "コマンド", "修正回数", "閉じる"],
+  es: ["Protección de estado", "Aún no hay respuestas comprobadas. Protege las respuestas nuevas tras instalarla.", "Comandos verificados", "Sin cambios de IA", "No necesario", "Comprobando", "Corrigiendo", "Falló", "Cancelado", "Interrumpido / caducado", "Comprobar el formato no garantiza la precisión narrativa. Las reglas automáticas siguen funcionando. Las correcciones guardadas con modelos de pago de AtelierStories cuestan mushies. Los modelos gratuitos y BYOK no descuentan mushies; tu proveedor de API puede cobrar.", "Comandos", "Correcciones", "Cerrar"],
 } as const;
 
 export function guardLabels(language?: string) {
@@ -88,14 +89,17 @@ export function StateGuardHistory(props: { records: StateValidationAudit[]; lang
   const text = historyCopy[key];
   const labels = guardLabels(props.language);
   const audit = props.records.find((record) => record.attemptId === view);
+  const latest = [...props.records].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
   useEffect(() => {
     if (view !== previousView.current) (view === "settings" ? trigger.current : heading.current)?.focus();
     previousView.current = view;
   }, [view]);
   const button = "flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-white/80 hover:bg-white/5 focus-visible:outline focus-visible:outline-2";
   return <>
-    <div hidden={view !== "settings"}>{props.children}
-      <button ref={trigger} type="button" onClick={() => setView("history")} className={`${button} mt-4 w-full border-t border-white/10`}>
+    <div hidden={view !== "settings"}>
+      {latest && <FailedDraftPreview audit={latest} language={props.language} />}
+      {props.children}
+      <button ref={trigger} type="button" onClick={() => setView("history")} className="state-guard-history-link">
         <History aria-hidden="true" className="h-4 w-4" />{text[0]}<ChevronRight aria-hidden="true" className="ml-auto h-4 w-4" />
       </button>
     </div>

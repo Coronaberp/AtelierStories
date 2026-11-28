@@ -7,7 +7,7 @@ export class ImageImportPolicyError extends Error {}
 
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 40_000_000;
-export type ImportedImage = { bytes: Buffer; mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif"; animated: boolean };
+export type ImportedImage = { bytes: Buffer; mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif"; animated: boolean; skipCrop: boolean };
 
 export async function readImportBody(stream: ReadableStream<Uint8Array> | null, maxBytes: number, signal: AbortSignal): Promise<Buffer> {
   if (!stream) throw Error("Missing image data.");
@@ -64,7 +64,7 @@ export async function normalizeImportedImage(bytes: Buffer): Promise<ImportedIma
     // color profiles, comments, frame composition, timing and loop metadata.
     await image.stats();
     const mimeType = meta.format === "jpeg" ? "image/jpeg" : `image/${meta.format}` as ImportedImage["mimeType"];
-    return { bytes, mimeType, animated: pages > 1 };
+    return { bytes, mimeType, animated: pages > 1, skipCrop: gif || pages > 1 };
   } catch {
     throw Error("The image is invalid or exceeds the image size/dimension limits.");
   }

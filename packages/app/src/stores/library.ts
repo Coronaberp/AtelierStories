@@ -205,6 +205,7 @@ export const useLibraryStore = create<LibraryStore>()(
       }
       feedback.error(tr("library:toast.removeFailed", "Couldn't remove from library"), {
         label: tr("common:action.retry", "Retry"),
+        requireHold: true,
         onClick: () => void get().removeFromLibrary(worldId),
       });
     };

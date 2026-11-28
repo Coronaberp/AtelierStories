@@ -63,7 +63,7 @@ export function InviteRacePromo() {
   const rules = DEFAULT_INVITE_RACE_RULES;
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
-      <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto border-gold/25 bg-[#131419] p-0">
+      <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto p-0">
         <div className="relative overflow-hidden rounded-t-lg bg-[radial-gradient(circle_at_85%_10%,rgba(201,162,94,0.45),transparent_60%)] px-5 pb-5 pt-6">
           <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-gold"><Ticket className="h-3.5 w-3.5" />{t("inviteRace.title")}</p>
           <DialogTitle className="mt-2 text-3xl font-black leading-tight tracking-tight text-main">{t("inviteRace.promo.title")}</DialogTitle>

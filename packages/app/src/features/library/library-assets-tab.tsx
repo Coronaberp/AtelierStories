@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/ui/global-confirm-dialog";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import {
   FileText,
@@ -175,7 +177,6 @@ export function LibraryAssetsTab({
     "all" | "image" | "video" | "audio" | "font" | "txt" | "other"
   >("all");
   const [previewAsset, setPreviewAsset] = useState<UserAsset | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [bulkMode, setBulkMode] = useState(false);
   const [selectedAssetIds, setSelectedAssetIds] = useState<Set<string>>(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -846,7 +847,6 @@ export function LibraryAssetsTab({
               <AssetCard
                 key={asset.id}
                 asset={asset}
-                isConfirmingDelete={confirmDeleteId === asset.id}
                 isRenaming={renamingAssetId === asset.id}
                 folders={folders}
                 onPreview={() => setPreviewAsset(asset)}
@@ -856,8 +856,6 @@ export function LibraryAssetsTab({
                 onStartRename={() => setRenamingAssetId(asset.id)}
                 onCancelRename={() => setRenamingAssetId(null)}
                 onDelete={() => deleteAsset(asset.id)}
-                onConfirmDelete={() => setConfirmDeleteId(asset.id)}
-                onCancelDelete={() => setConfirmDeleteId(null)}
                 onMove={(folderId) => moveAsset(asset.id, folderId)}
                 onDragStart={(e) => handleDragStart(e, asset.id)}
                 selectable={bulkMode}
@@ -916,7 +914,7 @@ export function LibraryAssetsTab({
         onOpenChange={(open) => !open && setPreviewAsset(null)}
       >
         {previewAsset?.type === "image" ? (
-          <DialogContent className="bg-transparent border-none p-0 shadow-none max-w-[90vw] gap-2 [&>button]:text-white/70 [&>button]:hover:text-white [&>button]:hover:bg-white/10 [&>button]:rounded-full [&>button]:-top-2 [&>button]:-right-2 [&>button]:h-8 [&>button]:w-8 [&>button]:flex [&>button]:items-center [&>button]:justify-center">
+          <DialogContent data-modal-media="" className="bg-transparent border-none p-0 shadow-none max-w-[90vw] gap-2 [&>button]:text-white/70 [&>button]:hover:text-white [&>button]:hover:bg-white/10 [&>button]:rounded-full [&>button]:-top-2 [&>button]:-right-2 [&>button]:h-8 [&>button]:w-8 [&>button]:flex [&>button]:items-center [&>button]:justify-center">
             <DialogTitle className="sr-only">
               {previewAsset.filename}
             </DialogTitle>
@@ -1085,14 +1083,14 @@ export function LibraryAssetsTab({
             >
               {t("dialog.cancel")}
             </button>
-            <button
+            <HoldToConfirm
               onClick={handleBulkDelete}
               disabled={bulkDeleting || selectedAssetIds.size === 0}
               className="px-4 py-2 text-sm bg-red-600 text-white font-medium rounded hover:bg-red-700 transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {bulkDeleting && <Loader2 size={14} className="animate-spin" />}
               {bulkDeleting ? t("bulk.deleting") : t("bulk.delete")}
-            </button>
+            </HoldToConfirm>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1333,7 +1331,7 @@ function FolderCard({
               >
                 <Pencil size={12} />
               </button>
-              <button
+              <HoldToConfirm
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete();
@@ -1342,7 +1340,7 @@ function FolderCard({
                 className="library-asset-overlay-button rounded-md bg-black/60 p-1 text-white/70 backdrop-blur-sm transition-colors hover:text-destructive"
               >
                 <Trash2 size={12} />
-              </button>
+              </HoldToConfirm>
             </div>
           )}
         </div>
@@ -1362,7 +1360,7 @@ function FolderCard({
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
-          onClick={onDelete}
+          onSelect={async () => { if (await confirmAction(t("assets.delete"), { tone: "destructive" })) onDelete(); }}
           className="text-destructive focus:text-destructive"
         >
           <Trash2 size={14} />
@@ -1377,7 +1375,6 @@ function FolderCard({
 
 function AssetCard({
   asset,
-  isConfirmingDelete,
   isRenaming,
   folders,
   onPreview,
@@ -1387,8 +1384,6 @@ function AssetCard({
   onStartRename,
   onCancelRename,
   onDelete,
-  onConfirmDelete,
-  onCancelDelete,
   onMove,
   onDragStart,
   selectable,
@@ -1396,7 +1391,6 @@ function AssetCard({
   onSelectChange,
 }: {
   asset: UserAsset;
-  isConfirmingDelete: boolean;
   isRenaming: boolean;
   folders: AssetFolder[];
   onPreview: () => void;
@@ -1406,8 +1400,6 @@ function AssetCard({
   onStartRename: () => void;
   onCancelRename: () => void;
   onDelete: () => void;
-  onConfirmDelete: () => void;
-  onCancelDelete: () => void;
   onMove: (folderId: string | null) => void;
   onDragStart: (e: React.DragEvent) => void;
   selectable?: boolean;
@@ -1552,33 +1544,10 @@ function AssetCard({
             >
               <Download size={12} />
             </a>
-            {isConfirmingDelete ? (
-              <div className="flex gap-0.5">
-                <button
-                  onClick={() => {
-                    onCancelDelete();
-                    onDelete();
-                  }}
-                  className="px-1.5 py-0.5 rounded-md bg-destructive text-white text-[10px] font-bold"
-                >
-                  {t("assets.yes")}
-                </button>
-                <button
-                  onClick={onCancelDelete}
-                  className="px-1.5 py-0.5 rounded-md bg-black/60 text-white/70 text-[10px] backdrop-blur-sm"
-                >
-                  {t("assets.no")}
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={onConfirmDelete}
-                title={t("assets.delete")}
-                className="library-asset-overlay-button rounded-md bg-black/60 p-1 text-white/70 backdrop-blur-sm transition-colors hover:text-destructive"
-              >
-                <Trash2 size={12} />
-              </button>
-            )}
+            <HoldToConfirm onClick={onDelete} title={t("assets.delete")}
+              className="library-asset-overlay-button rounded-md bg-black/60 p-1 text-white/70 hover:text-destructive">
+              <Trash2 size={12} />
+            </HoldToConfirm>
           </div>}
         </div>
       </ContextMenuTrigger>
@@ -1629,7 +1598,7 @@ function AssetCard({
           </a>
         </ContextMenuItem>
         <ContextMenuItem
-          onClick={onDelete}
+          onSelect={async () => { if (await confirmAction(t("assets.delete"), { tone: "destructive" })) onDelete(); }}
           className="text-destructive focus:text-destructive"
         >
           <Trash2 size={14} />

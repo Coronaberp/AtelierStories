@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePlus, Plus, Search, Upload, UserRound } from "lucide-react";
@@ -231,7 +232,7 @@ export function SpriteManager() {
               <button type="button" aria-label={t("spriteManager.libraryFor", { emotion: label })} disabled={!canUpload} onClick={() => setTarget(emotion, "library")} className={`${buttonClass} flex items-center gap-1.5`}><ImagePlus className="h-3.5 w-3.5" />{t("spriteManager.library")}</button>
               {assetRef && <button type="button" disabled={locked} onClick={() => { const target = snapshot(); if (target) setRemoveTarget({ snapshot: target, emotion }); }} className={`${buttonClass} text-destructive`}>{t("spriteManager.remove")}</button>}
             </div>
-            {removeTarget?.emotion === emotion && <div className="space-y-2 rounded-lg bg-background p-2"><p className="text-xs text-muted-foreground">{t("spriteManager.removeSlotHint")}</p><button type="button" disabled={locked} className={`${buttonClass} text-destructive`} onClick={() => { if (write(value => removeVnSprite(value, removeTarget.snapshot.character, removeTarget.snapshot.spriteType, emotion, removeTarget.snapshot.spriteVariant), removeTarget.snapshot)) setRemoveTarget(null); }}>{t("spriteManager.confirm")}</button><button type="button" onClick={() => setRemoveTarget(null)} className={buttonClass}>{t("spriteManager.cancel")}</button></div>}
+            {removeTarget?.emotion === emotion && <div className="space-y-2 rounded-lg bg-background p-2"><p className="text-xs text-muted-foreground">{t("spriteManager.removeSlotHint")}</p><HoldToConfirm intent="remove" type="button" disabled={locked} className={`${buttonClass} text-destructive`} onClick={() => { if (write(value => removeVnSprite(value, removeTarget.snapshot.character, removeTarget.snapshot.spriteType, emotion, removeTarget.snapshot.spriteVariant), removeTarget.snapshot)) setRemoveTarget(null); }}>{t("spriteManager.confirm")}</HoldToConfirm><button type="button" onClick={() => setRemoveTarget(null)} className={buttonClass}>{t("spriteManager.cancel")}</button></div>}
             </div>
           </article>;
         })}

@@ -1,4 +1,4 @@
-# Yumina Skills & Templates — Contributor Guide
+# AtelierStories Skills & Templates — Contributor Guide
 
 ## Directory Structure
 

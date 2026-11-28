@@ -12,7 +12,7 @@ import { upgradeVnStateGuardRecoveryFiles } from "./vn-state-guard-recovery-upgr
 const directory = new URL("../../../../../interfaces/vn/", import.meta.url);
 const files = Object.fromEntries(readdirSync(directory).filter(name => /\.tsx?$/.test(name)).map(name => [name, readFileSync(new URL(name, directory), "utf8")]));
 const renderer = readFileSync(new URL("./world-renderer.tsx", import.meta.url), "utf8");
-const guardError = "State update check failed (correction_timeout). Your previous story state is saved. This reply was not charged Yumina mushies. Please retry.";
+const guardError = "State update check failed (correction_timeout). Your previous story state is saved. This reply was not charged AtelierStories mushies. Please retry.";
 const oldButton = '<button onClick={() => api.openModelPicker()}>Choose model</button>';
 
 function installDom(dom: JSDOM) {

@@ -218,5 +218,5 @@ export interface WorldPendingEditSummary {
   submittedAt: string | null;
   rejectionReason: string | null;
   rejectionDetail: string | null;
-  updatedAt: string;
+  updatedAt: string | null;
 }

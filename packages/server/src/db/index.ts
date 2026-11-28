@@ -505,6 +505,7 @@ const TABLE_DDLS = [
     created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW(),
     CONSTRAINT user_world_personas_user_world_uniq UNIQUE (user_id, world_id)
   )`,
+  `ALTER TABLE user_world_personas ADD COLUMN IF NOT EXISTS starting_stats JSONB NOT NULL DEFAULT '{}'`,
   `CREATE TABLE IF NOT EXISTS asset_folders (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

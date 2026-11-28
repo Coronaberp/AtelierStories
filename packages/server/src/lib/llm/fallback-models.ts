@@ -7,16 +7,16 @@
  * Deliberately free of any DB / env import so it stays a pure, testable unit.
  */
 
-/** OpenRouter's Free Models Router — the model id behind "Yumina Free". */
+/** OpenRouter's Free Models Router — the model id behind "AtelierStories Free". */
 export const FREE_ROUTER_MODEL = "openrouter/free";
 
 /**
- * Where a Yumina Free TEXT turn goes when the free pool is exhausted.
+ * Where an AtelierStories Free TEXT turn goes when the free pool is exhausted.
  *
  * The free pool's daily cap is per-ACCOUNT, not per-user: once it trips, every
  * free player on the platform is locked out until the UTC day rolls over.
  * Before this fallback existed the turn just died with FREE_POOL_EXHAUSTED and
- * the player was told to go pick another model. Yumina eats the cost of the
+ * the player was told to go pick another model. AtelierStories eats the cost of the
  * replacement: the turn stays billed at Free's zero rate.
  *
  * $0.048/M in, $0.193/M out, 262k context, text->text, five providers
@@ -24,12 +24,12 @@ export const FREE_ROUTER_MODEL = "openrouter/free";
  *
  * Sticker price understates how cheap this is. The tier skews zh, and Qwen's
  * tokenizer bills 1.39 chars/token on Chinese against Mistral's 1.05 — 32%
- * fewer tokens for identical text. On Yumina's input-heavy turn shape (~21k in
+ * fewer tokens for identical text. On AtelierStories’ input-heavy turn shape (~21k in
  * / 0.7k out) that lands it at HALF the per-turn cost of the
  * mistral-small-3.2-24b-instruct it replaced, not the 0.67x the price list
  * implies. Always compare candidates on measured tokens, never on $/M alone.
  *
- * Smoke-tested 2026-08-25 against Yumina's real turn shape (card system prompt +
+ * Smoke-tested 2026-08-25 against AtelierStories’ real turn shape (card system prompt +
  * the engine's own <directive-format> and <game-state>, adult ZH roleplay):
  *   - 0 refusals in 24 runs across explicit / coercion / 痴女 / graphic violence
  *   - 100% emitted directives; 88% moved all three variables the card demanded
@@ -142,7 +142,7 @@ export function turnNeedsVision<T extends { content: unknown }>(
 }
 
 /**
- * True when this turn was asked for as Yumina Free but served by one of OUR
+ * True when this turn was asked for as AtelierStories Free but served by one of OUR
  * paid fallbacks. Callers use it to keep the turn labelled and billed as Free,
  * so the player never sees the downgrade and never pays for it.
  *

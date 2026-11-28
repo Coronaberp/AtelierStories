@@ -36,6 +36,7 @@ export function createImageImportRoutes({ rateLimit, fetcher = createPinnedProvi
       c.header("Cache-Control", "no-store");
       c.header("Content-Security-Policy", "default-src 'none'; sandbox");
       c.header("X-Image-Animated", String(image.animated));
+      c.header("X-Image-Skip-Crop", String(image.skipCrop));
       return c.body(new Uint8Array(image.bytes));
     } catch (error) {
       if (error instanceof ImageImportPolicyError) return c.json({ error: error.message }, 400);

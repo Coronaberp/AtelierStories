@@ -52,7 +52,7 @@ export function acceptsLegacySamplingParams(modelId: string): boolean {
   return true; // Claude 4.6 and earlier still accept them
 }
 
-/** Map Yumina's reasoning-effort levels (minimal|low|medium|high) to the
+/** Map AtelierStories’ reasoning-effort levels (minimal|low|medium|high) to the
  *  Anthropic `output_config.effort` values accepted on every adaptive-capable
  *  model. Anthropic has no "minimal" — its floor is "low". Returns null for
  *  "none"/undefined/unknown (no thinking requested). */

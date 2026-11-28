@@ -29,7 +29,7 @@ import type { StateValidationAudit } from "@yumina/shared";
 import { stripAngleMarkup, stripStateReceipts, stripVariableUpdateTags } from "@yumina/engine";
 type Msg = Record<string, unknown>;
 
-export function slimMessages(messages: ReadonlyArray<Msg>, defs?: ReadonlyArray<{ id: string; name?: string }>): Msg[] {
+export function slimMessages(messages: ReadonlyArray<Msg>, defs?: ReadonlyArray<{ id: string; name?: string; internal?: boolean }>): Msg[] {
   let changed = false;
   const out = messages.map((m) => {
     if (m.role === "assistant" && typeof m.content === "string") {
@@ -38,6 +38,20 @@ export function slimMessages(messages: ReadonlyArray<Msg>, defs?: ReadonlyArray<
     }
     const audit = m.stateValidation as StateValidationAudit | undefined;
     if (audit?.version === 1) { m = { ...m, stateValidation: displayAudit(audit, undefined, defs) }; changed = true; }
+    if (m.role === "assistant" && defs?.length) {
+      const active = Array.isArray(m.swipes) ? m.swipes[Number(m.activeSwipeIndex ?? 0)] : null;
+      const confirmed = active?.stateValidation ?? audit;
+      const changes = confirmed?.committed === false ? [] : confirmed?.changes ?? active?.stateChanges ?? m.stateChanges;
+      if (Array.isArray(changes)) {
+        const receipts = changes.flatMap(change => {
+          const variable = defs.find(v => v.id === change?.variableId && !v.internal);
+          const scalar = (x: unknown) => ["number","string","boolean"].includes(typeof x);
+          return variable && scalar(change.oldValue) && scalar(change.newValue) && change.oldValue !== change.newValue
+            ? [{label:variable.name || variable.id,before:change.oldValue,after:change.newValue}] : [];
+        });
+        if (receipts.length) { m = {...m,statReceipts:receipts}; changed = true; }
+      }
+    }
     const swipes = m.swipes;
     if (!Array.isArray(swipes) || swipes.length === 0) return m;
     const activeIdx =

@@ -88,6 +88,7 @@ test("VN choices render italic actions and quoted dialogue while sending their o
   const view = await renderFixture(state.api);
   try {
     await view.render();
+    assert.equal(state.getCalls(), 0, "choices from the main reply suppress a second call");
     await act(async () => button(view.container, "Skip").click());
     const buttons = [...view.container.querySelectorAll<HTMLButtonElement>('.vn-choice:not(.vn-custom-choice)')];
     assert.equal(buttons.length, choices.length);
@@ -111,21 +112,36 @@ test("VN choices render italic actions and quoted dialogue while sending their o
   }
 });
 
-test("VN exposes manual Generate choices only on the final page and never calls it automatically", async () => {
+test("VN does not generate choices for a pending player message", async () => {
+  const state = fixture();
+  state.api.messages.push({ id: "player", role: "user", content: "My own action" });
+  const view = await renderFixture(state.api);
+  try {
+    await view.render();
+    assert.equal(state.getCalls(), 0);
+  } finally {
+    await act(async () => view.root.unmount());
+    view.dom.window.close();
+    view.restore();
+  }
+});
+
+test("VN automatically generates missing choices while the player reads", async () => {
   const fixtureState = fixture();
   const { api, getCalls } = fixtureState;
   const { dom, restore, root, container, render } = await renderFixture(api);
   try {
     await render();
-    assert.equal(getCalls(), 0);
+    assert.equal(getCalls(), 1);
     assert.equal(container.querySelector('.vn-generate-choices'), null, "first page has no generation control");
     await act(async () => button(container, "Advance story").click());
-    assert.ok(container.querySelector('[aria-label="Generate choices"]') || container.textContent?.includes("Generate choices"));
+    assert.match(container.textContent!, /Generating choices/);
     assert.equal(container.querySelectorAll(".vn-choice:not(.vn-custom-choice):not(.vn-generate-choices)").length, 0);
     assert.equal(container.querySelectorAll(".vn-custom-choice").length, 1);
-    const generate = container.querySelector<HTMLButtonElement>('[aria-label="Generate choices"]') ?? button(container, "Generate choices");
+    const generate = button(container, "Generating choices…");
     assert.ok(generate.classList.contains("vn-choice"), "the utility uses choice styling");
-    assert.deepEqual(Array.from(container.querySelectorAll('.vn-choices button')).map(b => b.textContent?.trim()), ["Generate choices", "..."]);
+    assert.deepEqual(Array.from(container.querySelectorAll('.vn-choices button')).map(b => b.textContent?.trim()), ["Generating choices…", "Write your own"]);
+    assert.equal(button(container, "Write your own choice").disabled, false);
     const before = container.querySelector('.vn-dialogue')!.textContent;
     await act(async () => { generate.click(); generate.click(); });
     assert.equal(getCalls(), 1, "concurrent clicks are coalesced");
@@ -138,7 +154,7 @@ test("VN exposes manual Generate choices only on the final page and never calls 
     await render();
     assert.equal(container.querySelectorAll(".vn-choice:not(.vn-custom-choice)").length, 2);
     assert.equal(container.querySelector('.vn-generate-choices'), null);
-    assert.deepEqual(Array.from(container.querySelectorAll('.vn-choices button')).map(b => b.textContent?.trim()), ["Stay", "Leave", "..."]);
+    assert.deepEqual(Array.from(container.querySelectorAll('.vn-choices button')).map(b => b.textContent?.trim()), ["Stay", "Leave", "Write your own"]);
   } finally {
     await act(async () => root.unmount());
     dom.window.close();
@@ -154,7 +170,6 @@ test("VN generation keeps the final page stable on explicit failure and permits 
     await act(async () => button(container, "Advance story").click());
     const before = container.querySelector('.vn-dialogue')!.textContent;
     const generate = () => container.querySelector<HTMLButtonElement>('[aria-label="Generate choices"]') ?? button(container, "Generate choices");
-    await act(async () => generate().click());
     assert.equal(fixtureState.getCalls(), 1);
     await act(async () => { fixtureState.reject(new Error("choice provider failed")); await Promise.resolve(); });
     assert.equal(container.querySelectorAll(".vn-choice:not(.vn-custom-choice):not(.vn-generate-choices)").length, 0);

@@ -29,7 +29,7 @@ interface ModelsState {
   loading: boolean;
   lastFetched: number;
   /** Identifier for the data source the cache was filled from. Switching
-   *  Yumina/private mode, or active private profiles, invalidates the cache. */
+   *  AtelierStories/private mode, or active private profiles, invalidates the cache. */
   lastSourceKey: string;
 
   /** Models running on the player's own machine, published by the local bridge.
@@ -348,7 +348,7 @@ export const useModelsStore = create<ModelsState>((set, get) => ({
         return;
       }
 
-      // Official Yumina API mode (default).
+      // Official AtelierStories API mode (default).
       const res = await fetch(`${apiBase}/api/models`, {
         credentials: "include",
       });

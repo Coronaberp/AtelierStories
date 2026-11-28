@@ -14,6 +14,7 @@ import { upgradeVnCustomChoiceLabelFiles } from "./vn-custom-choice-label-upgrad
 import { upgradeVnReplyReadyFiles } from "./vn-reply-ready-upgrade";
 import { upgradeVnSkipFiles } from "./vn-skip-upgrade";
 import { upgradeVnAutoFiles } from "./vn-auto-upgrade";
+import { upgradeVnAutoChoicesFiles } from "./vn-auto-choices-upgrade";
 import { upgradeVnNpcLabelFiles } from "./vn-npc-label-upgrade";
 import { upgradeVnModelRoutingFiles } from "./vn-model-routing-upgrade";
 import { upgradeVnTurnDetailsFiles } from "./vn-turn-details-upgrade";
@@ -23,6 +24,8 @@ export interface VnCompatibilitySources {
   loading: string;
   reading: string;
   characterVisibility: string;
+  previousCharacterVisibility?: string;
+  choiceSource?: string;
   text: Record<string, string>;
   portrait: string;
   angle: string;
@@ -47,7 +50,7 @@ export function upgradeCompatibleVnFiles(
   let updated = currentStatusFiles(files, interfaceId);
   updated = upgradeVnLoadingFiles(updated, sources.loading);
   updated = upgradeVnReadingFiles(updated, sources.reading);
-  updated = upgradeVnCharacterVisibilityFiles(updated, sources.characterVisibility);
+  updated = upgradeVnCharacterVisibilityFiles(updated, sources.characterVisibility, sources.previousCharacterVisibility);
   updated = upgradeVnTextFiles(updated, sources.text);
   updated = upgradeVnPortraitFiles(updated, sources.portrait);
   updated = upgradeVnMetadataFiles(updated, sources.angle);
@@ -56,6 +59,7 @@ export function upgradeCompatibleVnFiles(
   updated = upgradeVnStateGuardRecoveryFiles(updated);
   updated = upgradeVnCustomChoiceLabelFiles(updated);
   updated = upgradeVnReplyReadyFiles(updated);
+  if (sources.choiceSource) updated = upgradeVnAutoChoicesFiles(updated, sources.choiceSource);
   updated = upgradeVnSkipFiles(updated);
   updated = upgradeVnAutoFiles(updated, sources.auto);
   updated = upgradeVnNpcLabelFiles(updated, sources.npcDisplayName);

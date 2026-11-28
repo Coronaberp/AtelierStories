@@ -36,7 +36,7 @@ const OUT_DIR = join(here, "..", "src", "locales", "zh-Hant");
 const convert = Converter({ from: "cn", to: "twp" });
 
 // Product-term overrides, applied AFTER OpenCC on the converted string. Use ONLY
-// for cases where s2twp picks a form we don't want for Yumina (brand nouns,
+// for cases where s2twp picks a form we don't want for AtelierStories (brand nouns,
 // over-eager idiom conversion). Keep this small and justified — every entry is a
 // place OpenCC's default was judged wrong.  [convertedForm, desiredForm]
 const OVERRIDES = [];

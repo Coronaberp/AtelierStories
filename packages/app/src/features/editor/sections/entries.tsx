@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Select } from "@/components/ui/select";
 import { LoreMemoryFields } from "../components/lore-memory-fields";
 import { useState, useRef, useMemo, useCallback, useEffect, memo } from "react";
@@ -33,7 +34,6 @@ import { KeywordsInput } from "../components/keywords-input";
 import { ConditionEditor } from "../components/condition-editor";
 import { DebouncedInput, DebouncedTextarea } from "../components/debounced-field";
 import { cn } from "@/lib/utils";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 import { DOCS_URLS } from "@/lib/docs-urls";
 import {
   SECONDARY_LOGIC_OPTIONS,
@@ -150,7 +150,7 @@ function getEntryTokens(entry: WorldEntry): number {
 
 // ── Main component ──
 
-export function EntriesSection({ compact, mobileListMode, scopeWorldbookId }: { compact?: boolean; mobileListMode?: boolean; scopeWorldbookId?: string | null } = {}) {
+export function EntriesSection({ compact, mobileListMode, scopeWorldbookId, initialEntryId, onEntrySelect }: { onEntrySelect?: (id: string | null) => void; initialEntryId?: string; compact?: boolean; mobileListMode?: boolean; scopeWorldbookId?: string | null } = {}) {
   const { t } = useTranslation("editor");
 
   const SECTION_META = useMemo(() => SECTION_META_IDS.map((m) => ({
@@ -186,7 +186,7 @@ export function EntriesSection({ compact, mobileListMode, scopeWorldbookId }: { 
     }
   });
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialEntryId ?? null);
   const [activeTagFilters, setActiveTagFilters] = useState<Set<string>>(new Set());
   const [tagFilterMode, setTagFilterMode] = useState<"or" | "and">("or");
   const [showSettings, setShowSettings] = useState(false);
@@ -200,8 +200,9 @@ export function EntriesSection({ compact, mobileListMode, scopeWorldbookId }: { 
 
   const selectEntry = useCallback((id: string | null) => {
     setSelectedId(id);
+    onEntrySelect?.(id);
     setConfirmAlwaysSendOff(false);
-  }, []);
+  }, [onEntrySelect]);
 
   // PERF: stable, id-keyed row handlers. Passing fresh inline closures to each
   // SortableEntryCard would defeat React.memo (props change every render), so
@@ -662,6 +663,540 @@ export function EntriesSection({ compact, mobileListMode, scopeWorldbookId }: { 
     }
     return ids;
   }, [SECTION_META, sectionEntries, sectionFolders, collapsedFolders]);
+
+  const entryForm = () => selected ? (
+            <div className="p-8 lg:p-12" data-tour="entries-detail">
+              {/* Back button — narrow mode only */}
+              <button
+                onClick={() => selectEntry(null)}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground @[640px]:hidden mb-4"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back
+              </button>
+              <div className="mb-8 flex max-w-3xl items-center justify-between gap-2">
+                <h2 className="text-xl font-bold text-foreground">{t("entries.editEntry")}</h2>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    onClick={() => duplicateAndSelect(selected.id, false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <Copy className="h-4 w-4" /> {t("entries.duplicate")}
+                  </button>
+                  <EditorDeleteControl
+                    onClick={() => {
+                      removeEntry(selected.id);
+                      selectEntry(null);
+                    }}
+                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-4 w-4" /> {t("entries.delete")}
+                  </EditorDeleteControl>
+                </div>
+              </div>
+
+              <div className="max-w-3xl space-y-8">
+                {/* Cache-cost warning: keyword-triggered entry outside chat-history section
+                    breaks prompt caching because it injects above the depth=5 breakpoint,
+                    forcing every turn to re-process the full prefix when keywords match.
+                    alwaysSend entries are exempt: they're part of the stable every-turn prefix
+                    (engine excludes them from the keyword-triggered block), so their keywords
+                    never gate injection and there is no cache break. */}
+                {selected.keywords.length > 0 && !selected.alwaysSend && selected.section !== "chat-history" && (
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-500/5 px-4 py-3">
+                    <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
+                    <div className="space-y-1 text-sm">
+                      <div className="font-bold text-amber-300/90">{t("entries.cacheWarningTitle")}</div>
+                      <div className="text-amber-200/70">{t("entries.cacheWarningDesc")}</div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Name */}
+                <div className="space-y-3">
+                  <label className="text-sm font-bold text-foreground">{t("entries.name")}</label>
+                  <DebouncedInput
+                    type="text"
+                    value={selected.name}
+                    onCommit={(name) => updateEntry(selected.id, { name })}
+                    syncKey={selected.id}
+                    className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground shadow-inner transition-all focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50"
+                  />
+                </div>
+
+                {/* Portrait — only characters have a face to show in chat */}
+                {selected.role === "character" && (
+                  <EntryPortraitField
+                    variant="row"
+                    value={selected.portrait}
+                    onChange={(portrait) => updateEntry(selected.id, { portrait })}
+                  />
+                )}
+
+                {/* Worldbook (lore module) membership */}
+                {scopeWorldbookId === undefined && worldbooks.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-foreground">{t("entries.worldbookLabel")}</label>
+                    <Select compact
+                      value={selected.worldbookId ?? ""}
+                      onValueChange={(selectedValue) => setEntryWorldbook(selected.id, selectedValue || undefined)}
+                      className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50"
+                    >
+                      <option value="">{t("entries.worldbookCore")}</option>
+                      {worldbooks.map((wb) => (
+                        <option key={wb.id} value={wb.id}>{wb.name}</option>
+                      ))}
+                    </Select>
+                    <p className="text-xs text-muted-foreground/60">{t("entries.worldbookHint")}</p>
+                  </div>
+                )}
+
+                {/* Send as (hidden for examples — engine handles user/assistant pairs) */}
+                {selected.section !== "examples" && (
+                <div className="space-y-3">
+                  <label className="text-sm font-bold text-foreground">{t("entries.sendAs")}</label>
+                  <div className="flex gap-2">
+                    {getSendAsOptions(t).map((opt) => {
+                      const isSelected = (selected.apiRole ?? "system") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          onClick={() => updateEntry(selected.id, { apiRole: opt.value })}
+                          className={cn(
+                            "flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all",
+                            isSelected
+                              ? "border-primary/40 bg-primary/10 text-primary shadow-[0_0_10px_hsl(var(--primary)/0.1)]"
+                              : "border-border bg-card text-muted-foreground hover:border-muted-foreground/30 hover:text-foreground"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground/60">
+                    {getSendAsOptions(t).find((r) => r.value === (selected.apiRole ?? "system"))?.hint}
+                  </p>
+                </div>
+                )}
+
+                {(selected.role === "lore" || selected.role === "custom") && (
+                  <LoreMemoryFields key={selected.id} value={selected.memory}
+                    onChange={(memory) => updateEntry(selected.id, { memory })}
+                    entries={worldDraft.entries.filter((entry) => entry.id !== selected.id).map(({ id, name }) => ({ id, name }))} />
+                )}
+                {/* Content */}
+                <div className="space-y-3">
+                  <label className="text-sm font-bold text-foreground">
+                    {selected.section === "examples" ? t("entries.dialogue") : t("entries.content")}
+                  </label>
+                  {selected.section === "examples" ? (
+                    <ExampleTurnsEditor
+                      entry={selected}
+                      onUpdate={(content) => updateEntry(selected.id, { content })}
+                    />
+                  ) : (
+                    <EntryContentTextarea
+                      entry={selected}
+                      onChange={(content) => updateEntry(selected.id, { content })}
+                      fallbackPlaceholder={t("entries.entryPlaceholder")}
+                    />
+                  )}
+                  <div className="mt-1 flex items-center justify-between">
+                    {selected.presetId ? (
+                      <button
+                        onClick={() => {
+                          const official = OFFICIAL_PRESETS.find((p) => p.presetId === selected.presetId);
+                          if (official) {
+                            updateEntry(selected.id, { content: official.content, apiRole: official.apiRole, name: official.name });
+                          }
+                        }}
+                        className="flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        {t("entries.resetToOfficial")}
+                      </button>
+                    ) : <span />}
+                    <p className="text-right text-xs text-muted-foreground/40">
+                      ~{estimateTokens(selected.content).toLocaleString()} {estimateTokens(selected.content) === 1 ? "token" : "tokens"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Tags — pure toggle pills. Tag CRUD lives in TagManagerDialog. */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="text-sm font-bold text-foreground">{t("entries.tags")}</label>
+                    <button
+                      onClick={() => setShowTagManager(true)}
+                      className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/[0.06] hover:text-primary"
+                    >
+                      <TagIcon className="h-3 w-3" />
+                      {t("entries.manageTags")}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {allTags.map((tag) => {
+                      const isAssigned = (selected.tags ?? []).includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          onClick={() => {
+                            const currentTags = selected.tags ?? [];
+                            const newTags = isAssigned
+                              ? currentTags.filter((t) => t !== tag)
+                              : [...currentTags, tag];
+                            updateEntry(selected.id, { tags: newTags });
+                          }}
+                          className={cn(
+                            "rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                            isAssigned
+                              ? "border-primary/30 bg-primary/10 text-primary"
+                              : "border-border text-muted-foreground hover:border-muted-foreground/30 hover:text-foreground"
+                          )}
+                        >
+                          {getTagLabel(tag, t)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Depth (shown prominently for chat-history entries) */}
+                {selected.section === "chat-history" && (
+                  <div className="space-y-3 flex max-w-[200px] flex-col">
+                    <label className="text-sm font-bold text-foreground">{t("entries.depth")}</label>
+                    <NumberInput
+                      value={selected.depth ?? 4}
+                      onChange={(val) => updateEntry(selected.id, { depth: val === "" ? 4 : val })}
+                      min={1}
+                      max={100}
+                    />
+                    <p className="text-xs text-muted-foreground/40">
+                      {t("entries.depthHint")}
+                    </p>
+                  </div>
+                )}
+
+                {/* Position — sort order within section */}
+                <div className="space-y-3 flex max-w-[200px] flex-col">
+                  <label className="text-sm font-bold text-foreground">{t("entries.position")}</label>
+                  <NumberInput
+                    value={selected.position ?? 0}
+                    onChange={(val) => updateEntry(selected.id, { position: val === "" ? 0 : val })}
+                    step={1}
+                  />
+                  <p className="text-xs text-muted-foreground/40">
+                    {t("entries.positionHint")}
+                  </p>
+                </div>
+
+                {/* Keywords (shown prominently for chat-history keyword entries — primary trigger mechanism) */}
+                {selected.section === "chat-history" && !selected.alwaysSend && (
+                  <div className="space-y-3">
+                    <label className="text-sm font-bold text-foreground">
+                      {t("entries.keywords")}
+                    </label>
+                    <KeywordsInput
+                      value={selected.keywords}
+                      onChange={(next) => updateEntry(selected.id, { keywords: next })}
+                      placeholder={t("entries.keywordsPlaceholder")}
+                      showHint={false}
+                    />
+                    <p className="text-xs text-muted-foreground/40">
+                      {t("entries.keywordsHint")}
+                    </p>
+                  </div>
+                )}
+
+                {/* Trigger mode */}
+                <div className="space-y-4 border-t border-border pt-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-foreground">
+                      {t("entries.triggerMode")}
+                    </label>
+                    <div className="inline-flex rounded-lg border border-border bg-card p-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!entryUsesVariableBinding(selected)) return;
+                          updateEntry(selected.id, {
+                            variableBound: false,
+                            conditions: [],
+                          });
+                        }}
+                        className={cn(
+                          "rounded-md px-4 py-1.5 text-xs font-bold transition-colors",
+                          !entryUsesVariableBinding(selected)
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {t("entries.triggerModeManual")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={(worldDraft.variables ?? []).length === 0}
+                        onClick={() => {
+                          if (entryUsesVariableBinding(selected)) return;
+                          const vars = worldDraft.variables ?? [];
+                          if (vars.length === 0) return;
+                          updateEntry(selected.id, {
+                            variableBound: true,
+                            alwaysSend: false,
+                            enabled: true,
+                            conditions:
+                              (selected.conditions ?? []).length > 0
+                                ? selected.conditions
+                                : [defaultConditionForVariable(vars[0]!)],
+                          });
+                        }}
+                        className={cn(
+                          "rounded-md px-4 py-1.5 text-xs font-bold transition-colors disabled:opacity-40",
+                          entryUsesVariableBinding(selected)
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {t("entries.triggerModeVariable")}
+                      </button>
+                    </div>
+                    {(worldDraft.variables ?? []).length === 0 && (
+                      <p className="text-xs text-muted-foreground/50">
+                        {t("entries.variableBindNoVars")}
+                      </p>
+                    )}
+                  </div>
+
+                  {entryUsesVariableBinding(selected) ? (
+                    <div className="space-y-4 rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {t("entries.variableBindExplain")}
+                      </p>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-bold text-foreground">
+                          {t("entries.whenConditions")}
+                        </span>
+                        <div className="flex rounded-lg border border-border bg-card p-1">
+                          <button
+                            type="button"
+                            onClick={() => updateEntry(selected.id, { conditionLogic: "all" })}
+                            className={cn(
+                              "rounded-md px-3 py-1 text-xs font-bold transition-colors",
+                              (selected.conditionLogic ?? "all") === "all"
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            ALL
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateEntry(selected.id, { conditionLogic: "any" })}
+                            className={cn(
+                              "rounded-md px-3 py-1 text-xs font-bold transition-colors",
+                              selected.conditionLogic === "any"
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            ANY
+                          </button>
+                        </div>
+                      </div>
+                      <ConditionEditor
+                        conditions={selected.conditions ?? []}
+                        variables={worldDraft.variables ?? []}
+                        onChange={(conditions) =>
+                          updateEntry(selected.id, {
+                            conditions,
+                            variableBound: conditions.length > 0,
+                          })
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                      <StyledCheckbox
+                        checked={selected.enabled}
+                        onChange={(v) => updateEntry(selected.id, { enabled: v })}
+                        label={t("entries.enabled")}
+                      />
+                      <StyledCheckbox
+                        checked={selected.alwaysSend}
+                        onChange={(v) => {
+                          const needsWarning =
+                            !v &&
+                            (selected.section === "system-presets" ||
+                              selected.section === "examples");
+                          if (needsWarning && !confirmAlwaysSendOff) {
+                            setConfirmAlwaysSendOff(true);
+                            return;
+                          }
+                          setConfirmAlwaysSendOff(false);
+                          updateEntry(selected.id, { alwaysSend: v });
+                        }}
+                        label={t("entries.alwaysSend")}
+                        hint={
+                          (selected.section === "system-presets" ||
+                            selected.section === "examples") &&
+                          !confirmAlwaysSendOff
+                            ? t("entries.alwaysSendRecommended")
+                            : undefined
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Cache warning — centered modal dialog */}
+                <Dialog open={confirmAlwaysSendOff} onOpenChange={setConfirmAlwaysSendOff}>
+                  <DialogContent className="max-w-sm">
+                    <DialogHeader>
+                      <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/10">
+                        <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 text-amber-400" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                          <line x1="12" y1="9" x2="12" y2="13" />
+                          <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                      </div>
+                      <DialogTitle className="text-center text-amber-300/90">{t("entries.alwaysSendWarningTitle")}</DialogTitle>
+                      <DialogDescription className="text-center">
+                        {t("entries.alwaysSendWarningDesc")}
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="mt-2 flex gap-2 sm:justify-center">
+                      <button
+                        onClick={() => setConfirmAlwaysSendOff(false)}
+                        className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      >
+                        {t("entries.cancel")}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setConfirmAlwaysSendOff(false);
+                          updateEntry(selected.id, { alwaysSend: false });
+                        }}
+                        className="rounded-lg bg-amber-500/15 px-4 py-2 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-500/25"
+                      >
+                        {t("entries.disableAlwaysSend")}
+                      </button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+
+                {/* Advanced (collapsed) — keywords, matching, recursion */}
+                {/* Hidden for always-sent sections (no keyword triggering) */}
+                {((selected.section !== "system-presets" && selected.section !== "examples") || !selected.alwaysSend) && (
+                <div className="space-y-5">
+                  <button
+                    onClick={() => setShowAdvanced(!showAdvanced)}
+                    className="group flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <ChevronDown
+                      className={cn("h-4 w-4 transition-transform duration-200 group-hover:text-primary", !showAdvanced && "-rotate-90")}
+                    />
+                    {t("entries.advanced")}
+                    {selected.keywords.length > 0 && !(selected.section === "chat-history" && !selected.alwaysSend) && (
+                      <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        {t("entries.keywordsCount", { count: selected.keywords.length })}
+                      </span>
+                    )}
+                  </button>
+
+                  {showAdvanced && (
+                    <div className="ml-2 space-y-6 border-l border-border pl-6">
+                      {/* Keywords (only in Advanced for sections that don't show it above; chat-history keyword entries have it promoted) */}
+                      {!(selected.section === "chat-history" && !selected.alwaysSend) && (
+                      <div className="space-y-3">
+                        <label className="text-sm font-bold text-foreground">
+                          {t("entries.keywords")}
+                        </label>
+                        <KeywordsInput
+                          value={selected.keywords}
+                          onChange={(next) => updateEntry(selected.id, { keywords: next })}
+                          placeholder={t("entries.keywordsPlaceholder")}
+                        />
+                      </div>
+                      )}
+
+                      {/* Secondary Keywords */}
+                      <div className="space-y-3">
+                        <label className="text-sm font-bold text-foreground">
+                          {t("entries.secondaryKeywords")}
+                        </label>
+                        <KeywordsInput
+                          value={selected.secondaryKeywords ?? []}
+                          onChange={(next) => updateEntry(selected.id, { secondaryKeywords: next })}
+                          placeholder={t("entries.secondaryKeywordsPlaceholder")}
+                        />
+                      </div>
+
+                      {/* Secondary Logic */}
+                      {(selected.secondaryKeywords ?? []).length > 0 && (
+                        <div className="space-y-3">
+                          <label className="text-sm font-bold text-foreground">{t("entries.secondaryLogicLabel")}</label>
+                          <Select compact
+                            value={selected.secondaryKeywordLogic ?? "AND_ANY"}
+                            onValueChange={(selectedValue) =>
+                              updateEntry(selected.id, {
+                                secondaryKeywordLogic: selectedValue as WorldEntry["secondaryKeywordLogic"],
+                              })}
+                            className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground transition-all focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50 [&>option]:bg-popover"
+                          >
+                            {SECONDARY_LOGIC_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label} — {opt.hint}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                      )}
+
+                      {/* Keyword matching options */}
+                      <div className="flex items-center gap-6">
+                        <StyledCheckbox
+                          checked={selected.matchWholeWords ?? false}
+                          onChange={(v) => updateEntry(selected.id, { matchWholeWords: v })}
+                          label={t("entries.wholeWord")}
+                        />
+                      </div>
+
+                      {/* Recursion toggles — only meaningful when global recursion depth > 0 */}
+                      {(worldDraft.settings.lorebookRecursionDepth ?? 0) > 0 && (
+                        <div className="flex items-center gap-6">
+                          <StyledCheckbox
+                            checked={selected.preventRecursion ?? false}
+                            onChange={(v) => updateEntry(selected.id, { preventRecursion: v })}
+                            label={t("entries.preventRecursion")}
+                          />
+                          <StyledCheckbox
+                            checked={selected.excludeRecursion ?? false}
+                            onChange={(v) => updateEntry(selected.id, { excludeRecursion: v })}
+                            label={t("entries.excludeRecursion")}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                )}
+
+                <div className="pb-12" />
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center pb-20 text-center opacity-50">
+              <FileText className="mb-4 h-16 w-16 text-muted-foreground opacity-50" />
+              <h2 className="mb-2 text-xl font-bold text-foreground">{t("entries.emptyTitle")}</h2>
+            </div>
+          );
+
+  if (onEntrySelect) return <div ref={rootRef} className="card-entry-form">
+    <button type="button" className="jump-content" onClick={() => { const field = rootRef.current?.querySelector("textarea"); field?.focus(); field?.scrollIntoView({block: "center"}); }}>Jump to content ↓</button>
+    {entryForm()}
+    <TagManagerDialog inline open={showTagManager} onClose={() => setShowTagManager(false)} />
+  </div>;
 
   return (
     <div ref={rootRef} className={cn("entries-section-root @container flex min-h-0 flex-1 flex-col", mobileListMode && "studio-mobile-list-mode")}>
@@ -1292,534 +1827,7 @@ export function EntriesSection({ compact, mobileListMode, scopeWorldbookId }: { 
           "entries-section-detail min-h-0 flex-1 overflow-y-auto",
           !selectedId && "hidden @[640px]:flex"
         )}>
-          {selected ? (
-            <div className="p-8 lg:p-12" data-tour="entries-detail">
-              {/* Back button — narrow mode only */}
-              <button
-                onClick={() => selectEntry(null)}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground @[640px]:hidden mb-4"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back
-              </button>
-              <div className="mb-8 flex max-w-3xl items-center justify-between gap-2">
-                <h2 className="text-xl font-bold text-foreground">{t("entries.editEntry")}</h2>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    onClick={() => duplicateAndSelect(selected.id, false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                  >
-                    <Copy className="h-4 w-4" /> {t("entries.duplicate")}
-                  </button>
-                  <TwoTapDeleteButton
-                    onConfirm={() => {
-                      removeEntry(selected.id);
-                      selectEntry(null);
-                    }}
-                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
-                    armedChildren={<><Trash2 className="h-4 w-4" /> {t("twoTapConfirm")}</>}
-                  >
-                    <Trash2 className="h-4 w-4" /> {t("entries.delete")}
-                  </TwoTapDeleteButton>
-                </div>
-              </div>
-
-              <div className="max-w-3xl space-y-8">
-                {/* Cache-cost warning: keyword-triggered entry outside chat-history section
-                    breaks prompt caching because it injects above the depth=5 breakpoint,
-                    forcing every turn to re-process the full prefix when keywords match.
-                    alwaysSend entries are exempt: they're part of the stable every-turn prefix
-                    (engine excludes them from the keyword-triggered block), so their keywords
-                    never gate injection and there is no cache break. */}
-                {selected.keywords.length > 0 && !selected.alwaysSend && selected.section !== "chat-history" && (
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-500/5 px-4 py-3">
-                    <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400 mt-0.5" />
-                    <div className="space-y-1 text-sm">
-                      <div className="font-bold text-amber-300/90">{t("entries.cacheWarningTitle")}</div>
-                      <div className="text-amber-200/70">{t("entries.cacheWarningDesc")}</div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Name */}
-                <div className="space-y-3">
-                  <label className="text-sm font-bold text-foreground">{t("entries.name")}</label>
-                  <DebouncedInput
-                    type="text"
-                    value={selected.name}
-                    onCommit={(name) => updateEntry(selected.id, { name })}
-                    syncKey={selected.id}
-                    className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground shadow-inner transition-all focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50"
-                  />
-                </div>
-
-                {/* Portrait — only characters have a face to show in chat */}
-                {selected.role === "character" && (
-                  <EntryPortraitField
-                    variant="row"
-                    value={selected.portrait}
-                    onChange={(portrait) => updateEntry(selected.id, { portrait })}
-                  />
-                )}
-
-                {/* Worldbook (lore module) membership */}
-                {scopeWorldbookId === undefined && worldbooks.length > 0 && (
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-foreground">{t("entries.worldbookLabel")}</label>
-                    <Select compact
-                      value={selected.worldbookId ?? ""}
-                      onValueChange={(selectedValue) => setEntryWorldbook(selected.id, selectedValue || undefined)}
-                      className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50"
-                    >
-                      <option value="">{t("entries.worldbookCore")}</option>
-                      {worldbooks.map((wb) => (
-                        <option key={wb.id} value={wb.id}>{wb.name}</option>
-                      ))}
-                    </Select>
-                    <p className="text-xs text-muted-foreground/60">{t("entries.worldbookHint")}</p>
-                  </div>
-                )}
-
-                {/* Send as (hidden for examples — engine handles user/assistant pairs) */}
-                {selected.section !== "examples" && (
-                <div className="space-y-3">
-                  <label className="text-sm font-bold text-foreground">{t("entries.sendAs")}</label>
-                  <div className="flex gap-2">
-                    {getSendAsOptions(t).map((opt) => {
-                      const isSelected = (selected.apiRole ?? "system") === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          onClick={() => updateEntry(selected.id, { apiRole: opt.value })}
-                          className={cn(
-                            "flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all",
-                            isSelected
-                              ? "border-primary/40 bg-primary/10 text-primary shadow-[0_0_10px_hsl(var(--primary)/0.1)]"
-                              : "border-border bg-card text-muted-foreground hover:border-muted-foreground/30 hover:text-foreground"
-                          )}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="text-xs text-muted-foreground/60">
-                    {getSendAsOptions(t).find((r) => r.value === (selected.apiRole ?? "system"))?.hint}
-                  </p>
-                </div>
-                )}
-
-                {(selected.role === "lore" || selected.role === "custom") && (
-                  <LoreMemoryFields key={selected.id} value={selected.memory}
-                    onChange={(memory) => updateEntry(selected.id, { memory })}
-                    entries={worldDraft.entries.filter((entry) => entry.id !== selected.id).map(({ id, name }) => ({ id, name }))} />
-                )}
-                {/* Content */}
-                <div className="space-y-3">
-                  <label className="text-sm font-bold text-foreground">
-                    {selected.section === "examples" ? t("entries.dialogue") : t("entries.content")}
-                  </label>
-                  {selected.section === "examples" ? (
-                    <ExampleTurnsEditor
-                      entry={selected}
-                      onUpdate={(content) => updateEntry(selected.id, { content })}
-                    />
-                  ) : (
-                    <EntryContentTextarea
-                      entry={selected}
-                      onChange={(content) => updateEntry(selected.id, { content })}
-                      fallbackPlaceholder={t("entries.entryPlaceholder")}
-                    />
-                  )}
-                  <div className="mt-1 flex items-center justify-between">
-                    {selected.presetId ? (
-                      <button
-                        onClick={() => {
-                          const official = OFFICIAL_PRESETS.find((p) => p.presetId === selected.presetId);
-                          if (official) {
-                            updateEntry(selected.id, { content: official.content, apiRole: official.apiRole, name: official.name });
-                          }
-                        }}
-                        className="flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                        {t("entries.resetToOfficial")}
-                      </button>
-                    ) : <span />}
-                    <p className="text-right text-xs text-muted-foreground/40">
-                      ~{estimateTokens(selected.content).toLocaleString()} {estimateTokens(selected.content) === 1 ? "token" : "tokens"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Tags — pure toggle pills. Tag CRUD lives in TagManagerDialog. */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="text-sm font-bold text-foreground">{t("entries.tags")}</label>
-                    <button
-                      onClick={() => setShowTagManager(true)}
-                      className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/[0.06] hover:text-primary"
-                    >
-                      <TagIcon className="h-3 w-3" />
-                      {t("entries.manageTags")}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {allTags.map((tag) => {
-                      const isAssigned = (selected.tags ?? []).includes(tag);
-                      return (
-                        <button
-                          key={tag}
-                          onClick={() => {
-                            const currentTags = selected.tags ?? [];
-                            const newTags = isAssigned
-                              ? currentTags.filter((t) => t !== tag)
-                              : [...currentTags, tag];
-                            updateEntry(selected.id, { tags: newTags });
-                          }}
-                          className={cn(
-                            "rounded-full border px-3 py-1 text-xs font-medium transition-all",
-                            isAssigned
-                              ? "border-primary/30 bg-primary/10 text-primary"
-                              : "border-border text-muted-foreground hover:border-muted-foreground/30 hover:text-foreground"
-                          )}
-                        >
-                          {getTagLabel(tag, t)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Depth (shown prominently for chat-history entries) */}
-                {selected.section === "chat-history" && (
-                  <div className="space-y-3 flex max-w-[200px] flex-col">
-                    <label className="text-sm font-bold text-foreground">{t("entries.depth")}</label>
-                    <NumberInput
-                      value={selected.depth ?? 4}
-                      onChange={(val) => updateEntry(selected.id, { depth: val === "" ? 4 : val })}
-                      min={1}
-                      max={100}
-                    />
-                    <p className="text-xs text-muted-foreground/40">
-                      {t("entries.depthHint")}
-                    </p>
-                  </div>
-                )}
-
-                {/* Position — sort order within section */}
-                <div className="space-y-3 flex max-w-[200px] flex-col">
-                  <label className="text-sm font-bold text-foreground">{t("entries.position")}</label>
-                  <NumberInput
-                    value={selected.position ?? 0}
-                    onChange={(val) => updateEntry(selected.id, { position: val === "" ? 0 : val })}
-                    step={1}
-                  />
-                  <p className="text-xs text-muted-foreground/40">
-                    {t("entries.positionHint")}
-                  </p>
-                </div>
-
-                {/* Keywords (shown prominently for chat-history keyword entries — primary trigger mechanism) */}
-                {selected.section === "chat-history" && !selected.alwaysSend && (
-                  <div className="space-y-3">
-                    <label className="text-sm font-bold text-foreground">
-                      {t("entries.keywords")}
-                    </label>
-                    <KeywordsInput
-                      value={selected.keywords}
-                      onChange={(next) => updateEntry(selected.id, { keywords: next })}
-                      placeholder={t("entries.keywordsPlaceholder")}
-                      showHint={false}
-                    />
-                    <p className="text-xs text-muted-foreground/40">
-                      {t("entries.keywordsHint")}
-                    </p>
-                  </div>
-                )}
-
-                {/* Trigger mode */}
-                <div className="space-y-4 border-t border-border pt-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-foreground">
-                      {t("entries.triggerMode")}
-                    </label>
-                    <div className="inline-flex rounded-lg border border-border bg-card p-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!entryUsesVariableBinding(selected)) return;
-                          updateEntry(selected.id, {
-                            variableBound: false,
-                            conditions: [],
-                          });
-                        }}
-                        className={cn(
-                          "rounded-md px-4 py-1.5 text-xs font-bold transition-colors",
-                          !entryUsesVariableBinding(selected)
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {t("entries.triggerModeManual")}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={(worldDraft.variables ?? []).length === 0}
-                        onClick={() => {
-                          if (entryUsesVariableBinding(selected)) return;
-                          const vars = worldDraft.variables ?? [];
-                          if (vars.length === 0) return;
-                          updateEntry(selected.id, {
-                            variableBound: true,
-                            alwaysSend: false,
-                            enabled: true,
-                            conditions:
-                              (selected.conditions ?? []).length > 0
-                                ? selected.conditions
-                                : [defaultConditionForVariable(vars[0]!)],
-                          });
-                        }}
-                        className={cn(
-                          "rounded-md px-4 py-1.5 text-xs font-bold transition-colors disabled:opacity-40",
-                          entryUsesVariableBinding(selected)
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {t("entries.triggerModeVariable")}
-                      </button>
-                    </div>
-                    {(worldDraft.variables ?? []).length === 0 && (
-                      <p className="text-xs text-muted-foreground/50">
-                        {t("entries.variableBindNoVars")}
-                      </p>
-                    )}
-                  </div>
-
-                  {entryUsesVariableBinding(selected) ? (
-                    <div className="space-y-4 rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {t("entries.variableBindExplain")}
-                      </p>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-foreground">
-                          {t("entries.whenConditions")}
-                        </span>
-                        <div className="flex rounded-lg border border-border bg-card p-1">
-                          <button
-                            type="button"
-                            onClick={() => updateEntry(selected.id, { conditionLogic: "all" })}
-                            className={cn(
-                              "rounded-md px-3 py-1 text-xs font-bold transition-colors",
-                              (selected.conditionLogic ?? "all") === "all"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            ALL
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateEntry(selected.id, { conditionLogic: "any" })}
-                            className={cn(
-                              "rounded-md px-3 py-1 text-xs font-bold transition-colors",
-                              selected.conditionLogic === "any"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            ANY
-                          </button>
-                        </div>
-                      </div>
-                      <ConditionEditor
-                        conditions={selected.conditions ?? []}
-                        variables={worldDraft.variables ?? []}
-                        onChange={(conditions) =>
-                          updateEntry(selected.id, {
-                            conditions,
-                            variableBound: conditions.length > 0,
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                      <StyledCheckbox
-                        checked={selected.enabled}
-                        onChange={(v) => updateEntry(selected.id, { enabled: v })}
-                        label={t("entries.enabled")}
-                      />
-                      <StyledCheckbox
-                        checked={selected.alwaysSend}
-                        onChange={(v) => {
-                          const needsWarning =
-                            !v &&
-                            (selected.section === "system-presets" ||
-                              selected.section === "examples");
-                          if (needsWarning && !confirmAlwaysSendOff) {
-                            setConfirmAlwaysSendOff(true);
-                            return;
-                          }
-                          setConfirmAlwaysSendOff(false);
-                          updateEntry(selected.id, { alwaysSend: v });
-                        }}
-                        label={t("entries.alwaysSend")}
-                        hint={
-                          (selected.section === "system-presets" ||
-                            selected.section === "examples") &&
-                          !confirmAlwaysSendOff
-                            ? t("entries.alwaysSendRecommended")
-                            : undefined
-                        }
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Cache warning — centered modal dialog */}
-                <Dialog open={confirmAlwaysSendOff} onOpenChange={setConfirmAlwaysSendOff}>
-                  <DialogContent className="max-w-sm">
-                    <DialogHeader>
-                      <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/10">
-                        <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 text-amber-400" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                          <line x1="12" y1="9" x2="12" y2="13" />
-                          <line x1="12" y1="17" x2="12.01" y2="17" />
-                        </svg>
-                      </div>
-                      <DialogTitle className="text-center text-amber-300/90">{t("entries.alwaysSendWarningTitle")}</DialogTitle>
-                      <DialogDescription className="text-center">
-                        {t("entries.alwaysSendWarningDesc")}
-                      </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="mt-2 flex gap-2 sm:justify-center">
-                      <button
-                        onClick={() => setConfirmAlwaysSendOff(false)}
-                        className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                      >
-                        {t("entries.cancel")}
-                      </button>
-                      <button
-                        onClick={() => {
-                          setConfirmAlwaysSendOff(false);
-                          updateEntry(selected.id, { alwaysSend: false });
-                        }}
-                        className="rounded-lg bg-amber-500/15 px-4 py-2 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-500/25"
-                      >
-                        {t("entries.disableAlwaysSend")}
-                      </button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-
-                {/* Advanced (collapsed) — keywords, matching, recursion */}
-                {/* Hidden for always-sent sections (no keyword triggering) */}
-                {((selected.section !== "system-presets" && selected.section !== "examples") || !selected.alwaysSend) && (
-                <div className="space-y-5">
-                  <button
-                    onClick={() => setShowAdvanced(!showAdvanced)}
-                    className="group flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <ChevronDown
-                      className={cn("h-4 w-4 transition-transform duration-200 group-hover:text-primary", !showAdvanced && "-rotate-90")}
-                    />
-                    {t("entries.advanced")}
-                    {selected.keywords.length > 0 && !(selected.section === "chat-history" && !selected.alwaysSend) && (
-                      <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                        {t("entries.keywordsCount", { count: selected.keywords.length })}
-                      </span>
-                    )}
-                  </button>
-
-                  {showAdvanced && (
-                    <div className="ml-2 space-y-6 border-l border-border pl-6">
-                      {/* Keywords (only in Advanced for sections that don't show it above; chat-history keyword entries have it promoted) */}
-                      {!(selected.section === "chat-history" && !selected.alwaysSend) && (
-                      <div className="space-y-3">
-                        <label className="text-sm font-bold text-foreground">
-                          {t("entries.keywords")}
-                        </label>
-                        <KeywordsInput
-                          value={selected.keywords}
-                          onChange={(next) => updateEntry(selected.id, { keywords: next })}
-                          placeholder={t("entries.keywordsPlaceholder")}
-                        />
-                      </div>
-                      )}
-
-                      {/* Secondary Keywords */}
-                      <div className="space-y-3">
-                        <label className="text-sm font-bold text-foreground">
-                          {t("entries.secondaryKeywords")}
-                        </label>
-                        <KeywordsInput
-                          value={selected.secondaryKeywords ?? []}
-                          onChange={(next) => updateEntry(selected.id, { secondaryKeywords: next })}
-                          placeholder={t("entries.secondaryKeywordsPlaceholder")}
-                        />
-                      </div>
-
-                      {/* Secondary Logic */}
-                      {(selected.secondaryKeywords ?? []).length > 0 && (
-                        <div className="space-y-3">
-                          <label className="text-sm font-bold text-foreground">{t("entries.secondaryLogicLabel")}</label>
-                          <Select compact
-                            value={selected.secondaryKeywordLogic ?? "AND_ANY"}
-                            onValueChange={(selectedValue) =>
-                              updateEntry(selected.id, {
-                                secondaryKeywordLogic: selectedValue as WorldEntry["secondaryKeywordLogic"],
-                              })}
-                            className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground transition-all focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50 [&>option]:bg-popover"
-                          >
-                            {SECONDARY_LOGIC_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label} — {opt.hint}
-                              </option>
-                            ))}
-                          </Select>
-                        </div>
-                      )}
-
-                      {/* Keyword matching options */}
-                      <div className="flex items-center gap-6">
-                        <StyledCheckbox
-                          checked={selected.matchWholeWords ?? false}
-                          onChange={(v) => updateEntry(selected.id, { matchWholeWords: v })}
-                          label={t("entries.wholeWord")}
-                        />
-                      </div>
-
-                      {/* Recursion toggles — only meaningful when global recursion depth > 0 */}
-                      {(worldDraft.settings.lorebookRecursionDepth ?? 0) > 0 && (
-                        <div className="flex items-center gap-6">
-                          <StyledCheckbox
-                            checked={selected.preventRecursion ?? false}
-                            onChange={(v) => updateEntry(selected.id, { preventRecursion: v })}
-                            label={t("entries.preventRecursion")}
-                          />
-                          <StyledCheckbox
-                            checked={selected.excludeRecursion ?? false}
-                            onChange={(v) => updateEntry(selected.id, { excludeRecursion: v })}
-                            label={t("entries.excludeRecursion")}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                )}
-
-                <div className="pb-12" />
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center pb-20 text-center opacity-50">
-              <FileText className="mb-4 h-16 w-16 text-muted-foreground opacity-50" />
-              <h2 className="mb-2 text-xl font-bold text-foreground">{t("entries.emptyTitle")}</h2>
-            </div>
-          )}
+          {entryForm()}
         </div>
       </div>
       )}
@@ -2220,15 +2228,13 @@ const SortableEntryCard = memo(function SortableEntryCard({
             >
               <Copy className="h-3 w-3" />
             </button>
-            <TwoTapDeleteButton
-              onConfirm={() => onDelete(entry.id)}
+            <EditorDeleteControl
+              onClick={() => onDelete(entry.id)}
               className="p-0.5 text-muted-foreground/40 hover:text-destructive"
-              armedClassName="rounded-sm bg-destructive text-destructive-foreground"
               title={t("entries.delete")}
-              armedTitle={t("twoTapConfirm")}
             >
               <Trash2 className="h-3 w-3" />
-            </TwoTapDeleteButton>
+            </EditorDeleteControl>
           </div>
         )}
       </div>
@@ -2368,15 +2374,13 @@ function FolderCard({
             >
               <Pencil className="h-3 w-3" />
             </button>
-            <TwoTapDeleteButton
-              onConfirm={onDelete}
+            <EditorDeleteControl
+              onClick={onDelete}
               className="p-0.5 text-muted-foreground/40 hover:text-destructive"
-              armedClassName="rounded-sm bg-destructive text-destructive-foreground"
               title={t("entries.deleteFolder")}
-              armedTitle={t("twoTapConfirm")}
             >
               <Trash2 className="h-3 w-3" />
-            </TwoTapDeleteButton>
+            </EditorDeleteControl>
           </div>
         )}
       </div>
@@ -2456,13 +2460,13 @@ function ExampleTurnsEditor({
             placeholder={turn.role === "user" ? tr("extra.userMsg") : tr("extra.aiResponse")}
             className="flex-1 min-h-[60px] resize-y rounded-xl border border-border bg-card px-3 py-2.5 font-mono text-sm leading-relaxed text-foreground shadow-inner transition-all placeholder:text-muted-foreground/30 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50"
           />
-          <button
+          <EditorDeleteControl
             onClick={() => removeTurn(i)}
             className="shrink-0 mt-2.5 p-1 text-muted-foreground/40 hover:text-destructive transition-colors"
             title={tr("entries.removeTurn")}
           >
             <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          </EditorDeleteControl>
         </div>
       ))}
       <button

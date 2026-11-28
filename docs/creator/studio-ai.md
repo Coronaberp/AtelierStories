@@ -1,6 +1,6 @@
 # Studio AI
 
-The Studio's AI assistant is a dedicated AI helper built into the Yumina editor. It helps you build world content faster ╰(*°▽°*)╯
+The Studio's AI assistant is a dedicated AI helper built into the AtelierStories editor. It helps you build world content faster ╰(*°▽°*)╯
 
 ## What It Can Do
 

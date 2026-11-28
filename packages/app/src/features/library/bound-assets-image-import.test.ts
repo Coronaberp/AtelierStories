@@ -44,7 +44,7 @@ test("bound folder images share the importer while mixed files retain their dest
     await React.act(async () => render());
     await React.act(async () => document.querySelector<HTMLButtonElement>('button[title="bindings.uploadToFolder"]')!.click());
     assert.ok(document.querySelector("[data-import]"), "bound image upload opens the same source dialog");
-    assert.equal(importer!.crop, "none"); assert.equal(importer!.preserveOriginal, true); assert.equal(importer!.maxBytes, Infinity);
+    assert.equal(importer!.crop, undefined); assert.equal(importer!.preserveOriginal, true); assert.equal(importer!.maxBytes, Infinity);
     const drop = new dom.window.Event("drop", { bubbles: true, cancelable: true });
     Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"], files: [image, note] } });
     await React.act(async () => document.querySelector('.library-overview-surface')!.dispatchEvent(drop));

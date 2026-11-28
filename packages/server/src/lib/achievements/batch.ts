@@ -24,7 +24,7 @@ export async function backfillCommemoratives(opts: { silent?: boolean } = {}): P
   let residents = 0;
   let dreamers = 0;
   try {
-    // 梦坞原住民 — the earliest 3000 active users (≥3 user messages), ranked by signup. All gold.
+    // AtelierStories原住民 — the earliest 3000 active users (≥3 user messages), ranked by signup. All gold.
     const residentRows = rowsOf(
       await db.execute(sql`
         WITH msg_users AS (

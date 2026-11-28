@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, X, Plus, Code2, BarChart3, LayoutGrid } from "lucide-react";
@@ -19,7 +20,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 
 /** Editor section for the world's visual layer.
  *
@@ -276,14 +276,12 @@ export function ComponentsSection() {
                   </button>
                 )}
                 {activeFile !== rootComponent.entryFile && (
-                  <TwoTapDeleteButton
-                    onConfirm={() => handleRemoveFile(activeFile)}
+                  <EditorDeleteControl
+                    onClick={() => handleRemoveFile(activeFile)}
                     className="text-xs text-destructive hover:underline"
-                    armedClassName="rounded px-1.5 bg-destructive text-destructive-foreground no-underline"
-                    armedChildren={t("twoTapConfirm")}
                   >
                     {t("components.remove")}
-                  </TwoTapDeleteButton>
+                  </EditorDeleteControl>
                 )}
               </div>
             </div>

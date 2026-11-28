@@ -637,14 +637,34 @@ export class CustomProvider implements LLMProvider {
     if (params.toolChoice !== undefined) body.tool_choice = params.toolChoice;
 
     const shaped = this.shapeBody(body);
+    if (params.omitMaxTokens) {
+      delete shaped.max_tokens;
+      delete shaped.max_completion_tokens;
+      delete shaped.max_output_tokens;
+    }
     if (params.lockModel) {
       shaped.model = model;
       delete shaped.models;
     }
     if (params.reasoningEffortOverride) {
       shaped.reasoning_effort = params.reasoningEffortOverride;
+      // Compatibility gateways can read native nested controls instead of
+      // reasoning_effort. Do not let a saved high budget contradict the
+      // server-owned low-effort check; ordinary Story requests are unchanged.
+      if (shaped.reasoning && typeof shaped.reasoning === "object" && !Array.isArray(shaped.reasoning)) {
+        const reasoning = shaped.reasoning as Record<string, unknown>;
+        shaped.reasoning = { ...reasoning, effort: params.reasoningEffortOverride,
+          ...(!params.omitMaxTokens && typeof reasoning.max_tokens === "number" && reasoning.max_tokens > 4096 ? { max_tokens: 4096 } : {}),
+        };
+        if (params.omitMaxTokens) delete (shaped.reasoning as Record<string, unknown>).max_tokens;
+      }
       if (shaped.thinking && typeof shaped.thinking === "object" && !Array.isArray(shaped.thinking)) {
-        shaped.thinking = { ...shaped.thinking, type: "enabled" };
+        const thinking = shaped.thinking as Record<string, unknown>;
+        const budgetCeiling = Math.min(4096, Math.max(1, (params.maxTokens ?? 8192) - 1));
+        shaped.thinking = { ...thinking, type: "enabled",
+          ...(!params.omitMaxTokens && typeof thinking.budget_tokens === "number" && thinking.budget_tokens > budgetCeiling ? { budget_tokens: budgetCeiling } : {}),
+        };
+        if (params.omitMaxTokens) delete (shaped.thinking as Record<string, unknown>).budget_tokens;
       }
     }
     if (disableReasoning) {
@@ -774,7 +794,7 @@ export class CustomProvider implements LLMProvider {
     }
     if (this.apiKey.trim()) headers["Authorization"] = `Bearer ${this.apiKey}`;
     if (isOpenCode) {
-      headers["User-Agent"] = `Yumina (+${PUBLIC_ORIGIN})`;
+      headers["User-Agent"] = `AtelierStories (+${PUBLIC_ORIGIN})`;
       headers["x-opencode-session"] = createHash("sha256")
         .update(`yumina:${opts?.conversationId || randomUUID()}`)
         .digest("hex");

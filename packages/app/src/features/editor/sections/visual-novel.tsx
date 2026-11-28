@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Select } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -64,7 +65,7 @@ function SortableVnAssetCard({ row, kind, npcGender, index, disabled, sortDisabl
         <div className="flex shrink-0 items-center">
           {!sortDisabled && <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} aria-label={t("visualNovel.move", { name, variant })} title={t("visualNovel.move", { name, variant })}
             className="flex h-11 w-11 touch-none cursor-grab items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:cursor-grabbing"><GripVertical className="h-4 w-4" /></button>}
-          <button type="button" disabled={disabled} onClick={onRemove} aria-label={t("visualNovel.remove", { name, variant: npcGender ? index + 1 : variant })} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-destructive disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+          <HoldToConfirm type="button" disabled={disabled} onClick={onRemove} aria-label={t("visualNovel.remove", { name, variant: npcGender ? index + 1 : variant })} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-destructive disabled:opacity-40"><Trash2 className="h-4 w-4" /></HoldToConfirm>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

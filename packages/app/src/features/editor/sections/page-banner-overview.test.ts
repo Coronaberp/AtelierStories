@@ -16,6 +16,8 @@ test("Overview presents independent image slots with the actual card and detail 
   const store = create(() => ({ serverWorldId: "world-a", worldDraft: { id: "a", name: "Group story", description: "", avatar: "/portrait.png" }, galleryImages: [], readOnlyInspect: false, guestMode: false }));
   const mocks: Record<string, unknown> = {
     "@/components/image-import-dialog": {},
+    "@/edition/edition": { useIsLocalEdition: () => false },
+    "../local-publication-control": { LocalPublicationControl: () => null },
     "@/lib/auth-client": { useSession: () => ({ data: { user: { id: "owner-a" } } }) },
     "@/stores/editor": { useEditorStore: store },
     "react-i18next": { useTranslation: () => ({ t: (key: string, opts?: { defaultValue: string }) => opts?.defaultValue ?? key }) },
@@ -24,7 +26,7 @@ test("Overview presents independent image slots with the actual card and detail 
     "@yumina/shared": { MAX_WORLD_NAME: 100, MAX_WORLD_DESCRIPTION: 10000 }, "@/lib/import-world": {}, "@/lib/asset-upload": {},
     "@/lib/cover-crop": { ...math, CroppedImage: (p: { alt: string; src: string; className: string }) => React.createElement("div", { "data-alt": p.alt, "data-src": p.src, className: p.className }) },
     "@/lib/world-cover-crop": { getWorldGalleryDisplayCrop: math.normalizeCoverCrop },
-    "../asset-picker": {}, "../components/cover-crop-dialog": {}, "@/components/ui/two-tap-delete-button": {},
+    "../asset-picker": {}, "../components/cover-crop-dialog": {}, "@/components/ui/hold-to-confirm": {},
     "../components/page-banner-field": { PageBannerField: () => React.createElement("section", { "data-page-banner-field": true }, "Page banner") },
   };
   const module = { exports: {} as { OverviewSection: unknown } };

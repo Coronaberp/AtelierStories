@@ -1,3 +1,4 @@
+import { StudioBanner } from "./studio-banner";
 import { Suspense, useCallback, useMemo, useRef, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { navigateBackSafely } from "@/lib/safe-back";
@@ -158,7 +159,7 @@ const LAYOUT_PRESETS = [
 ] as const;
 
 const DEFAULT_LAYOUT_PRESET = LAYOUT_PRESETS[0];
-const DEFAULT_AI_CHAT_WIDTH_RATIO = 0.264;
+const DEFAULT_AI_CHAT_WIDTH_RATIO = 0.64;
 const DEFAULT_AI_CHAT_WIDTH_FALLBACK = 408;
 
 type DesktopReviewPayload = {
@@ -516,28 +517,9 @@ function StudioChangeReviewPanel(props: IDockviewPanelProps<StudioChangeReviewPa
   );
 }
 
-function useIsMobileStudio() {
-  const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(max-width: 767px)").matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mediaQuery = window.matchMedia("(max-width: 767px)");
-    const handleChange = () => setIsMobile(mediaQuery.matches);
-    handleChange();
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
-
-  return isMobile;
-}
-
 export function StudioShell() {
-  const isMobileStudio = useIsMobileStudio();
   useStreamBaseProbe();
-  return isMobileStudio ? <MobileStudioShell /> : <StudioDesktopShell />;
+  return <MobileStudioShell />;
 }
 
 /**
@@ -568,7 +550,7 @@ function useStreamBaseProbe() {
   }, []);
 }
 
-function StudioDesktopShell() {
+export function StudioDesktopShell() {
   const { t, i18n } = useTranslation("editor");
   const router = useRouter();
   const worldDraft = useEditorStore(s => s.worldDraft);
@@ -649,7 +631,7 @@ function StudioDesktopShell() {
       id: "lorebook",
       component: "lorebook",
       title: t("studio.panels.lorebook"),
-      position: { referencePanel: chatPanel, direction: "right" },
+      position: { referencePanel: chatPanel, direction: "left" },
     });
 
     api.addPanel({
@@ -1024,16 +1006,17 @@ function StudioDesktopShell() {
   const isPlaytest = mode === "playtest";
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden overscroll-none bg-background">
+    <div className="studio-shell flex h-full min-h-0 w-full flex-col overflow-hidden overscroll-none bg-background">
       {/* Toolbar — three-zone layout */}
       <div
         className={cn(
-          "flex items-center gap-2 border-b px-3 py-2 transition-colors duration-200",
+          "relative isolate studio-shell-header flex items-center gap-2 border-b px-3 py-2 transition-colors duration-200",
           isPlaytest
             ? "border-emerald-500/40 bg-emerald-950/10"
             : "border-border"
         )}
       >
+        <StudioBanner src={worldDraft.bannerImageUrl} crop={worldDraft.bannerCrop} />
         {/* LEFT: Navigation */}
         <button
           onClick={() => {

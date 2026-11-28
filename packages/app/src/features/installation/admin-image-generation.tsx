@@ -39,7 +39,7 @@ export function AdminImageGeneration() {
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-main">
         <Checkbox  role="switch" checked={enabled === true} disabled={enabled === null || saving}
           onCheckedChange={checked => void toggle((checked === true))} aria-describedby="admin-image-generation-description" className="mt-1 h-5 w-5 shrink-0 accent-gold" />
-        <span><span className="block font-semibold">Allow Anima and Krea image generation</span><span id="admin-image-generation-description" className="mt-1 block text-xs leading-relaxed text-sub">Applies to all users of this installation. Turn this off to keep Yumina from starting new local image jobs while you use your GPU elsewhere. Workflows, models and connection settings are saved.</span></span>
+        <span><span className="block font-semibold">Allow Anima and Krea image generation</span><span id="admin-image-generation-description" className="mt-1 block text-xs leading-relaxed text-sub">Applies to all users of this installation. Turn this off to keep AtelierStories from starting new local image jobs while you use your GPU elsewhere. Workflows, models and connection settings are saved.</span></span>
       </label>
       <p className="text-xs text-sub">{saving ? "Saving…" : enabled === null ? "Loading image generation controls…" : enabled ? "Enabled. Changes take effect immediately." : "Paused. Turn the switch on to re-enable the saved setup immediately."}</p>
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}

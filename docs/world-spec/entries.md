@@ -132,7 +132,7 @@ Operators: `eq`, `neq`, `gt`, `lt`, `gte`, `lte`, `contains`
 
 ## Official Presets
 
-Yumina includes 5 optional built-in presets that creators can enable:
+AtelierStories includes 5 optional built-in presets that creators can enable:
 
 | Preset | Section | Position | Purpose |
 |--------|---------|----------|---------|

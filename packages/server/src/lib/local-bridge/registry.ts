@@ -259,7 +259,7 @@ export function submitEvent(event: BridgeEvent): void {
 
 export class NoLocalBridgeError extends Error {
   constructor() {
-    super("No local model is connected. Open Yumina in a browser tab on the computer running your model.");
+    super("No local model is connected. Open AtelierStories in a browser tab on the computer running your model.");
     this.name = "NoLocalBridgeError";
   }
 }

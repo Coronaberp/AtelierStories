@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#141312"/>
+  <path d="M0 488C199 416 327 460 483 508s386 43 717-45v167H0Z" fill="#201d18"/>
+  <path d="M0 514c195-63 334-36 488 10s378 38 712-40" fill="none" stroke="#40382c" stroke-width="2"/>
+  <g transform="translate(484 110) scale(3.625)" fill="none" stroke="#d4c292" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 48c9-4 18-4 26 1 8-5 17-5 26-1M8 44c9-2 17 0 24 5 6-7 13-10 23-10l3 6c-10-1-18 0-26 4M10 39c7-1 15 3 22 10-3-10-9-17-16-21l-6 11Z" stroke-width="1.8"/>
+    <path d="M32 49c1-14 6-24 16-31-12 3-21 9-26 18M32 49c3-12 10-20 21-24-10 0-19 5-25 12M32 49c5-8 12-13 23-14" stroke-width="1.6"/>
+    <path d="m51 6 1.8 7.2L60 15l-7.2 1.8L51 24l-1.8-7.2L42 15l7.2-1.8L51 6Z" fill="#d4c292" stroke="none"/>
+  </g>
+  <text x="600" y="386" text-anchor="middle" fill="#f0e5d4" font-family="Noto Serif, Georgia, serif" font-size="74" letter-spacing="-2">AtelierStories</text>
+  <text x="600" y="438" text-anchor="middle" fill="#c4b8a5" font-family="DejaVu Sans, sans-serif" font-size="24">Play and create interactive worlds</text>
+</svg>

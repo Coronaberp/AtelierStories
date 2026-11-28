@@ -13,6 +13,9 @@
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/inter/latin-700.css";
 @import "./feedback.css";
+@import "./modals.css";
+/* Page and shell styling is scoped away from the player and chat. */
+@import "./atelierstories.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -2017,6 +2020,7 @@ html:lang(zh) .hub-hero--world .hub-hero-subtitle {
 .chat-markdown a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 0.18em; }
 .chat-markdown pre { margin: 0.9em 0; padding: 0.9em; overflow-x: auto; border-radius: 0.5rem; background: rgb(0 0 0 / 0.25); white-space: pre; overflow-wrap: normal; word-break: normal; }
 .chat-markdown code { padding: 0.1em 0.3em; border-radius: 0.25rem; background: rgb(0 0 0 / 0.2); font-family: var(--font-mono, monospace); font-size: 0.9em; }
+.play-choice-chip code { padding: 0.1em 0.3em; border-radius: 0.25rem; background: rgb(0 0 0 / 0.2); font-family: var(--font-mono, monospace); font-size: 0.9em; }
 .chat-markdown pre code { padding: 0; background: transparent; }
 .chat-markdown hr { margin: 1.25em 0; border: 0; border-top: 1px solid var(--color-border); }
 .chat-markdown input[type="checkbox"] { width: 1em; height: 1em; margin-right: 0.4em; accent-color: var(--color-primary); }
@@ -2181,8 +2185,16 @@ html:lang(zh) .hub-hero--world .hub-hero-subtitle {
 
 .library-header-shell {
   margin-bottom: var(--library-section-gap);
-  padding-top: clamp(0.25rem, 0.15rem + 0.2vw, 0.45rem);
+  padding-top: clamp(1.5rem, 3vw, 3.5rem);
   padding-bottom: clamp(1rem, 0.8rem + 0.35vw, 1.5rem);
+}
+
+.library-page-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .library-header-top {
@@ -2197,7 +2209,17 @@ html:lang(zh) .hub-hero--world .hub-hero-subtitle {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 2.5rem;
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+}
+
+.library-tab-button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+}
+
+.library-tab-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 .library-section-stack {
@@ -2218,8 +2240,19 @@ html:lang(zh) .hub-hero--world .hub-hero-subtitle {
 }
 
 .library-card-grid {
-  gap: var(--library-card-gap);
-  grid-template-columns: repeat(auto-fill, minmax(var(--library-card-min), 1fr));
+  gap: clamp(1.25rem, 1rem + 0.8vw, 1.75rem) var(--library-card-gap);
+  grid-template-columns: repeat(auto-fill, minmax(max(var(--library-card-min), 11rem), 1fr));
+}
+
+.library-project-title {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .library-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .library-asset-grid {
@@ -2830,7 +2863,7 @@ html.dm-mobile-selection-locked body * {
     transform: scale(0.97);
   }
 
-  /* Mobile menu — restrained Yumina navigation with gold used only as an accent. */
+  /* Mobile menu — restrained AtelierStories navigation with gold used only as an accent. */
   .mobile-nav-drawer {
     --mobile-nav-touch-target: 44px;
     width: min(19rem, 82vw);
@@ -3115,27 +3148,30 @@ html.dm-mobile-selection-locked body * {
 
   .library-tab-button {
     min-height: var(--mobile-touch-target);
-    width: 100%;
+    width: auto;
+    flex: 0 0 auto;
     justify-content: flex-start;
-    padding-inline: 0.85rem;
-    border-bottom-width: 0 !important;
-    border-radius: 0.95rem;
+    padding-inline: 0.2rem;
+    border-bottom-width: 2px !important;
+    border-radius: 0;
     margin-right: 0;
     margin-bottom: 0;
-    background: rgba(255, 255, 255, 0.03);
+    background: transparent;
   }
 
   .library-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 0.5rem 0.75rem;
-    padding-bottom: 0.65rem;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding-bottom: 0.15rem;
   }
 
   .library-tab-button[data-active="true"] {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.08) !important;
+    background: transparent;
+    border-color: var(--color-primary) !important;
   }
 
   .library-tab-button[data-active="false"] {
@@ -3901,10 +3937,22 @@ html.dm-mobile-selection-locked body * {
     min-width: var(--mobile-touch-target);
   }
 
+  .play-choice-row {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
   .play-choice-chip {
-    min-height: var(--mobile-touch-target);
-    padding-inline: 0.85rem;
-    padding-block: 0.45rem;
+    flex: none;
+    white-space: nowrap;
+    border-radius: 9999px;
+    max-width: min(22rem, 78vw);
+    white-space: normal;
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
   }
 
   .play-attachment-thumb {
@@ -4052,7 +4100,7 @@ html.dm-mobile-selection-locked body * {
 }
 
 /* ── Ensure sandbox iframes allow touch scrolling (no-op on mouse devices) ── */
-iframe[title="Yumina Sandbox"] {
+iframe[title="AtelierStories Sandbox"] {
   touch-action: pan-x pan-y;
 }
 

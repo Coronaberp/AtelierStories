@@ -23,6 +23,8 @@ export type RoutingSource = { role: FlagRole; content: string; choices?: readonl
 export interface ContentRoutingRequest {
   playerNames?: (string | null | undefined)[];
   characterNames?: string[];
+  /** Machine IDs in correction JSON must survive identity anonymization. */
+  protectedIdentifiers?: string[];
   userId: string;
   protectedWorld?: boolean;
   selected: Selected;
@@ -30,6 +32,8 @@ export interface ContentRoutingRequest {
   /** Replace an excerpted payload message with its complete source units when
    * assembling the whole request for Kev. */
   sourceOverrides?: Record<number, RoutingSource[]>;
+  /** Also classify this included message when a transient user direction follows it. */
+  additionalActiveMessageIndex?: number;
   maxContext?: number;
   maxTokens?: number;
   reasoningEffort?: string;
@@ -107,14 +111,16 @@ export function createStoryContentRouter(classifier: Classifier = kevContentClas
     const [account] = await db.select({ preferences: user.preferences, username: user.username, displayUsername: user.displayUsername, name: user.name }).from(user).where(eq(user.id, args.userId));
     const personas = await db.select({ name: userPersonas.name }).from(userPersonas).where(eq(userPersonas.userId, args.userId));
     const playerNames = [...(args.playerNames ?? []), account?.username, account?.displayUsername, account?.name, ...personas.map(persona => persona.name)];
-    args = { ...args, messages: anonymizePlayerPrompt(args.messages, playerNames, args.characterNames ?? []) };
+    args = { ...args, messages: anonymizePlayerPrompt(args.messages, playerNames, args.characterNames ?? [], args.protectedIdentifiers) };
     const selectedCap = clampMaxContextToModel(args.maxContext ?? 200000, args.selected.model, args.maxTokens, args.reasoningEffort, await args.selected.resolved.provider.getContextWindow?.());
     if (args.fitContext) {
       const sources = new Map(args.messages.map((message,index) => [message,args.sourceOverrides?.[index]]));
+      const additionalMessage = args.additionalActiveMessageIndex === undefined ? undefined : args.messages[args.additionalActiveMessageIndex];
       const fitted = await args.fitContext(args.messages, args.selected.model, selectedCap);
       const sourceOverrides: Record<number, RoutingSource[]> = {};
       fitted.forEach((message,index) => {const source=sources.get(message);if(source)sourceOverrides[index]=source;});
-      args = {...args,messages:anonymizePlayerPrompt(fitted,playerNames,args.characterNames??[]),sourceOverrides};
+      args = {...args,messages:anonymizePlayerPrompt(fitted,playerNames,args.characterNames??[],args.protectedIdentifiers),sourceOverrides,
+        additionalActiveMessageIndex: additionalMessage ? fitted.indexOf(additionalMessage) : undefined};
     }
     const fallbackId = account?.preferences?.nsfwApiKeyId;
     const configured = fallbackId !== null && fallbackId !== undefined && fallbackId !== "";
@@ -138,17 +144,20 @@ export function createStoryContentRouter(classifier: Classifier = kevContentClas
     // Kev receives one complete active message or response, never the serialized
     // conversation history. Older assistant turns cannot affect its verdict.
     // Keep the explicit-risk guard on system instructions and the active turn.
+    const additionalIndex = args.additionalActiveMessageIndex ?? -1;
     const guardedSources = args.messages.flatMap((message, index) =>
-      index === activeMessageIndex || message.role === "system" ? [sourceForMessage(args, index)] : []);
+      index === activeMessageIndex || index === additionalIndex || message.role === "system" ? [sourceForMessage(args, index)] : []);
     const guardedPayload = args.messages.filter((message, index) =>
-      index === activeMessageIndex || message.role === "system");
+      index === activeMessageIndex || index === additionalIndex || message.role === "system");
     const activeSource = activeMessageIndex >= 0 ? sourceForMessage(args, activeMessageIndex) : null;
+    const additionalSource = additionalIndex >= 0 && additionalIndex !== activeMessageIndex ? sourceForMessage(args, additionalIndex) : null;
     let label: "sfw" | "nsfw" | "unknown" = guardedPayload.some(message => {
       const source = messageSource(message);
       return requiresNsfwRouting(source.content);
     }) || guardedSources.some(source => requiresNsfwRouting(source.content, source.choices))
       ? "nsfw"
       : turnNeedsVision(args.messages) || !activeSource ? "unknown" : await checked(activeSource);
+    if (label === "sfw" && additionalSource) label = await checked(additionalSource);
     if (label === "sfw") return selectedRequest(label);
     if (!fallback) throw new ContentRoutingError("Configure an NSFW fallback provider and model in Settings → AI config before sending unsafe or uncertain content.");
     if (args.protectedWorld) throw new ContentRoutingError("This protected world cannot send its content to a private NSFW fallback provider.", "PROTECTED_WORLD", 403);
@@ -160,7 +169,7 @@ export function createStoryContentRouter(classifier: Classifier = kevContentClas
     const nextInstruction = antiRepetitionInstructionForModel(fallback.model);
     if (nextInstruction) messages = [...messages, { role: "system", content: nextInstruction }];
     const cap = clampMaxContextToModel(args.maxContext ?? 200000, fallback.model, args.maxTokens, args.reasoningEffort, await fallback.provider.getContextWindow?.());
-    if (args.fitContext) messages = anonymizePlayerPrompt(await args.fitContext(messages, fallback.model, cap), playerNames, args.characterNames ?? []);
+    if (args.fitContext) messages = anonymizePlayerPrompt(await args.fitContext(messages, fallback.model, cap), playerNames, args.characterNames ?? [], args.protectedIdentifiers);
     const textMessages = messages.map(message => ({ role: message.role === "tool" ? "user" as const : message.role, content: typeof message.content === "string" ? message.content : message.content.filter(part => part.type === "text").map(part => part.text).join("\n"), imageTokens: typeof message.content === "string" ? 0 : message.content.filter(part => part.type === "image_url").length * 1600 }));
     if (estimatePromptMessagesTokens(textMessages, fallback.model) > cap) {
       if (!args.trim) throw new ContentRoutingError("This request exceeds the NSFW fallback model's context window. Shorten the context or choose a larger model.", "CONTENT_ROUTING_CONTEXT_LIMIT");

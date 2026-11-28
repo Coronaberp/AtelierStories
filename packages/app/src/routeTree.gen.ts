@@ -25,6 +25,7 @@ import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppPortalsRouteImport } from './routes/app/portals'
 import { Route as AppLibraryRouteImport } from './routes/app/library'
 import { Route as AppInviteRaceRouteImport } from './routes/app/invite-race'
+import { Route as AppHubRouteImport } from './routes/app/hub'
 import { Route as AppExtensionsRouteImport } from './routes/app/extensions'
 import { Route as AppConfigsRouteImport } from './routes/app/configs'
 import { Route as AppAdminRouteImport } from './routes/app/admin'
@@ -116,6 +117,11 @@ const AppInviteRaceRoute = AppInviteRaceRouteImport.update({
   path: '/invite-race',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHubRoute = AppHubRouteImport.update({
+  id: '/hub',
+  path: '/hub',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppExtensionsRoute = AppExtensionsRouteImport.update({
   id: '/extensions',
   path: '/extensions',
@@ -179,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/app/admin': typeof AppAdminRoute
   '/app/configs': typeof AppConfigsRoute
   '/app/extensions': typeof AppExtensionsRoute
+  '/app/hub': typeof AppHubRoute
   '/app/invite-race': typeof AppInviteRaceRoute
   '/app/library': typeof AppLibraryRoute
   '/app/portals': typeof AppPortalsRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/app/admin': typeof AppAdminRoute
   '/app/configs': typeof AppConfigsRoute
   '/app/extensions': typeof AppExtensionsRoute
+  '/app/hub': typeof AppHubRoute
   '/app/invite-race': typeof AppInviteRaceRoute
   '/app/library': typeof AppLibraryRoute
   '/app/portals': typeof AppPortalsRoute
@@ -233,6 +241,7 @@ export interface FileRoutesById {
   '/app/admin': typeof AppAdminRoute
   '/app/configs': typeof AppConfigsRoute
   '/app/extensions': typeof AppExtensionsRoute
+  '/app/hub': typeof AppHubRoute
   '/app/invite-race': typeof AppInviteRaceRoute
   '/app/library': typeof AppLibraryRoute
   '/app/portals': typeof AppPortalsRoute
@@ -263,6 +272,7 @@ export interface FileRouteTypes {
     | '/app/admin'
     | '/app/configs'
     | '/app/extensions'
+    | '/app/hub'
     | '/app/invite-race'
     | '/app/library'
     | '/app/portals'
@@ -290,6 +300,7 @@ export interface FileRouteTypes {
     | '/app/admin'
     | '/app/configs'
     | '/app/extensions'
+    | '/app/hub'
     | '/app/invite-race'
     | '/app/library'
     | '/app/portals'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/app/admin'
     | '/app/configs'
     | '/app/extensions'
+    | '/app/hub'
     | '/app/invite-race'
     | '/app/library'
     | '/app/portals'
@@ -459,6 +471,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInviteRaceRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/hub': {
+      id: '/app/hub'
+      path: '/hub'
+      fullPath: '/app/hub'
+      preLoaderRoute: typeof AppHubRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/extensions': {
       id: '/app/extensions'
       path: '/extensions'
@@ -564,6 +583,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppConfigsRoute: typeof AppConfigsRoute
   AppExtensionsRoute: typeof AppExtensionsRoute
+  AppHubRoute: typeof AppHubRoute
   AppInviteRaceRoute: typeof AppInviteRaceRoute
   AppLibraryRoute: typeof AppLibraryRoute
   AppPortalsRoute: typeof AppPortalsRoute
@@ -580,6 +600,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppConfigsRoute: AppConfigsRoute,
   AppExtensionsRoute: AppExtensionsRoute,
+  AppHubRoute: AppHubRoute,
   AppInviteRaceRoute: AppInviteRaceRoute,
   AppLibraryRoute: AppLibraryRoute,
   AppPortalsRoute: AppPortalsRoute,

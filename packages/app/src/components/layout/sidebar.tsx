@@ -1,3 +1,5 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalHeader, ModalSurface } from "@/components/ui/modal-surface";
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { Compass, UserCircle, Plus, Library, ChevronRight, X, Clock3, Shield, LayoutList, MessageSquare, Download, RotateCw } from "lucide-react";
@@ -24,14 +26,14 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /** What has to be on for a nav item to exist (resolved per edition below); null = always. */
-type NavGate = "hub" | "community" | "profile";
+type NavGate = "community" | "profile";
 const navItems: {
   to: string;
   labelKey: "nav.discover" | "nav.community" | "nav.library" | "nav.profile";
   icon: typeof Compass;
   gate: NavGate | null;
 }[] = [
-  { to: HOSTED_ROUTES.hub, labelKey: "nav.discover", icon: Compass, gate: "hub" },
+  { to: HOSTED_ROUTES.hub, labelKey: "nav.discover", icon: Compass, gate: null },
   { to: HOSTED_ROUTES.community, labelKey: "nav.community", icon: MessageSquare, gate: "community" },
   { to: "/app/library", labelKey: "nav.library", icon: Library, gate: null },
   // Hosted: the social profile. Local: the identity page (avatar, personas, shortcuts).
@@ -54,7 +56,6 @@ export function Sidebar() {
   const isLocalEdition = useIsLocalEdition();
   const showsProfile = features.socialProfiles || isLocalEdition;
   const navGates: Record<NavGate, boolean> = {
-    hub: features.hub,
     community: features.community,
     profile: showsProfile,
   };
@@ -263,15 +264,15 @@ export function Sidebar() {
         <aside className="sidebar-shell">
           <div className="sidebar-logo-wrap">
             <div className="group flex flex-col items-center">
-              <div className="sidebar-logo-mark" aria-label="Yumina">
+              <div className="sidebar-logo-mark" role="img" aria-label="AtelierStories">
                 <span className="sidebar-logo-mark__glow" aria-hidden />
-                <img src="/logo.png" alt="Yumina" />
+                <img src="/atelierstories-mark.svg" alt="" />
               </div>
               <span
                 aria-hidden="true"
-                className="-mt-0.5 select-none text-[10px] font-medium lowercase tracking-[0.18em] text-gold/70 transition-colors duration-300 group-hover:text-foreground"
+                className={cn("sidebar-wordmark -mt-0.5 select-none text-gold/70 transition-colors duration-300 group-hover:text-foreground", "text-[9px] font-semibold tracking-tight")}
               >
-                yumina
+                AtelierStories
               </span>
             </div>
           </div>
@@ -347,7 +348,7 @@ export function Sidebar() {
             )}
           />
 
-          <aside
+          <ModalSurface asChild data-modal-sheet=""><aside
             ref={mobileNavDrawerRef}
             className={cn(
               "mobile-nav-drawer md:hidden",
@@ -359,12 +360,12 @@ export function Sidebar() {
             inert={!mobileNavOpen}
             role="dialog"
           >
-            <div className="mobile-nav-drawer__header">
+            <ModalHeader asChild><div className="mobile-nav-drawer__header">
               <div className="mobile-nav-drawer__identity">
                 {showsYuminaBrandMark ? (
                   <img
-                    src={isAuthenticated && profile?.image ? profile.image : "/logo.png"}
-                    alt="Yumina"
+                    src={isAuthenticated && profile?.image ? profile.image : "/atelierstories-mark.svg"}
+                    alt="AtelierStories"
                     className="mobile-nav-drawer__brand-logo"
                   />
                 ) : (
@@ -384,7 +385,7 @@ export function Sidebar() {
                       <span className="tabular-nums">{compactBalance}</span>
                     </p>
                   ) : (
-                    <p className="mobile-nav-drawer__identity-meta">Yumina</p>
+                    <p className="mobile-nav-drawer__identity-meta">AtelierStories</p>
                   )}
                 </div>
               </div>
@@ -397,7 +398,7 @@ export function Sidebar() {
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
+            </div></ModalHeader>
 
             <div className="mobile-nav-drawer__welcome">
               <span>{t("mobile.browse")}</span>
@@ -429,7 +430,6 @@ export function Sidebar() {
                 <ChevronRight className="mobile-nav-drawer__item-arrow" />
               </button>
 
-              {features.hub && (
               <button
                 type="button"
                 onClick={() => router.navigate({ to: HOSTED_ROUTES.hub })}
@@ -446,7 +446,6 @@ export function Sidebar() {
                 </span>
                 <ChevronRight className="mobile-nav-drawer__item-arrow" />
               </button>
-              )}
 
               {features.community && (
               <button
@@ -594,7 +593,7 @@ export function Sidebar() {
                           <p className="truncate text-sm font-semibold text-foreground">{world.name}</p>
                         </div>
                       </button>
-                      <button
+                      <HoldToConfirm
                         type="button"
                         onClick={() => removeRecentPlayedWorld(world.id)}
                         className="mobile-nav-drawer__recent-remove flex shrink-0 items-center justify-center rounded-lg text-muted-foreground/40 transition-colors active:bg-white/[0.08] active:text-foreground"
@@ -602,7 +601,7 @@ export function Sidebar() {
                         aria-label={t("mobile.removeRecent")}
                       >
                         <X className="h-3.5 w-3.5" />
-                      </button>
+                      </HoldToConfirm>
                     </div>
                   ))}
                 </div>
@@ -637,7 +636,7 @@ export function Sidebar() {
                 <span>{t("action.refresh")}</span>
               </button>
             </div>
-          </aside>
+          </aside></ModalSurface>
         </>
       )}
     </>

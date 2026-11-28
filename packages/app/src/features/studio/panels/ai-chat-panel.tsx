@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 import type { ReactNode } from "react";
 import {
@@ -327,14 +328,17 @@ export function AiChatPanel() {
   // Two-step confirm for deleting a conversation (loses its chat history). First
   // click on the trash flips that row into a "Delete?" button; a second click
   // within 3 s confirms. Auto-clears so the armed state can't linger.
-  const [pendingDeleteConvId, setPendingDeleteConvId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pendingDeleteConvId) return;
-    const timer = setTimeout(() => setPendingDeleteConvId(null), 3000);
-    return () => clearTimeout(timer);
-  }, [pendingDeleteConvId]);
+
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
+  useEffect(() => {
+    const open = () => { setComposerOpen(true); inputRef.current?.focus(); };
+    window.addEventListener("studio:open-composer", open);
+    return () => window.removeEventListener("studio:open-composer", open);
+  }, []);
+  const portraitRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (composerOpen) inputRef.current?.focus(); }, [composerOpen]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageImportEpoch = useRef(0);
@@ -667,6 +671,7 @@ export function AiChatPanel() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (!isCurrentStudioWorld(requestedWorldId)) return;
+      feedback.deleted();
       setConversations((prev) => prev.filter((c) => c.id !== convId));
       if (useStudioStore.getState().chatConversationId === convId) {
         ++conversationLoadRef.current;
@@ -679,6 +684,7 @@ export function AiChatPanel() {
       if (isCurrentStudioWorld(requestedWorldId)) {
         feedback.error(t("studio.aiChat.deleteConvFailed"), {
           label: t("common:action.retry"),
+          requireHold: true,
           onClick: () => void deleteConversation(convId),
         });
       }
@@ -1059,22 +1065,13 @@ export function AiChatPanel() {
                         {new Date(conv.updatedAt).toLocaleDateString()}
                       </p>
                     </button>
-                    {pendingDeleteConvId === conv.id ? (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setPendingDeleteConvId(null); deleteConversation(conv.id); }}
-                        className="shrink-0 rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
-                      >
-                        {t("studio.aiChat.deleteConvConfirm")}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setPendingDeleteConvId(conv.id); }}
-                        className="touch-reveal shrink-0 rounded p-0.5 text-muted-foreground/30 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                        title={t("studio.aiChat.deleteConv")}
-                      >
-                        <Trash className="h-3 w-3" />
-                      </button>
-                    )}
+                    <HoldToConfirm
+                      onClick={() => void deleteConversation(conv.id)}
+                      className="touch-reveal shrink-0 rounded p-0.5 text-muted-foreground hover:text-destructive"
+                      title={t("studio.aiChat.deleteConv")}
+                    >
+                      <Trash className="h-3 w-3" />
+                    </HoldToConfirm>
                   </div>
                 ))}
               </div>
@@ -1083,13 +1080,13 @@ export function AiChatPanel() {
         </div>
 
         {chatMessages.length > 0 && (
-          <button
+          <HoldToConfirm
             onClick={handleClearChat}
             className="hover-surface rounded-md p-1 text-muted-foreground"
             title={t("studio.aiChat.clearChat")}
           >
             <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          </HoldToConfirm>
         )}
       </div>
 
@@ -1411,8 +1408,22 @@ export function AiChatPanel() {
         </div>
       )}
 
-      {/* Input */}
-      <div className="border-t border-border p-2">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 border-t border-border p-2">
+        <button type="button" ref={portraitRef} aria-expanded={composerOpen}
+          aria-label={composerOpen ? "Collapse Little Idot" : "Ask Little Idot about this card"}
+          title={composerOpen ? "Collapse Little Idot" : "Ask Little Idot about this card"}
+          onClick={() => setComposerOpen(open => !open)}
+          className="col-start-2 row-start-1 block h-11 w-11 overflow-hidden rounded-full border border-border focus-visible:ring-2 focus-visible:ring-primary">
+          <img src="/little-idot.png" alt="" className="h-full w-full object-cover" />
+        </button>
+        <div inert={!composerOpen} onKeyDown={event => {
+          if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+            setComposerOpen(false);
+            portraitRef.current?.focus();
+          }
+        }} className={cn("col-start-1 row-start-1 grid min-w-0 transition-[grid-template-rows] duration-200 motion-reduce:transition-none",
+          composerOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+        <div className="min-h-0 overflow-hidden">
         {/* Attachment thumbnails */}
         {chatAttachments.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-2 px-1">
@@ -1482,7 +1493,7 @@ export function AiChatPanel() {
             className="hidden"
             onChange={handleFileSelect}
           />
-          {imageImport && <ImageImportDialog multiple maxFiles={Math.max(1, 5 - chatAttachments.length)} maxBytes={Infinity} crop="none" preserveOriginal
+          {imageImport && <ImageImportDialog multiple maxFiles={Math.max(1, 5 - chatAttachments.length)} maxBytes={Infinity} preserveOriginal
             initialFiles={imageImport.files} title={t("studio.aiChat.attachImages", { defaultValue: "Attach images" })}
             description={t("studio.aiChat.attachImagesHint", { defaultValue: "Choose, drop or paste images to attach. Up to five files total; attaching does not send a message." })}
             onImport={confirmImages} onClose={() => { imageImportEpoch.current++; setImageImport(null); }} />}
@@ -1520,6 +1531,7 @@ export function AiChatPanel() {
         <p className="mt-1.5 text-[10px] text-muted-foreground/60">{t("studio.aiChat.summarizeHint", { defaultValue: "Type /summarize to compact history toward 10k tokens." })}</p>
       </div>
 
+      </div></div>
       <ImageLightbox image={previewImage} onClose={() => setPreviewImage(null)} />
     </div>
   );

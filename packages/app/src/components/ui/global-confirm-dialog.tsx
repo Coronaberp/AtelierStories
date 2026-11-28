@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { create } from "zustand";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -8,6 +9,7 @@ interface ConfirmRequest {
   title?: string;
   confirmLabel?: string;
   tone?: "destructive" | "warning";
+  intent?: ComponentProps<typeof ConfirmDialog>["intent"];
 }
 
 interface ConfirmState {
@@ -94,6 +96,7 @@ export function GlobalConfirmDialog() {
       cancelLabel={t("action.cancel")}
       onConfirm={() => settle(true)}
       tone={request?.tone ?? "warning"}
+      intent={request?.intent}
     /></>
   );
 }

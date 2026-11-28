@@ -105,8 +105,8 @@ test("HTML file extraction handles split UTF8 headers and rejects duplicate data
   const html = buildArchiveHtml(sessionArchiveSchema.parse(fixtureArchive()));
   const prefix = '<!--' + 'x'.repeat(512 * 1024 - 20) + '🌙 -->';
   assert.equal((await parseArchiveUpload(new Blob([prefix, html]))).preview.messageCount, 2);
-  await assert.rejects(parseArchiveUpload(new Blob([html, html])), /Choose a Yumina/);
-  await assert.rejects(parseArchiveUpload(new Blob(['<script>throw new Error("do not run")</script>'])), /Choose a Yumina/);
+  await assert.rejects(parseArchiveUpload(new Blob([html, html])), /Choose an AtelierStories/);
+  await assert.rejects(parseArchiveUpload(new Blob(['<script>throw new Error("do not run")</script>'])), /Choose an AtelierStories/);
 });
 
 test("transcript HTML imports messages onto the original card without uploading offline portraits", async () => {
@@ -136,8 +136,8 @@ test("malformed JSON and fake data-id script markers fail explicitly without exe
   await assert.rejects(parseArchiveUpload(new Blob([marker, '{broken}', '</script>'])), /valid archive JSON/);
   for (const attributes of ['data-id="yumina-export" type="application/json"', `title='id="yumina-export"' type="application/json"`, 'id="yumina-export" data-type="application/json"']) {
     const html = `<script ${attributes}>${JSON.stringify(fixtureArchive())}</script><script>globalThis.importedScriptExecuted=true</script>`;
-    assert.throws(() => parseArchiveFile(html), /Choose a Yumina/);
-    await assert.rejects(parseArchiveUpload(new Blob([html])), /Choose a Yumina/);
+    assert.throws(() => parseArchiveFile(html), /Choose an AtelierStories/);
+    await assert.rejects(parseArchiveUpload(new Blob([html])), /Choose an AtelierStories/);
   }
   assert.equal((globalThis as Record<string, unknown>).importedScriptExecuted, undefined);
 });

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { worlds } from "../db/schema.js";
 
@@ -60,16 +60,16 @@ export async function findVariantSiblings(
   creatorId: string,
   languageGroupId: string | null,
   worldId: string,
-): Promise<Array<{ id: string; status: string; language: string | null; name: string; thumbnailUrl: string | null }>> {
+): Promise<Array<{ id: string; status: string; language: string | null; name: string; thumbnailUrl: string | null; bannerImageUrl: string | null }>> {
   if (!languageGroupId) {
     const [w] = await db
-      .select({ id: worlds.id, status: worlds.status, language: worlds.language, name: worlds.name, thumbnailUrl: worlds.thumbnailUrl })
+      .select({ id: worlds.id, status: worlds.status, language: worlds.language, name: worlds.name, thumbnailUrl: worlds.thumbnailUrl, bannerImageUrl: sql<string | null>`${worlds.schema}->>'bannerImageUrl'` })
       .from(worlds)
       .where(and(eq(worlds.id, worldId), eq(worlds.creatorId, creatorId)));
     return w ? [w] : [];
   }
   return db
-    .select({ id: worlds.id, status: worlds.status, language: worlds.language, name: worlds.name, thumbnailUrl: worlds.thumbnailUrl })
+    .select({ id: worlds.id, status: worlds.status, language: worlds.language, name: worlds.name, thumbnailUrl: worlds.thumbnailUrl, bannerImageUrl: sql<string | null>`${worlds.schema}->>'bannerImageUrl'` })
     .from(worlds)
     .where(and(eq(worlds.languageGroupId, languageGroupId), eq(worlds.creatorId, creatorId)));
 }

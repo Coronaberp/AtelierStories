@@ -238,7 +238,7 @@ export class GoogleProvider implements LLMProvider {
   }
 }
 
-/** Strip Yumina's routing prefix and Google's model-list prefix. */
+/** Strip AtelierStories’ routing prefix and Google's model-list prefix. */
 export function toGoogleModelId(modelId: string): string {
   return modelId.replace(/^google\//, "").replace(/^models\//, "");
 }

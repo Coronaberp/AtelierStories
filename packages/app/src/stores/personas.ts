@@ -1,3 +1,4 @@
+import { feedback } from "@/lib/feedback";
 import { create } from "zustand";
 import type { PersonaEntry, PersonaSprites } from "@yumina/shared";
 
@@ -18,11 +19,14 @@ export interface Persona {
   /** Private, user-only label — never sent to the AI. */
   note: string | null;
   isActive: boolean;
+  /** Adapted persona linked to a specific scene. */
+  sceneScoped?: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 interface PersonaInput {
+  startingStats?: Record<string, number | string | boolean>;
   name: string;
   avatarUrl?: string | null;
   appearance?: string | null;
@@ -45,7 +49,7 @@ interface PersonasState {
   worldBindingErrors: Record<string, boolean>;
 
   fetchPersonas: (invalidate?: boolean) => Promise<void>;
-  createPersona: (input: PersonaInput) => Promise<Persona | null>;
+  createPersona: (input: PersonaInput, storyWorldId?: string) => Promise<Persona | null>;
   updatePersona: (id: string, input: Partial<PersonaInput>) => Promise<Persona | null>;
   deletePersona: (id: string) => Promise<boolean>;
   activatePersona: (id: string) => Promise<boolean>;
@@ -86,18 +90,18 @@ export const usePersonasStore = create<PersonasState>((set, get) => ({
     }
   },
 
-  createPersona: async (input) => {
+  createPersona: async (input, storyWorldId) => {
     try {
       const res = await fetch(`${apiBase}/api/personas`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(input),
+        body: JSON.stringify({ name: input.name, appearance: input.appearance, personality: input.personality, backstory: input.backstory, avatarUrl: input.avatarUrl, sprites: input.sprites, entries: input.entries, note: input.note, startingStats: storyWorldId ? input.startingStats : undefined, storyWorldId }),
       });
       if (res.ok) {
         const { data } = await res.json();
         personaRevision++;
-        set((s) => ({ personas: [...s.personas, data] }));
+        set((s) => ({ personas: [...s.personas.filter(p => p.id !== data.id), data] }));
         return data;
       }
       return null;
@@ -118,7 +122,7 @@ export const usePersonasStore = create<PersonasState>((set, get) => ({
         const { data } = await res.json();
         personaRevision++;
         set((s) => ({
-          personas: s.personas.map((p) => (p.id === id ? data : p)),
+          personas: s.personas.map((p) => (p.id === id ? { ...p, ...data } : p)),
         }));
         return data;
       }
@@ -145,6 +149,7 @@ export const usePersonasStore = create<PersonasState>((set, get) => ({
             ([worldId, personaId]) => [worldId, personaId === id ? null : personaId],
           )),
         }));
+        feedback.deleted();
         // Re-fetch to sync active state (server may auto-activate another)
         get().fetchPersonas();
         return true;

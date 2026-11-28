@@ -1,6 +1,6 @@
 # Lazy Tutorial: Let AI Build Your Whole World
 
-> The previous tutorial had you fill in every field by hand. This one shows you that you don't actually have to — just let Yumina's AI assistant handle it (￣▽￣)ノ
+> The previous tutorial had you fill in every field by hand. This one shows you that you don't actually have to — just let AtelierStories’ AI assistant handle it (￣▽￣)ノ
 
 We're building the same game: **"The Imposters"** — post-apocalyptic horror survival, judging whether the person at the door is human or monster, surviving 14 nights. But this time, we're doing it entirely through Studio's AI Agent.
 

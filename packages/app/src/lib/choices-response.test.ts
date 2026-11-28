@@ -43,7 +43,7 @@ test("replaces an HTML SPA/proxy response with the actionable backend message an
     parseGenerateChoicesResponse(response, messageId, activeSwipeIndex),
     error => {
       assert.ok(error instanceof Error);
-      assert.equal(error.message, "Choices API returned a web page instead of JSON. Update/restart the Yumina backend or check the API proxy.");
+      assert.equal(error.message, "Choices API returned a web page instead of JSON. Update/restart the AtelierStories backend or check the API proxy.");
       assert.doesNotMatch(error.message, /PRIVATE_PROXY_FALLBACK_MARKER|<!doctype|Unexpected token/);
       return true;
     },
@@ -53,7 +53,7 @@ test("replaces an HTML SPA/proxy response with the actionable backend message an
 test("returns the actionable message for other non-JSON response bodies", async () => {
   await assert.rejects(
     parseGenerateChoicesResponse(new Response("upstream gateway unavailable", { status: 502 }), messageId, activeSwipeIndex),
-    /Choices API returned a web page instead of JSON\. Update\/restart the Yumina backend or check the API proxy\./,
+    /Choices API returned a web page instead of JSON\. Update\/restart the AtelierStories backend or check the API proxy\./,
   );
 });
 

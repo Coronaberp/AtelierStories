@@ -1,5 +1,6 @@
+import { ModalHeader, ModalSurface } from "../../../src/components/ui/modal-surface";
 import { useEffect, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, X } from "lucide-react";
 import { useYumina } from "../../sandbox-context";
 import { SandboxPlatformOverlay } from "../../platform-overlay-portal";
 import { ToolMenuRow } from "../../chat/composer-tool-menu";
@@ -10,6 +11,7 @@ import { StateGuardSettingsPanel, guardSettingsLabels } from "./settings";
 import { ModelPickerModal, ModelTrigger } from "../../chat/model-picker-modal";
 import { activeGuardElement, focusGuardDialog, installGuardFocusScope } from "./focus";
 import { parseStateGuardModel, stateGuardModelSelection } from "@yumina/shared";
+import { STATE_GUARD_STYLES } from "./guard-styles";
 
 export function StateGuardModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const api = useYumina();
@@ -45,8 +47,10 @@ export function StateGuardModal({ open, onClose }: { open: boolean; onClose: () 
     <div data-vn-dialog-backdrop="" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onClick={(event) => {
       if (event.target === event.currentTarget && !picker) onClose();
     }}>
-      <div data-vn-dialog-surface="plain" ref={dialog} role="dialog" aria-modal="true" aria-label={text[0]} className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-card p-5 text-white shadow-2xl">
-        <div className="mb-4 flex items-center justify-between gap-4"><h2 data-vn-dialog-title="" className="text-lg font-semibold">{text[0]}</h2><button ref={closeButton} onClick={onClose} className="rounded px-3 py-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2">{text[13]}</button></div>
+      <ModalSurface data-vn-dialog-surface="plain" data-guard-surface="" ref={dialog} role="dialog" aria-modal="true" aria-label={text[0]}>
+        <style>{STATE_GUARD_STYLES}</style>
+        <ModalHeader asChild><div data-guard-header=""><div className="state-guard-title"><ShieldCheck aria-hidden="true" /><h2 data-vn-dialog-title="">{text[0]}</h2></div><button type="button" data-vn-dialog-close="" ref={closeButton} onClick={onClose} className="state-guard-close"><X aria-hidden="true" /><span className="sr-only">{text[13]}</span></button></div></ModalHeader>
+        <div className="state-guard-body">
         <StateGuardHistory key={api.sessionId} records={validationRecords(api.messages)} language={api.language}>
         <StateGuardSettingsPanel key={api.sessionId} sessionId={api.sessionId} language={api.language} readOnly={api.readOnly} storyModel={api.selectedModel}
           load={async () => { const settings = await api.getStateGuardSettings(); setOfficialModels(settings.officialModels !== false); return settings; }} save={(patch) => api.setStateGuardSettings(patch)}
@@ -56,8 +60,8 @@ export function StateGuardModal({ open, onClose }: { open: boolean; onClose: () 
             const selection = parseStateGuardModel(selected);
             setPicker({ selected: selection.model, provider: officialModels ? selection.provider ?? api.preferredProvider : "private", save });
           }} />
-        </StateGuardHistory>
-      </div>
+        </StateGuardHistory></div>
+      </ModalSurface>
     </div>
   </SandboxPlatformOverlay>
     <ModelPickerModal open={Boolean(picker)} onClose={() => setPicker(null)}

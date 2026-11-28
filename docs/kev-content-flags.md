@@ -1,6 +1,6 @@
 # Whole-message CPU content flags
 
-Yumina records server-owned content audits for complete player messages and completed assistant responses, including offered choices. The cached `jaredpalmer/kev-0.8b` model answers one question with two choices, NSFW and SFW. A score of 40% NSFW or higher produces an NSFW flag. Each complete message is assessed once, without splitting by line, paragraph or character chunks.
+AtelierStories records server-owned content audits for complete player messages and completed assistant responses, including offered choices. The cached `jaredpalmer/kev-0.8b` model answers one question with two choices, NSFW and SFW. A score of 40% NSFW or higher produces an NSFW flag. Each complete message is assessed once, without splitting by line, paragraph or character chunks.
 
 The policy assesses actual adult or unsafe content in context. Sexual scenes and nudity remain NSFW in fiction; non-graphic fantasy danger and ordinary medical education are SFW. Pending, failed, missing, outdated and malformed checks cannot certify content as SFW. Their inspector labels describe the check state instead of presenting a failed check as a successful NSFW prediction. Kev scores are estimates, not provider policy certifications.
 

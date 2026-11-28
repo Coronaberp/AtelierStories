@@ -1,3 +1,4 @@
+import { CardFormatTitle } from "@/components/card-format-title";
 import { useOpenWorldPreview } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
 import { getUserProfileHref } from "@/edition/routes";
@@ -365,7 +366,7 @@ export function LibraryDetailPanelMobile({
       if (navigator.share) {
         await navigator.share({
           title: selectedItem.name,
-          text: `Check out ${selectedItem.name} on Yumina`,
+          text: `Check out ${selectedItem.name} on AtelierStories`,
           url: shareUrl,
         });
         return;
@@ -517,7 +518,7 @@ export function LibraryDetailPanelMobile({
 
           <div className="mx-auto w-full px-4 py-6">
             <h1 className="break-words text-[28px] font-black leading-[1.16] tracking-[-0.02em] text-foreground/65 line-through">
-              {selectedItem.name}
+              <CardFormatTitle name={selectedItem.name} />
             </h1>
             <p className="mt-3 max-w-3xl text-base leading-[1.6] text-muted-foreground">
               {t("detail.orphanedMessage")}
@@ -637,7 +638,7 @@ export function LibraryDetailPanelMobile({
               )}
               <div className="flex min-w-0 items-start gap-3">
                 <h1 id="library-detail-title" className="min-w-0 flex-1 break-words text-[28px] font-black leading-[1.16] tracking-[-0.02em] text-foreground md:text-4xl">
-                  {selectedItem.name}
+                  <CardFormatTitle name={selectedItem.name} />
                 </h1>
                 <div className="flex shrink-0 items-center gap-2">
                   {features.billing && (

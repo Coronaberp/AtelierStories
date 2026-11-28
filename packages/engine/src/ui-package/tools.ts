@@ -313,7 +313,7 @@ export function exportUIPackageFromWorld(
   const defaultDescription =
     world.description.trim().length > 0
       ? world.description
-      : "Exported from Yumina";
+      : "Exported from AtelierStories";
 
   const tags = seed.metadata?.tags ? [...seed.metadata.tags] : [];
 

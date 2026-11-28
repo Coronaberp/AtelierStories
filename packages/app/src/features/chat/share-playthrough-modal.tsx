@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createPortal } from "react-dom";
-import { Loader2, X, Share2 } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Loader2, Share2 } from "lucide-react";
 import { MAX_PLAYTHROUGH_TITLE, MAX_PLAYTHROUGH_NOTE } from "@yumina/shared";
 import { createPlaythrough } from "@/lib/playthroughs";
 import { feedback } from "@/lib/feedback";
@@ -29,6 +29,8 @@ export function SharePlaythroughModal({
   onShared,
 }: SharePlaythroughModalProps) {
   const { t } = useTranslation("chat");
+  const titleId = useId();
+  const noteId = useId();
   const [title, setTitle] = useState(defaultTitle);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -67,49 +69,37 @@ export function SharePlaythroughModal({
     }
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[95] flex items-center justify-center">
-      <div data-vn-dialog-backdrop="" className="absolute inset-0 bg-black/78 animate-in fade-in duration-150" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={t("share.title")} data-vn-dialog-surface="structured" className="relative z-10 mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.07] bg-popover shadow-[0_24px_70px_rgba(0,0,0,0.5)] animate-in fade-in zoom-in-95 duration-200">
-        {/* gold top accent — same motif as the card-page Author's Note */}
-        <div className="h-1 w-full bg-gradient-to-r from-primary/60 via-amber-400/70 to-transparent" />
-
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <DialogContent data-vn-dialog-surface="structured" aria-describedby={undefined} overlayClassName="z-[95]" className="z-[95] max-w-md gap-0 p-0 sm:p-0">
         <div className="p-5">
           <div className="mb-4 flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-primary/20">
               <Share2 className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1 pt-0.5">
-              <h2 data-vn-dialog-title="" className="text-[0.95rem] font-semibold text-foreground">
+              <DialogTitle className="pr-9">
                 {visibility === "unlisted" ? t("share.titlePrivate") : t("share.title")}
-              </h2>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground/55">
+              </DialogTitle>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
                 {visibility === "unlisted" ? t("share.subtitlePrivate") : t("share.subtitle")}
               </p>
             </div>
-            <button data-vn-dialog-close=""
-              onClick={onClose}
-              aria-label={t("share.close")}
-              className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground/40 transition-colors hover:bg-white/5 hover:text-muted-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
           </div>
 
           <div className="mb-1 flex items-baseline justify-between">
-            <label className="text-xs font-medium text-muted-foreground/70">{t("share.titleLabel")}</label>
+            <label htmlFor={titleId} className="text-xs font-medium text-muted-foreground">{t("share.titleLabel")}</label>
             <span className="text-[10px] tabular-nums text-muted-foreground/30">
               {title.length}/{MAX_PLAYTHROUGH_TITLE}
             </span>
           </div>
-          <input
+          <input id={titleId}
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
               if (titleError) setTitleError(null);
             }}
             maxLength={MAX_PLAYTHROUGH_TITLE}
-            autoFocus
             aria-invalid={!!titleError}
             aria-describedby={titleError ? "playthrough-title-error" : undefined}
             className="h-9 w-full rounded-lg border border-white/[0.08] bg-black/30 px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/30 focus:border-primary/45 focus:bg-black/40"
@@ -119,12 +109,12 @@ export function SharePlaythroughModal({
           </div>
 
           <div className="mb-1 flex items-baseline justify-between">
-            <label className="text-xs font-medium text-muted-foreground/70">{t("share.noteLabel")}</label>
+            <label htmlFor={noteId} className="text-xs font-medium text-muted-foreground">{t("share.noteLabel")}</label>
             <span className="text-[10px] tabular-nums text-muted-foreground/30">
               {note.length}/{MAX_PLAYTHROUGH_NOTE}
             </span>
           </div>
-          <textarea
+          <textarea id={noteId}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={MAX_PLAYTHROUGH_NOTE}
@@ -140,7 +130,7 @@ export function SharePlaythroughModal({
           )}
 
           <div className="flex justify-end gap-2">
-            <button data-vn-dialog-close=""
+            <button
               onClick={onClose}
               className="rounded-lg border border-white/10 px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
             >
@@ -156,8 +146,7 @@ export function SharePlaythroughModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }

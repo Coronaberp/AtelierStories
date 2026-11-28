@@ -160,7 +160,7 @@ async function getProfileIds(userId: string): Promise<{ activeId: string | null;
 /**
  * Resolve provider and API key for a model.
  *
- * Default: all users use the official Yumina API ("official").
+ * Default: all users use the official AtelierStories API ("official").
  * Users who explicitly toggle to "Private Key" get BYOK priority.
  *
  * When preferredProvider === "official" (default):
@@ -182,7 +182,7 @@ export async function resolveProviderForModel(
     /** Chat callers must reject these models before inference. Allows a saved
      * retired selection to reach the unavailable-model error, not a key error. */
     allowRetiredForAccessCheck?: boolean;
-    /** Explicitly permit a private-mode request to use Yumina's official key
+    /** Explicitly permit a private-mode request to use AtelierStories’ official key
      * when no user key is available. Defaults to false so BYOK fails closed. */
     allowOfficialFallback?: boolean;
   }
@@ -308,7 +308,7 @@ function resolveOfficialKey(plan: string): string | null {
 /**
  * The OpenRouter key a side call (music generation) should use for this user.
  * Mirrors resolveProviderForModel: private mode uses only the user's key;
- * official mode uses Yumina's key, with BYOK as a no-official-key fallback.
+ * official mode uses AtelierStories’ key, with BYOK as a no-official-key fallback.
  */
 export async function resolveOpenRouterKeyForUser(userId: string): Promise<{
   apiKey: string;

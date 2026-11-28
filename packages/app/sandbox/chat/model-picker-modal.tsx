@@ -1,3 +1,5 @@
+import { HoldToConfirm } from "../../src/components/ui/hold-to-confirm";
+import { ModalHeader, ModalSurface } from "../../src/components/ui/modal-surface";
 import { ImageCapabilityBadge } from "../../src/components/image-capability-badge";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { X, Search, Star, Clock, Lock, Unlock, Sparkles, ChevronRight, Layers, Shuffle, Plus, Minus, ArrowLeft, Cpu, Loader2 } from "lucide-react";
@@ -49,7 +51,7 @@ type Lang = "en" | "zh" | "ja" | "es";
 const STRINGS: Record<Lang, Record<string, string>> = {
   en: {
     chooseModel: "Choose Model",
-    yuminaApi: "Yumina API",
+    yuminaApi: "AtelierStories API",
     privateApiKey: "Private API Key",
     searchModels: "Search models...",
     pinned: "Pinned",
@@ -75,9 +77,9 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     needTwo: "Add at least 2 models to activate",
     lockWeight: "Lock this ratio",
     unlockWeight: "Unlock this ratio",
-    switchToYumina: "Switch to Yumina API?",
+    switchToYumina: "Switch to AtelierStories API?",
     switchToPrivate: "Switch to Private Key?",
-    yuminaSwitchDesc: "Future replies will use Yumina models and spend mushies/credits.",
+    yuminaSwitchDesc: "Future replies will use AtelierStories models and spend mushies/credits.",
     privateSwitchDesc: "Future replies will use your configured provider key and provider billing.",
     confirmSwitch: "Confirm switch",
     cancel: "Cancel",
@@ -85,7 +87,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     pinLimit: "You can pin up to {{max}} models. Unpin one first.",
     deepSeekPricingTrigger: "View DeepSeek pricing notice",
     deepSeekPricingTitle: "DeepSeek pricing",
-    deepSeekPricingBody: "Yumina now uses DeepSeek's latest pricing rates. These models are automatically settled using the new rates.",
+    deepSeekPricingBody: "AtelierStories now uses DeepSeek's latest pricing rates. These models are automatically settled using the new rates.",
     thisComputer: "This computer",
     localReady: "Ready",
     localRunning: "Generating here",
@@ -97,7 +99,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
   },
   zh: {
     chooseModel: "选择模型",
-    yuminaApi: "梦坞 API",
+    yuminaApi: "AtelierStories API",
     privateApiKey: "私有 API 密钥",
     searchModels: "搜索模型...",
     pinned: "已固定",
@@ -126,7 +128,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     pinLimit: "最多只能固定 {{max}} 个模型，先取消一个。",
     deepSeekPricingTrigger: "查看 DeepSeek 收费说明",
     deepSeekPricingTitle: "DeepSeek 收费说明",
-    deepSeekPricingBody: "Yumina 已同步采用 DeepSeek 最新的收费费率，相关模型会自动按照新费率结算。",
+    deepSeekPricingBody: "AtelierStories 已同步采用 DeepSeek 最新的收费费率，相关模型会自动按照新费率结算。",
     thisComputer: "这台电脑",
     localReady: "待命中",
     localRunning: "正在这里生成",
@@ -138,7 +140,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
   },
   ja: {
     chooseModel: "モデルを選択",
-    yuminaApi: "Yumina API",
+    yuminaApi: "AtelierStories API",
     privateApiKey: "プライベート API キー",
     searchModels: "モデルを検索...",
     pinned: "ピン留め",
@@ -165,16 +167,16 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     lockWeight: "この比率を固定",
     unlockWeight: "この比率の固定を解除",
     pinLimit: "ピン留めは最大 {{max}} 件です。先に解除してください。",
-    switchToYumina: "Yumina APIに切り替えますか？",
+    switchToYumina: "AtelierStories APIに切り替えますか？",
     switchToPrivate: "プライベートキーに切り替えますか？",
-    yuminaSwitchDesc: "以降の返信はYuminaモデルを使用し、mushies/クレジットを消費します。",
+    yuminaSwitchDesc: "以降の返信はAtelierStoriesモデルを使用し、mushies/クレジットを消費します。",
     privateSwitchDesc: "以降の返信は設定したプロバイダーキーを使用し、プロバイダーに課金されます。",
     confirmSwitch: "切り替えを確認",
     cancel: "キャンセル",
     switchFailed: "切り替えに失敗しました。もう一度お試しください。",
     deepSeekPricingTrigger: "DeepSeek の料金について",
     deepSeekPricingTitle: "DeepSeek 料金について",
-    deepSeekPricingBody: "Yumina は DeepSeek の最新料金体系を採用しています。対象モデルは新しい料金で自動的に精算されます。",
+    deepSeekPricingBody: "AtelierStories は DeepSeek の最新料金体系を採用しています。対象モデルは新しい料金で自動的に精算されます。",
     thisComputer: "このパソコン",
     localReady: "待機中",
     localRunning: "ここで生成中",
@@ -186,7 +188,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
   },
   es: {
     chooseModel: "Elegir modelo",
-    yuminaApi: "Yumina API",
+    yuminaApi: "AtelierStories API",
     privateApiKey: "Clave API privada",
     searchModels: "Buscar modelos...",
     pinned: "Fijados",
@@ -213,16 +215,16 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     lockWeight: "Fijar esta proporción",
     unlockWeight: "Desbloquear esta proporción",
     pinLimit: "Puedes fijar hasta {{max}} modelos. Quita uno primero.",
-    switchToYumina: "¿Cambiar a Yumina API?",
+    switchToYumina: "¿Cambiar an AtelierStories API?",
     switchToPrivate: "¿Cambiar a clave privada?",
-    yuminaSwitchDesc: "Las respuestas futuras usarán modelos de Yumina y gastarán mushies/créditos.",
+    yuminaSwitchDesc: "Las respuestas futuras usarán modelos de AtelierStories y gastarán mushies/créditos.",
     privateSwitchDesc: "Las respuestas futuras usarán tu clave de proveedor configurada.",
     confirmSwitch: "Confirmar cambio",
     cancel: "Cancelar",
     switchFailed: "No se pudo cambiar el proveedor. Intenta de nuevo.",
     deepSeekPricingTrigger: "Ver aviso de precios de DeepSeek",
     deepSeekPricingTitle: "Precios de DeepSeek",
-    deepSeekPricingBody: "Yumina ya utiliza las tarifas más recientes de DeepSeek. Estos modelos se liquidan automáticamente con las nuevas tarifas.",
+    deepSeekPricingBody: "AtelierStories ya utiliza las tarifas más recientes de DeepSeek. Estos modelos se liquidan automáticamente con las nuevas tarifas.",
     thisComputer: "Este equipo",
     localReady: "Listo",
     localRunning: "Generando aquí",
@@ -235,9 +237,9 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 } as const;
 
 Object.assign(STRINGS.zh, {
-  switchToYumina: "切换到 Yumina API？",
+  switchToYumina: "切换到 AtelierStories API？",
   switchToPrivate: "切换到私人密钥？",
-  yuminaSwitchDesc: "之后的回复会使用 Yumina 模型，并消耗 mushies/积分。",
+  yuminaSwitchDesc: "之后的回复会使用 AtelierStories 模型，并消耗 mushies/积分。",
   privateSwitchDesc: "之后的回复会使用你配置的供应商密钥，并由供应商计费。",
   confirmSwitch: "确认切换",
   cancel: "取消",
@@ -718,7 +720,7 @@ function InlineModelPickerModal({
         >
           <div data-vn-dialog-backdrop="" className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
-          <div
+          <ModalSurface data-modal-tool=""
             onClick={(e) => e.stopPropagation()}
             data-vn-dialog-kind="model" data-vn-dialog-surface="structured"
             className="yumina-model-sheet relative z-10 w-[min(440px,calc(100vw-2rem))] max-h-[min(600px,calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-4rem))] flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1a1b1e]/95 shadow-2xl shadow-black/40 backdrop-blur-xl"
@@ -758,7 +760,7 @@ function InlineModelPickerModal({
                 independentProvider={!allowOfficialModels || Boolean(onSelectionProviderChange)}
               />
             )}
-          </div>
+          </ModalSurface>
 
           <style>{`
             /* Short landscape screens scroll the sheet, not a model list
@@ -1011,7 +1013,7 @@ function OfficialPicker({
   return (
     <>
       {/* Header */}
-      <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
+      <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
             <Sparkles className="h-4 w-4 text-primary" />
@@ -1028,7 +1030,7 @@ function OfficialPicker({
         >
           <X className="h-4 w-4" />
         </button>
-      </div>
+      </div></ModalHeader>
 
       {providerSwitch}
 
@@ -1359,7 +1361,7 @@ function ByokPicker({
   return (
     <>
       {/* Header */}
-      <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
+      <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-400/10">
             <Sparkles className="h-4 w-4 text-slate-300" />
@@ -1376,7 +1378,7 @@ function ByokPicker({
         >
           <X className="h-4 w-4" />
         </button>
-      </div>
+      </div></ModalHeader>
 
       {providerSwitch}
 
@@ -1563,7 +1565,7 @@ function SandboxMixConfig({ onBack, onClose, t }: { onBack: () => void; onClose:
 
   return (
     <>
-      <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
+      <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-2.5">
           <button onClick={onBack} className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.04] text-white/40 transition-colors hover:bg-white/[0.08] hover:text-white/70">
             <ArrowLeft className="h-4 w-4" />
@@ -1576,7 +1578,7 @@ function SandboxMixConfig({ onBack, onClose, t }: { onBack: () => void; onClose:
         <button data-vn-dialog-close="" onClick={onClose} className="play-action-btn flex h-7 w-7 items-center justify-center rounded-lg text-white/30 transition-colors hover:bg-white/5 hover:text-white/60 active:bg-white/5 active:text-white/60">
           <X className="h-4 w-4" />
         </button>
-      </div>
+      </div></ModalHeader>
 
       <p className="border-y border-white/[0.06] px-5 py-2 text-[11px] leading-snug text-white/45">{t("mixDescription")}</p>
 
@@ -1623,10 +1625,10 @@ function SandboxMixConfig({ onBack, onClose, t }: { onBack: () => void; onClose:
                       {locked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
                     </button>
                   )}
-                  <button onClick={() => removeFromPool(entry.modelId)}
+                  <HoldToConfirm language={language} intent="remove" onClick={() => removeFromPool(entry.modelId)}
                     className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white/20 transition-all hover:bg-red-500/10 hover:text-red-400 md:opacity-0 md:group-hover:opacity-100">
                     <X className="h-3 w-3" />
-                  </button>
+                  </HoldToConfirm>
                 </div>
                 <input
                   type="range"

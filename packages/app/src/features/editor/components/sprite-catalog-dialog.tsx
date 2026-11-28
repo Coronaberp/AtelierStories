@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -46,7 +47,7 @@ export function SpriteCatalogDialog({ config, variants, variantUsage, usage, dis
               <p className="break-all text-xs text-muted-foreground">{t("spriteManager.tagId", { id })}</p>
               {remove?.kind === kind && remove.id === id && <div className="space-y-2 rounded-lg bg-background p-3">
                 <p className="text-sm text-foreground">{t("spriteManager.confirmRemove", { label, count: usage(kind, id) })}</p>
-                <div className="flex flex-wrap gap-2"><button type="button" disabled={disabled} onClick={() => { if (onWrite(source => removeVnSpriteOption(source, kind, id))) setRemove(null); }} className={`${buttonClass} text-destructive`}>{t("spriteManager.removeAssignments")}</button><button type="button" onClick={() => setRemove(null)} className={buttonClass}>{t("spriteManager.cancel")}</button></div>
+                <div className="flex flex-wrap gap-2"><HoldToConfirm intent="remove" type="button" disabled={disabled} onClick={() => { if (onWrite(source => removeVnSpriteOption(source, kind, id))) setRemove(null); }} className={`${buttonClass} text-destructive`}>{t("spriteManager.removeAssignments")}</HoldToConfirm><button type="button" onClick={() => setRemove(null)} className={buttonClass}>{t("spriteManager.cancel")}</button></div>
               </div>}
             </div>;
           })}
@@ -70,7 +71,7 @@ export function SpriteCatalogDialog({ config, variants, variantUsage, usage, dis
               <button type="button" disabled={disabled} onClick={() => setRemoveVariant(id)} className={`${buttonClass} text-destructive`}>{t("spriteManager.remove")}</button>
             </div>
             <p className="break-all text-xs text-muted-foreground">{t("spriteManager.tagId", { id })}</p>
-            {removeVariant === id && <div className="space-y-2 rounded-lg bg-background p-3"><p className="text-sm text-foreground">{t("spriteManager.removeVariantHint")}</p><div className="flex flex-wrap gap-2"><button type="button" disabled={disabled} onClick={() => { if (onWrite(source => removeVnSpriteVariant(source, type, id))) setRemoveVariant(null); }} className={`${buttonClass} text-destructive`}>{t("spriteManager.removeAssignments")}</button><button type="button" onClick={() => setRemoveVariant(null)} className={buttonClass}>{t("spriteManager.cancel")}</button></div></div>}
+            {removeVariant === id && <div className="space-y-2 rounded-lg bg-background p-3"><p className="text-sm text-foreground">{t("spriteManager.removeVariantHint")}</p><div className="flex flex-wrap gap-2"><HoldToConfirm intent="remove" type="button" disabled={disabled} onClick={() => { if (onWrite(source => removeVnSpriteVariant(source, type, id))) setRemoveVariant(null); }} className={`${buttonClass} text-destructive`}>{t("spriteManager.removeAssignments")}</HoldToConfirm><button type="button" onClick={() => setRemoveVariant(null)} className={buttonClass}>{t("spriteManager.cancel")}</button></div></div>}
           </div>;
         })}
         <form className="flex min-w-0 gap-2" onSubmit={event => { event.preventDefault(); if (onWrite(source => addVnSpriteVariant(source, type, variantName))) setVariantName(""); }}>

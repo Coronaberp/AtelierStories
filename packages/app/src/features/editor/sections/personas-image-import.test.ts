@@ -93,7 +93,7 @@ test("persona pictures use the shared original-image flow and retain URL fields 
   await h.click("Upload picture");
   assert.ok(document.querySelector('[role="dialog"]'), "Picture upload must open the shared modal");
   assert.equal(document.querySelector('input[type="file"]'), null);
-  assert.deepEqual([h.props().crop, h.props().preserveOriginal, h.props().maxBytes, h.props().maxFiles, h.props().accept], ["none", true, Infinity, 1, "image/*"]);
+  assert.deepEqual([h.props().crop, h.props().preserveOriginal, h.props().maxBytes, h.props().maxFiles, h.props().accept], [undefined, true, Infinity, 1, "image/*"]);
   await h.importImage();
   assert.deepEqual(h.uploads[0]?.slice(0, 1), ["world-a"]);
   assert.equal(h.uploads[0]?.[2], "image");

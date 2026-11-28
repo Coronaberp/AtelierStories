@@ -66,6 +66,8 @@ export interface GenerateParams {
   lockModel?: boolean;
   messages: ChatMessage[];
   maxTokens?: number;
+  /** Omit an optional output cap for calls which should use the provider default. */
+  omitMaxTokens?: boolean;
   temperature?: number;
   topP?: number;
   frequencyPenalty?: number;
@@ -96,7 +98,7 @@ export interface GenerateParams {
    * Let the fallback chain absorb transient upstream failures (429 / 5xx) too,
    * not just deterministic refusals.
    *
-   * Set only for the Yumina Free chain. Its models sit behind one to three
+   * Set only for the AtelierStories Free chain. Its models sit behind one to three
    * provider endpoints, so when the free pool empties and the whole free tier
    * lands on them at once, a throttle is likely — and a free player has no paid
    * model of their own to retreat to. Degrading beats failing there. For a paid

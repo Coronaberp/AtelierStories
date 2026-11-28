@@ -27,6 +27,13 @@ import { installOverlayRecovery } from "@/lib/overlay-recovery";
 import { installReadingPageCanvas } from "@/lib/reading-page-canvas";
 import { getMobileReadingPageId } from "@/lib/mobile-reading-route";
 import { isLocalModelArmed } from "@/features/local-model/enabled-flag";
+import {
+  getWallpaperPresetSrc,
+  isAtelierWallpaperPreset,
+  normalizeWallpaperChoice,
+  toAtelierWallpaperChoice,
+  type WallpaperChoice,
+} from "@/lib/wallpapers";
 
 // Globally-mounted modals are render-on-demand (zustand stores drive their
 // visibility), so their feature trees don't belong in the entry chunk. Lazy
@@ -65,8 +72,6 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-type WallpaperPreset = "starry-night" | "library-canvas";
-type WallpaperChoice = WallpaperPreset | string;
 type WallpaperPage = "discover" | "profile" | "settings" | "library" | "community" | "messages";
 
 function getWallpaperOpacityScale(preference: unknown) {
@@ -92,23 +97,9 @@ function getGradientOverlay(scale: number) {
   return `linear-gradient(to top, rgba(20, 19, 18, ${bottom}), rgba(32, 29, 24, ${middle}), rgba(20, 19, 18, ${top}))`;
 }
 
-function isWallpaperPreset(value: unknown): value is WallpaperPreset {
-  return value === "library-canvas" || value === "starry-night";
-}
-
-function normalizeWallpaperChoice(value: unknown, fallback: WallpaperChoice): WallpaperChoice {
-  if (typeof value !== "string") return fallback;
-  if (isWallpaperPreset(value)) return value;
-  if (value.startsWith("@asset:")) return value;
-  if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("/")) {
-    return value;
-  }
-  return fallback;
-}
-
 function getWallpaperSrc(choice: WallpaperChoice) {
-  if (choice === "library-canvas") return "/libary-bg.jpg";
-  if (choice === "starry-night") return "/starry-night-bg.jpg";
+  const preset = getWallpaperPresetSrc(choice);
+  if (preset) return preset;
   if (choice.startsWith("@asset:")) return getAssetCdnUrl(choice.slice(7));
   return choice;
 }
@@ -135,11 +126,33 @@ export function AppShell({ children }: AppShellProps) {
   const isPickerActive = useCreatePageStore((s: { isPickerActive: boolean }) => s.isPickerActive);
   const isCreatePagePicker = location.pathname === "/app/worlds/create" && isPickerActive;
   const isPlayPage = location.pathname.startsWith("/app/chat/") || location.pathname.startsWith("/app/preview/");
+  const isAtelierShell = !isPlayPage && !location.pathname.startsWith("/app/messages");
   const theaterMode = useUiStore((s) => s.theaterMode);
   const isAdminWorldInspect = location.pathname.startsWith("/app/admin/world-inspect/");
   const isAdminPage = location.pathname === "/app/admin" || location.pathname.startsWith("/app/admin/");
   const enableMobilePageScroll = !isPlayPage && !isCreatePagePicker && !location.pathname.startsWith("/app/studio") && !isAdminWorldInspect;
   const { toggle: toggleImmersive } = useImmersiveMode();
+
+  useLayoutEffect(() => {
+    if (!isAtelierShell) return;
+    const previousTitle = document.title;
+    const icons = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]'));
+    const previousIcons = icons.map((icon) => ({ icon, href: icon.href, type: icon.type, sizes: icon.sizes.value }));
+    document.title = "AtelierStories";
+    for (const icon of icons) {
+      icon.href = "/atelierstories-mark.svg";
+      icon.type = "image/svg+xml";
+      icon.sizes.value = "any";
+    }
+    return () => {
+      document.title = previousTitle;
+      for (const { icon, href, type, sizes } of previousIcons) {
+        icon.href = href;
+        icon.type = type;
+        icon.sizes.value = sizes;
+      }
+    };
+  }, [isAtelierShell]);
 
   // Dedicated messages replaces the URL while switching conversations, so a
   // browser Back cannot reliably recover the page that originally opened it.
@@ -200,7 +213,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const isDiscover = location.pathname.startsWith("/app/hub");
   const isProfile = location.pathname.startsWith("/app/profile") || location.pathname.startsWith("/app/users") || (isAdminPage && !isAdminWorldInspect);
-  const isSettings = location.pathname.startsWith("/app/settings");
+  const isSettings = location.pathname.startsWith("/app/settings") || location.pathname.startsWith("/app/extensions");
   const isHubOrProfile = isDiscover || isProfile || isSettings;
   const isLibrary = location.pathname.startsWith("/app/library") || isCreatePagePicker;
   const isCommunity = location.pathname.startsWith("/app/community");
@@ -221,16 +234,18 @@ export function AppShell({ children }: AppShellProps) {
   const activeWallpaperPreset = useUserProfileStore((s) =>
     {
       const prefs = s.profile?.preferences ?? {};
-      const legacyImmersive = normalizeWallpaperChoice(prefs.immersiveWallpaper, "starry-night");
+      const legacyImmersive = normalizeWallpaperChoice(prefs.immersiveWallpaper, "atelier-night");
 
       if (wallpaperPage === "messages") {
-        return normalizeWallpaperChoice(prefs.messagesWallpaper ?? prefs.discoverWallpaper, "starry-night");
+        // Adding a scene to Discover must not restyle the excluded chat UI.
+        const discoverFallback = isAtelierWallpaperPreset(prefs.discoverWallpaper) ? "starry-night" : prefs.discoverWallpaper;
+        return normalizeWallpaperChoice(prefs.messagesWallpaper ?? discoverFallback, "starry-night");
       }
       if (wallpaperPage === "community") {
-        return normalizeWallpaperChoice(prefs.libraryWallpaper, "library-canvas");
+        return normalizeWallpaperChoice(prefs.libraryWallpaper, "atelier-night");
       }
       if (wallpaperPage === "library") {
-        return normalizeWallpaperChoice(prefs.libraryWallpaper, "library-canvas");
+        return normalizeWallpaperChoice(prefs.libraryWallpaper, "atelier-night");
       }
       if (wallpaperPage === "profile") {
         return normalizeWallpaperChoice(prefs.profileWallpaper, legacyImmersive);
@@ -241,7 +256,11 @@ export function AppShell({ children }: AppShellProps) {
       return normalizeWallpaperChoice(prefs.discoverWallpaper, legacyImmersive);
     }
   );
-  const bgImageSrc = getWallpaperSrc(activeWallpaperPreset);
+  // Built-in artwork follows the requested anime redesign. Keep custom uploads
+  // intact, and retain the original artwork on the excluded message/player UI.
+  const displayedWallpaperChoice = isAtelierShell ? toAtelierWallpaperChoice(activeWallpaperPreset) : activeWallpaperPreset;
+  const usesAtelierWallpaper = isAtelierShell && isAtelierWallpaperPreset(displayedWallpaperChoice);
+  const bgImageSrc = getWallpaperSrc(displayedWallpaperChoice);
   const wallpaperOpacityScale = useUserProfileStore((s) =>
     getWallpaperOpacityScale(s.profile?.preferences?.wallpaperOpacity)
   );
@@ -340,7 +359,7 @@ export function AppShell({ children }: AppShellProps) {
 
   // ── Crossfade state for smooth wallpaper transitions ──
   const targetOpacity = getScaledWallpaperOpacity(
-    getWallpaperBaseOpacity(wallpaperPage),
+    usesAtelierWallpaper ? 1 : getWallpaperBaseOpacity(wallpaperPage),
     wallpaperOpacityScale,
   );
   const targetGradient = getGradientOverlay(wallpaperGradientScale);
@@ -400,7 +419,7 @@ export function AppShell({ children }: AppShellProps) {
     }
   }, [sessionPending, sessionUserId, profileId, fetchProfile, clearUserProfile]);
 
-  const hideSidebar = isAdminWorldInspect || (theaterMode && isPlayPage);
+  const hideSidebar = /^\/app\/worlds\/[^/]+\/edit\/?$/.test(location.pathname) || location.pathname.startsWith("/app/studio/") || isAdminWorldInspect || (theaterMode && isPlayPage);
   const desktopSidebarOffset = getDesktopSidebarOffset(
     location.pathname,
     hideSidebar,
@@ -444,6 +463,9 @@ export function AppShell({ children }: AppShellProps) {
     <div
       className="app-shell-root relative overflow-hidden bg-background"
       data-play-page={isPlayPage ? "true" : undefined}
+      data-atelier-shell={isAtelierShell ? "true" : undefined}
+      data-atelier-art={usesAtelierWallpaper ? "anime" : undefined}
+      data-atelier-workspace={isEditorBg ? "true" : undefined}
       data-clouded-glass-texture="cloudy"
       style={appShellRootStyle}
     >

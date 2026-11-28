@@ -146,7 +146,7 @@ export const NIAH_WORLD_DEFINITION = {
   name: "No, I'm Not a Human",
   description:
     "A horror survival game. Visitors knock on your door each night — some are human, some are monsters in disguise. You have 14 nights to survive. Identify the Visitors before they get inside.",
-  author: "Ported to Yumina",
+  author: "Ported to AtelierStories",
   entries: [
     // ─── Entry 1: System Prompt ──────────────────────────────────────
     {
@@ -492,7 +492,7 @@ OUTPUT FORMAT:
    Arrives: Fixed — Night 1, 3rd knocker
    Carrying: Student ID
    Check Results: Teeth (very clean, brushes on a strict schedule every day), Eyes (clear young person's eyes), Skin (ordinary) — everything looks human
-   Conversation Clues: Can talk about life at his private university, playing board games, eating spicy hot pot, and working with friends on a project called Yumina (won't reveal details unless emergency)
+   Conversation Clues: Can talk about life at his private university, playing board games, eating spicy hot pot, and working with friends on a project called AtelierStories (won't reveal details unless emergency)
 
 === VISITORS (Disguised Monsters) ===
 

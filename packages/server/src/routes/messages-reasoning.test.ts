@@ -79,8 +79,9 @@ test("reply traces survive send, regeneration, reload and continuation without e
   const saved = async () => (await db.select().from(messages).where(eq(messages.id, messageId)))[0]!;
   const swipeTrace = (swipe: unknown) => (swipe as Record<string, unknown>).reasoningContent;
   assert.equal(swipeTrace((await saved()).swipes![0]), trace(1));
-  const regenerated = await done(await post(`/messages/${messageId}/regenerate`, { model }));
+  const regenerated = await done(await post(`/messages/${messageId}/regenerate`, { model, directions: "Make the reply quieter." }));
   assert.equal(regenerated.reasoningContent, trace(2));
+  assert.match(JSON.stringify(prompts[1]), /Make the reply quieter/);
   assert.deepEqual(regenerated.choices, ["Wait 2", "Leave 2"]);
   assert.deepEqual((await saved()).swipes!.map(swipeTrace), [trace(1), trace(2)]);
   const selected = await post(`/messages/${messageId}/swipe`, { index: 0 });
@@ -95,11 +96,17 @@ test("reply traces survive send, regeneration, reload and continuation without e
   const reloaded = await reloadedResponse.json() as { data: Array<{ id: string; swipes: unknown[] }> };
   assert.deepEqual(reloaded.data.find(item => item.id === messageId)!.swipes.map(swipeTrace), [`${trace(1)}\n\n${trace(3)}`, trace(2)]);
   assert.deepEqual(reloaded.data.find(item => item.id === messageId)!.swipes.map(s => (s as any).choices), [["Wait 3", "Leave 3"], ["Wait 2", "Leave 2"]]);
-  const next = await done(await post(sendPath, { continue: true, model }));
+  const next = await done(await post(sendPath, { continue: true, model, directions: "Have the bell ring." }));
   assert.equal(next.reasoningContent, trace(4));
+  assert.match(JSON.stringify(prompts[3]), /Have the bell ring/);
+  assert.doesNotMatch(JSON.stringify(prompts[3]), /Make the reply quieter/);
   assert.deepEqual(next.choices, ["Wait 4", "Leave 4"]);
   const noTrace = await done(await post(sendPath, { content: "Finish the scene", model }));
   assert.equal(noTrace.reasoningContent, undefined);
+  assert.doesNotMatch(JSON.stringify(prompts[4]), /Make the reply quieter|Have the bell ring/);
+  assert.ok((await db.select().from(messages).where(eq(messages.sessionId, session!.id))).every(row => !/Make the reply quieter|Have the bell ring/.test(row.content)));
+  assert.equal((await post(sendPath, { continue: true, model, directions: "x".repeat(15001) })).status, 400);
+  assert.equal((await post(`/messages/${messageId}/regenerate`, { model, directions: 123 })).status, 400);
   // A refreshed/restarted session can end with a complete user row whose
   // generation never completed. An explicit retry must reuse that row.
   const pendingContent = "A saved choice without a response";

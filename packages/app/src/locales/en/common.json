@@ -71,9 +71,9 @@
     "sidebarCollapse": "Hover the left edge to show the menu"
   },
   "installApp": {
-    "title": "Install Yumina",
-    "alreadyInstalled": "Yumina is already installed.",
-    "installed": "Yumina is ready on your home screen.",
+    "title": "Install AtelierStories",
+    "alreadyInstalled": "AtelierStories is already installed.",
+    "installed": "AtelierStories is ready on your home screen.",
     "dismissed": "Install was dismissed.",
     "iosInstructions": "On iOS, tap Share, then Add to Home Screen.",
     "browserInstructions": "Use your browser menu and choose Install App or Add to Home Screen."
@@ -83,6 +83,7 @@
     "followFailed": "Couldn't update follow"
   },
   "action": {
+    "deleted": "Deleted",
     "save": "Save",
     "cancel": "Cancel",
     "exit": "Exit",
@@ -115,14 +116,14 @@
   },
   "notifications": {
     "settings": "Notification settings",
-    "socialEventAnnouncement": "The YUMINA sharing event rules have been updated. Open the event for details.",
+    "socialEventAnnouncement": "The AtelierStories sharing event rules have been updated. Open the event for details.",
     "socialEventInitialApproved": "Your social post passed initial review. {{amount}} Mushies were granted.",
     "socialEventNeedsChanges": "Your social event entry needs changes. Open it to review the feedback.",
     "socialEventInitialRejected": "Your social event entry did not pass initial review.",
     "socialEventDisqualified": "Your social event entry was disqualified.",
-    "socialEventSettled": "Your YUMINA sharing event rewards have been settled.",
-    "socialEventFinalDataReminder": "Official verification has begun. No action is needed; YUMINA will use your originally submitted public link.",
-    "socialEventRewardFailed": "Your event result is saved, but a reward is still processing. YUMINA will retry it safely.",
+    "socialEventSettled": "Your AtelierStories sharing event rewards have been settled.",
+    "socialEventFinalDataReminder": "Official verification has begun. No action is needed; AtelierStories will use your originally submitted public link.",
+    "socialEventRewardFailed": "Your event result is saved, but a reward is still processing. AtelierStories will retry it safely.",
     "socialEventRewardRecovered": "Your previously delayed event reward has now been delivered.",
     "title": "Notifications",
     "centerTitle": "Messages",
@@ -488,13 +489,13 @@
     "invited": "Invited ✓",
     "searchPlaceholder": "Search friends",
     "noMatches": "No friends match that search",
-    "emptyTeach": "Friends are people who follow each other on yumina. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
+    "emptyTeach": "Friends are people who follow each other on AtelierStories. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
   },
   "communityMuted": "You are muted and cannot post in the community or comments until {{date}}.",
   "krew": {
     "title": "Krew.io",
     "loading": "Setting sail…",
-    "unavailable": "Krew.io isn't available on Yumina yet.",
+    "unavailable": "Krew.io isn't available on AtelierStories yet.",
     "unavailableHint": "Check back soon.",
     "backToDiscover": "Back to Discover",
     "frameTitle": "Krew.io game",

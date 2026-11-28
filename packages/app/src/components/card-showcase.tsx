@@ -1,3 +1,4 @@
+import { CardFormatTitle } from "@/components/card-format-title";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readCardShowcase, type CardShowcase as CardShowcaseData } from "@yumina/engine";
 import { buildCardShowcaseDocument } from "@/lib/card-showcase-document";
@@ -6,13 +7,13 @@ import { cn } from "@/lib/utils";
 type CardProfileProps = { name: string; description: string; cover?: string | null; className?: string };
 const apiBase = import.meta.env.VITE_API_URL || "";
 
-export function CardShowcase({ showcase, name, description, cover, className, title = "Card showcase" }: CardProfileProps & {
-  showcase: CardShowcaseData; title?: string;
+export function CardShowcase({ showcase, name, description, cover, className, hideScrollbar = false, title = "Card showcase" }: CardProfileProps & {
+  showcase: CardShowcaseData; title?: string; hideScrollbar?: boolean;
 }) {
   const [height, setHeight] = useState(480);
   const frame = useRef<HTMLIFrameElement>(null);
   const observer = useRef<ResizeObserver | null>(null);
-  const document = useMemo(() => buildCardShowcaseDocument(showcase, { name, description, cover }), [showcase, name, description, cover]);
+  const document = useMemo(() => buildCardShowcaseDocument(showcase, { name, description, cover, hideScrollbar }), [showcase, name, description, cover, hideScrollbar]);
   useEffect(() => () => observer.current?.disconnect(), []);
   const measure = () => {
     observer.current?.disconnect();
@@ -29,7 +30,7 @@ export function CardShowcase({ showcase, name, description, cover, className, ti
 }
 
 /** Library rows are schema-free; fetch only public display metadata when needed. */
-export function PublishedCardShowcase({ worldId, showcase, ...profile }: CardProfileProps & { worldId: string; showcase?: unknown }) {
+export function PublishedCardShowcase({ worldId, showcase, showFallback = false, ...profile }: CardProfileProps & { worldId: string; showcase?: unknown; showFallback?: boolean }) {
   const [loaded, setLoaded] = useState<{ worldId: string; value: unknown } | null>(null);
   useEffect(() => {
     if (showcase !== undefined) return;
@@ -44,7 +45,10 @@ export function PublishedCardShowcase({ worldId, showcase, ...profile }: CardPro
   }, [worldId, showcase]);
   const value = showcase ?? (loaded?.worldId === worldId ? loaded.value : undefined);
   let parsed: CardShowcaseData;
-  try { parsed = readCardShowcase(value); } catch { return null; }
-  if (!parsed.html.trim() && !parsed.css.trim()) return null;
+  try { parsed = readCardShowcase(value); } catch { parsed = { html: "", css: "" }; }
+  if (!parsed.html.trim() && !parsed.css.trim()) return showFallback ? <article className="px-5 pb-5">
+    <h2 className="text-xl font-semibold"><CardFormatTitle name={profile.name} /></h2>
+    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{profile.description}</p>
+  </article> : null;
   return <CardShowcase showcase={parsed} {...profile} />;
 }

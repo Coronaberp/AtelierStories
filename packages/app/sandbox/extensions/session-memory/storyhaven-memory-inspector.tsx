@@ -1,6 +1,7 @@
+import { HoldToConfirm } from "../../../src/components/ui/hold-to-confirm";
 import { Checkbox } from "../../../src/components/ui/checkbox";
 import { useEffect, useId, useRef, useState } from "react";
-import { Loader2, RefreshCw } from "lucide-react";
+import { BookOpen, Loader2, RefreshCw, Settings2 } from "lucide-react";
 import { MemorySelect } from "./memory-select";
 import { displayPersonaText, updatePersonaDisplayText } from "../../../src/lib/persona-profile";
 import type {
@@ -405,14 +406,17 @@ export function StoryhavenMemoryInspector({
                 )}
           </p>
           <div className="flex gap-2">
-            <button
+            <HoldToConfirm
+              requireHold={confirm === "clear"}
+              language={language}
+              intent="clear"
               type="button"
               className={primaryButton}
               disabled={!!busy}
               onClick={() => void perform(confirm)}
             >
-              {tt("Confirm", "确认")}
-            </button>
+              {confirm === "clear" ? tt("Clear automatic memory", "清空自动记忆") : tt("Confirm", "确认")}
+            </HoldToConfirm>
             <button
               type="button"
               className={buttonClass}
@@ -428,45 +432,7 @@ export function StoryhavenMemoryInspector({
   );
 
   return (
-    <div className="min-w-0 space-y-4 text-white/80">
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-white/10 bg-black/15 p-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-white">
-            {tt("Story memory", "故事记忆")}
-          </h3>
-          <p className="mt-1 text-xs" role="status">
-            {loading ? tt("Loading memory…", "正在加载记忆…") : humanStatus}
-          </p>
-          {status?.profile?.configurationSource === "admin" && <p className="mt-2 text-xs text-white/50">{status.backend === "legacy"
-            ? tt("Admin default embeddings available", "管理员默认嵌入配置已就绪")
-            : tt("Using admin default embeddings", "使用管理员默认嵌入配置")}</p>}
-          {status?.backend === "legacy" && <p className="mt-2 max-w-lg text-xs leading-relaxed text-white/50">{tt(
-            "Choose StoryHaven facts and lore under Memory settings → Advanced settings to enable automatic fact recall.",
-            "在记忆设置 → 高级设置中选择 StoryHaven 事实与设定，即可启用自动事实召回。",
-          )}</p>}
-          {!status?.profile && !loading && (
-            <p className="mt-2 max-w-lg text-xs leading-relaxed text-white/50">
-              {tt(
-                "No embedding connection is available. Ask the administrator to configure the default, or activate a personal profile in account settings.",
-                "暂无可用的嵌入连接。请管理员配置默认连接，或在账户设置中启用个人配置。",
-              )}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={!!busy || loading}
-          onClick={() => void refresh()}
-        >
-          {loading ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="size-3.5" />
-          )}
-          {tt("Refresh", "刷新")}
-        </button>
-      </div>
+    <div className="memory-journal">
       {error && (
         <div
           role="alert"
@@ -478,103 +444,6 @@ export function StoryhavenMemoryInspector({
           )}
         </div>
       )}
-      <details className="rounded-xl border border-white/10 bg-black/15 p-3">
-        <summary className="cursor-pointer text-xs font-semibold text-white/80">
-          {tt("Memory settings", "记忆设置")}
-          {settingsDirty && <span className="ml-2 font-normal text-primary">{tt("Unsaved", "未保存")}</span>}
-        </summary>
-        <div className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2" data-memory-basic-settings="true">
-            <label className="space-y-1.5 text-xs">
-              <span>{tt("Memory language", "记忆语言")}</span>
-              <input className={inputClass} disabled={!!busy} value={text(settings.language)} onChange={event => changeSetting("language", event.target.value)} placeholder={tt("English, Chinese…", "英语、中文…")} />
-            </label>
-            {NUMBER_SETTINGS.filter(field => ["memoryBudgetTokens", "batchSize"].includes(field.key)).map(renderNumberSetting)}
-          </div>
-          {status?.memoryBudgetTokensInherited !== undefined && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-white/60">
-              <span>{status.memoryBudgetTokensInherited ? tt("Recall budget uses your account default.", "回忆预算使用账户默认值。") : tt("This chat has its own recall budget.", "此对话使用独立回忆预算。")}</span>
-              {!status.memoryBudgetTokensInherited && <button type="button" className={buttonClass} disabled={!!busy || settingsDirty} onClick={() => void perform("settings", { settings: { memoryBudgetTokens: null } })}>{tt("Use account default", "使用账户默认值")}</button>}
-            </div>
-          )}
-          <details className="rounded-lg border border-white/10 p-3" data-memory-advanced-settings="true">
-            <summary className="cursor-pointer text-xs font-semibold text-white/80">{tt("Advanced", "高级")}</summary>
-            <div className="mt-4 space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5 text-xs">
-                  <span>{tt("Memory system", "记忆系统")}</span>
-                  <MemorySelect value={backend} disabled={!!busy || !status} onValueChange={value => switchBackend(value as StoryhavenMemoryStatus["backend"])} label={tt("Memory system", "记忆系统")} options={[{ value: "legacy", label: tt("Legacy memory", "传统记忆") }, { value: "storyhaven", label: tt("StoryHaven facts and lore", "StoryHaven 事实与设定"), disabled: !activeProfile }]} />
-                </label>
-                <label className="space-y-1.5 text-xs">
-                  <span>{tt("Extraction model", "提取模型")}</span>
-                  <input className={inputClass} disabled={!!busy} value={text(settings.model)} onChange={event => changeSetting("model", event.target.value)} placeholder={tt("Use the current story model", "使用当前故事模型")} />
-                </label>
-                {NUMBER_SETTINGS.filter(field => !["memoryBudgetTokens", "batchSize"].includes(field.key)).map(renderNumberSetting)}
-              </div>
-          <label className="flex items-center gap-2 text-xs">
-            <Checkbox
-
-              className="size-4 accent-primary"
-              disabled={!!busy}
-              checked={settings.clusterMultiThread === true}
-              onCheckedChange={(checked) =>
-                changeSetting("clusterMultiThread", (checked === true))}
-            />
-            {tt(
-              "Keep separate summaries for different story threads",
-              "为不同故事线保留独立摘要",
-            )}
-          </label>
-              {status?.profile && <p className="text-[11px] text-white/40">{status.profile.configurationSource === "admin" && <>{tt("Admin default", "管理员默认配置")} · </>}{status.profile.model} · {status.profile.dimensions} {tt("dimensions", "维度")}</p>}
-              {maintenanceControls}
-              <p className="text-[11px] leading-relaxed text-white/40">{tt("Changing the memory system preserves your existing notes. Rebuild to learn from the surviving story history.", "切换记忆系统会保留现有笔记。重建记忆可从保留的故事历史中重新学习。")}</p>
-            </div>
-          </details>
-          {!settingsValid && (
-            <p role="alert" className="text-xs text-red-200">
-              {tt(
-                "Enter valid values within the shown limits.",
-                "请填写所示范围内的有效数值。",
-              )}
-            </p>
-          )}
-          <button
-            type="button"
-            className={primaryButton}
-            disabled={!!busy || !status || !settingsDirty || !settingsValid}
-            onClick={() =>
-              void perform(
-                "settings",
-                {
-                  backend,
-                  settings: {
-                    ...Object.fromEntries(
-                      NUMBER_SETTINGS.filter(field => field.key !== "memoryBudgetTokens" || status?.memoryBudgetTokensInherited !== true || recallBudgetEdited.current).map((field) => [
-                        field.key,
-                        settings[field.key],
-                      ]),
-                    ),
-                    language: settings.language,
-                    clusterMultiThread: settings.clusterMultiThread,
-                    ...(text(settings.model).trim()
-                      ? { model: text(settings.model).trim() }
-                      : Object.hasOwn(status?.settings ?? {}, "model")
-                        ? { model: null }
-                        : {}),
-                  },
-                },
-                () => {
-                  dirty.current = false;
-                  recallBudgetEdited.current = false;
-                  setSettingsDirty(false);
-                },
-              )
-            }
-          >
-            {tt("Save settings", "保存设置")}
-          </button>
-        </div>
-      </details>
       <div
         className="flex flex-wrap gap-1 border-b border-white/10 pb-2"
         role="tablist"
@@ -614,12 +483,13 @@ export function StoryhavenMemoryInspector({
                           TABS.length
                       ]!;
               setTab(next);
-              document.getElementById(`${id}-tab-${next}`)?.focus();
+              (event.currentTarget.getRootNode() as Document | ShadowRoot).getElementById(`${id}-tab-${next}`)?.focus();
             }}
             className={`${buttonClass} ${tab === value ? "border-primary/30 bg-primary/10 text-primary" : "border-transparent"}`}
             onClick={() => setTab(value)}
           >
-            {tt(en, cn)}
+            <span className="memory-tab-full">{tt(en, cn)}</span>
+            <span className="memory-tab-short">{value === "clusters" ? tt("Threads", "故事线") : value === "lore" ? tt("Lore", "设定") : value === "preview" ? tt("Recall", "回忆") : tt(en, cn)}</span>
           </button>
         ))}
       </div>
@@ -631,7 +501,7 @@ export function StoryhavenMemoryInspector({
       >
         {tab === "facts" && (
           <>
-            <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+            {facts.length > 0 && <div className="memory-filters">
               <input
                 type="search"
                 className={inputClass}
@@ -655,10 +525,10 @@ export function StoryhavenMemoryInspector({
                 label={tt("Fact status", "事实状态")}
                 options={[{ value: "current", label: tt("Remembered", "已记住") }, { value: "expired", label: tt("Expired", "已失效") }, { value: "all", label: tt("All facts", "所有事实") }]}
               />
-            </div>
-            <p className="text-[11px] text-white/40">
+            </div>}
+            {visibleFacts.length > 0 && <p className="memory-count">
               {visibleFacts.length} {tt("facts", "条事实")}
-            </p>
+            </p>}
             {visibleFacts.map((fact) => (
               <article
                 key={fact.id}
@@ -818,7 +688,9 @@ export function StoryhavenMemoryInspector({
                       )}
                     </p>
                     <div className="flex gap-2">
-                      <button
+                      <HoldToConfirm
+                        language={language}
+                        intent="forget"
                         type="button"
                         className={primaryButton}
                         disabled={!!busy}
@@ -829,7 +701,7 @@ export function StoryhavenMemoryInspector({
                         }
                       >
                         {tt("Forget fact", "遗忘事实")}
-                      </button>
+                      </HoldToConfirm>
                       <button
                         type="button"
                         className={buttonClass}
@@ -864,16 +736,11 @@ export function StoryhavenMemoryInspector({
                 )}
               </article>
             ))}
-            {!visibleFacts.length && !loading && (
-              <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-white/40">
-                {search || typeFilter
-                  ? tt("No matching facts.", "没有匹配的事实。")
-                  : tt(
-                      "Facts will appear as the story progresses.",
-                      "故事推进后，事实将显示在这里。",
-                    )}
-              </p>
-            )}
+            {!visibleFacts.length && !loading && !error && <div className="memory-empty">
+              <BookOpen size={26} aria-hidden="true" />
+              <div><h3>{facts.length ? tt("No matching facts", "没有匹配的事实") : tt("No facts yet", "暂无事实")}</h3>
+              <p>{facts.length ? tt("Try another search or filter.", "试试其他搜索词或筛选条件。") : tt("Facts will appear as the story progresses.", "故事推进后，事实将显示在这里。")}</p></div>
+            </div>}
           </>
         )}
         {tab === "clusters" && (
@@ -979,7 +846,7 @@ export function StoryhavenMemoryInspector({
                           {tt("Save story override", "保存当前故事的变更")}
                         </button>
                         {hasOverride && (
-                          <button
+                          <HoldToConfirm language={language} intent="remove"
                             type="button"
                             className={buttonClass}
                             disabled={!!busy}
@@ -997,7 +864,7 @@ export function StoryhavenMemoryInspector({
                             }
                           >
                             {tt("Restore authored lore", "恢复原始设定")}
-                          </button>
+                          </HoldToConfirm>
                         )}
                       </div>
                     </>
@@ -1155,6 +1022,138 @@ export function StoryhavenMemoryInspector({
             )}
           </>
         )}
+      </div>
+      <details className="memory-settings">
+        <summary className="cursor-pointer text-xs font-semibold text-white/80">
+          <Settings2 size={16} aria-hidden="true" /> {tt("Memory settings", "记忆设置")}
+          {settingsDirty && <span className="ml-2 font-normal text-primary">{tt("Unsaved", "未保存")}</span>}
+        </summary>
+        <div className="mt-4 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2" data-memory-basic-settings="true">
+            <label className="space-y-1.5 text-xs">
+              <span>{tt("Memory language", "记忆语言")}</span>
+              <input className={inputClass} disabled={!!busy} value={text(settings.language)} onChange={event => changeSetting("language", event.target.value)} placeholder={tt("English, Chinese…", "英语、中文…")} />
+            </label>
+            {NUMBER_SETTINGS.filter(field => ["memoryBudgetTokens", "batchSize"].includes(field.key)).map(renderNumberSetting)}
+          </div>
+          {status?.memoryBudgetTokensInherited !== undefined && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-white/60">
+              <span>{status.memoryBudgetTokensInherited ? tt("Recall budget uses your account default.", "回忆预算使用账户默认值。") : tt("This chat has its own recall budget.", "此对话使用独立回忆预算。")}</span>
+              {!status.memoryBudgetTokensInherited && <button type="button" className={buttonClass} disabled={!!busy || settingsDirty} onClick={() => void perform("settings", { settings: { memoryBudgetTokens: null } })}>{tt("Use account default", "使用账户默认值")}</button>}
+            </div>
+          )}
+          <details className="rounded-lg border border-white/10 p-3" data-memory-advanced-settings="true">
+            <summary className="cursor-pointer text-xs font-semibold text-white/80">{tt("Advanced", "高级")}</summary>
+            <div className="mt-4 space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1.5 text-xs">
+                  <span>{tt("Memory system", "记忆系统")}</span>
+                  <MemorySelect value={backend} disabled={!!busy || !status} onValueChange={value => switchBackend(value as StoryhavenMemoryStatus["backend"])} label={tt("Memory system", "记忆系统")} options={[{ value: "legacy", label: tt("Legacy memory", "传统记忆") }, { value: "storyhaven", label: tt("StoryHaven facts and lore", "StoryHaven 事实与设定"), disabled: !activeProfile }]} />
+                </label>
+                <label className="space-y-1.5 text-xs">
+                  <span>{tt("Extraction model", "提取模型")}</span>
+                  <input className={inputClass} disabled={!!busy} value={text(settings.model)} onChange={event => changeSetting("model", event.target.value)} placeholder={tt("Use the current story model", "使用当前故事模型")} />
+                </label>
+                {NUMBER_SETTINGS.filter(field => !["memoryBudgetTokens", "batchSize"].includes(field.key)).map(renderNumberSetting)}
+              </div>
+          <label className="flex items-center gap-2 text-xs">
+            <Checkbox
+              
+              className="size-4 accent-primary"
+              disabled={!!busy}
+              checked={settings.clusterMultiThread === true}
+              onCheckedChange={(checked) =>
+                changeSetting("clusterMultiThread", (checked === true))}
+            />
+            {tt(
+              "Keep separate summaries for different story threads",
+              "为不同故事线保留独立摘要",
+            )}
+          </label>
+              {status?.profile && <p className="text-[11px] text-white/40">{status.profile.configurationSource === "admin" && <>{tt("Admin default", "管理员默认配置")} · </>}{status.profile.model} · {status.profile.dimensions} {tt("dimensions", "维度")}</p>}
+              {maintenanceControls}
+              <p className="text-[11px] leading-relaxed text-white/40">{tt("Changing the memory system preserves your existing notes. Rebuild to learn from the surviving story history.", "切换记忆系统会保留现有笔记。重建记忆可从保留的故事历史中重新学习。")}</p>
+            </div>
+          </details>
+          {!settingsValid && (
+            <p role="alert" className="text-xs text-red-200">
+              {tt(
+                "Enter valid values within the shown limits.",
+                "请填写所示范围内的有效数值。",
+              )}
+            </p>
+          )}
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={!!busy || !status || !settingsDirty || !settingsValid}
+            onClick={() =>
+              void perform(
+                "settings",
+                {
+                  backend,
+                  settings: {
+                    ...Object.fromEntries(
+                      NUMBER_SETTINGS.filter(field => field.key !== "memoryBudgetTokens" || status?.memoryBudgetTokensInherited !== true || recallBudgetEdited.current).map((field) => [
+                        field.key,
+                        settings[field.key],
+                      ]),
+                    ),
+                    language: settings.language,
+                    clusterMultiThread: settings.clusterMultiThread,
+                    ...(text(settings.model).trim()
+                      ? { model: text(settings.model).trim() }
+                      : Object.hasOwn(status?.settings ?? {}, "model")
+                        ? { model: null }
+                        : {}),
+                  },
+                },
+                () => {
+                  dirty.current = false;
+                  recallBudgetEdited.current = false;
+                  setSettingsDirty(false);
+                },
+              )
+            }
+          >
+            {tt("Save settings", "保存设置")}
+          </button>
+        </div>
+      </details>
+      <div className="memory-health">
+        <div className="min-w-0">
+          <p className="mt-1 text-xs" role="status">
+            {loading ? tt("Loading memory…", "正在加载记忆…") : humanStatus}
+          </p>
+          {status?.profile?.configurationSource === "admin" && <p className="mt-2 text-xs text-white/50">{status.backend === "legacy"
+            ? tt("Admin default embeddings available", "管理员默认嵌入配置已就绪")
+            : tt("Using admin default embeddings", "使用管理员默认嵌入配置")}</p>}
+          {status?.backend === "legacy" && <p className="mt-2 max-w-lg text-xs leading-relaxed text-white/50">{tt(
+            "Choose StoryHaven facts and lore under Memory settings → Advanced settings to enable automatic fact recall.",
+            "在记忆设置 → 高级设置中选择 StoryHaven 事实与设定，即可启用自动事实召回。",
+          )}</p>}
+          {!status?.profile && !loading && (
+            <p className="mt-2 max-w-lg text-xs leading-relaxed text-white/50">
+              {tt(
+                "No embedding connection is available. Ask the administrator to configure the default, or activate a personal profile in account settings.",
+                "暂无可用的嵌入连接。请管理员配置默认连接，或在账户设置中启用个人配置。",
+              )}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          className={buttonClass}
+          disabled={!!busy || loading}
+          onClick={() => void refresh()}
+        >
+          {loading ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="size-3.5" />
+          )}
+          {tt("Refresh", "刷新")}
+        </button>
       </div>
     </div>
   );

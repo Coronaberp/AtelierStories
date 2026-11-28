@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -10,6 +11,7 @@ import {
   ShieldAlert,
   AlertCircle,
   ChevronRight,
+  Plus,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { feedback } from "@/lib/feedback";
@@ -25,8 +27,8 @@ import { LibraryTombstoneCard } from "./library-tombstone-card";
 import { LibraryEmptyState } from "./library-empty-state";
 import { SortDropdown } from "./sort-dropdown";
 import { BulkActionsBar } from "./bulk-actions-bar";
-import { tallyReviewStates } from "@/lib/review-state";
-import { getCreatorHubUrl } from "@/lib/creator-hub-url";
+import { deriveReviewState, tallyReviewStates } from "@/lib/review-state";
+import { useAuthGuard } from "@/hooks/use-auth-guard";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +46,83 @@ interface LibraryMyProjectsProps {
   searchQuery: string;
   onSelectItem: (item: WorldItem) => void;
   loading?: boolean;
+  openReviewProgress?: boolean;
+}
+
+function LibraryReviewProgress({ projects, openByDefault, loading, onOpenProject }: {
+  projects: WorldItem[];
+  openByDefault: boolean;
+  loading?: boolean;
+  onOpenProject: (id: string) => void;
+}) {
+  const { t } = useTranslation(["library", "editor", "common"]);
+  const { isAuthenticated, isPending, requireAuth } = useAuthGuard();
+  const counts = tallyReviewStates(projects);
+  if (!openByDefault && counts.total === 0) return null;
+
+  const statusLabels = {
+    in_review: t("projects.inReview"),
+    pending_submit: t("editor:review.stateControl.chipHeldDraft", { defaultValue: "Unpublished changes" }),
+    rejected: t("projects.rejected"),
+  };
+
+  return (
+    <details id="review-progress" open={openByDefault || undefined} className="group/review mx-2 rounded-xl border border-primary/25 bg-primary/[0.06]">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3 hover:bg-primary/[0.08] focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
+          <span className="text-sm font-semibold text-foreground">{t("reviewBanner.title")}</span>
+          {counts.in_review > 0 && (
+            <span className="flex items-center gap-1.5 text-xs text-blue-400">
+              <Clock size={13} aria-hidden="true" />
+              {t("reviewBanner.inReview", { count: counts.in_review })}
+            </span>
+          )}
+          {counts.pending_submit > 0 && (
+            <span className="flex items-center gap-1.5 text-xs text-amber-400">
+              <ShieldAlert size={13} aria-hidden="true" />
+              {t("reviewBanner.pendingSubmit", { count: counts.pending_submit })}
+            </span>
+          )}
+          {counts.rejected > 0 && (
+            <span className="flex items-center gap-1.5 text-xs text-red-400">
+              <AlertCircle size={13} aria-hidden="true" />
+              {t("reviewBanner.rejected", { count: counts.rejected })}
+            </span>
+          )}
+        </div>
+        <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
+          {t("reviewBanner.cta")}
+          <ChevronRight size={14} aria-hidden="true" className="transition-transform group-open/review:rotate-90" />
+        </span>
+      </summary>
+      {isPending || loading ? (
+        <p className="border-t border-primary/15 px-4 py-3 text-sm text-muted-foreground" role="status">{t("common:state.loading")}</p>
+      ) : !isAuthenticated ? (
+        <div className="border-t border-primary/15 px-4 py-2">
+          <button type="button" className="min-h-11 text-sm font-semibold text-primary underline underline-offset-4" onClick={() => requireAuth("publish worlds")}>
+            {t("common:auth.signInToContinue")}
+          </button>
+        </div>
+      ) : counts.total === 0 ? (
+        <p className="border-t border-primary/15 px-4 py-3 text-sm text-muted-foreground">{t("common:state.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-primary/15 border-t border-primary/15 px-4">
+          {projects.map((project) => {
+            const state = deriveReviewState(project);
+            if (!state) return null;
+            return (
+              <li key={project.id}>
+                <button type="button" className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md py-2 text-start text-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-primary" onClick={() => onOpenProject(project.id)}>
+                  <span className="min-w-0 break-words font-semibold">{project.name}</span>
+                  <span className="text-xs text-muted-foreground">{statusLabels[state]}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </details>
+  );
 }
 
 export function LibraryMyProjects({
@@ -53,8 +132,10 @@ export function LibraryMyProjects({
   searchQuery,
   onSelectItem,
   loading: externalLoading,
+  openReviewProgress = false,
 }: LibraryMyProjectsProps) {
   const { t } = useTranslation("library");
+  const { t: tc } = useTranslation("common");
   const sortBy = useLibrarySearchStore((s) => s.projectSort);
   const setSortBy = useLibrarySearchStore((s) => s.setProjectSort);
   const [confirmDeleteItem, setConfirmDeleteItem] = useState<WorldItem | null>(null);
@@ -172,13 +253,6 @@ export function LibraryMyProjects({
     (w) => w.creatorId === userId
   );
 
-  // In-flight review tally across my cards — drives the top banner that links to
-  // the creator dashboard's 审核进度 section. A published card's held-edit state
-  // lives in `pendingEdit` (its `status` stays "published"), so this is the only
-  // place "我的作品" can surface "your update is in review / awaiting submit".
-  const reviewTally = tallyReviewStates(myProjects);
-  const reviewHubUrl = `${getCreatorHubUrl()}#review-progress`;
-
   // Build a map of fork world ID -> source world name for attribution.
   // Skips the author's own translations: a language variant points at its own
   // sibling, so attributing it would label the English card "Based on <its own
@@ -213,53 +287,27 @@ export function LibraryMyProjects({
   };
   const sorted = [...filtered].sort(compareProjects);
 
-  const drafts = sorted.filter((w) => w.status !== "pending_review" && w.status !== "rejected" && !w.isPublished);
-  const inReview = sorted.filter((w) => w.status === "pending_review");
-  const rejected = sorted.filter((w) => w.status === "rejected");
-  const published = [
-    ...sorted.filter((w) => w.isPublished).map((item) => ({ kind: "owned" as const, item })),
+  const drafts = [
+    ...sorted
+      .filter((w) => w.status !== "pending_review" && w.status !== "rejected" && !w.isPublished)
+      .map((item) => ({ kind: "owned" as const, item })),
     ...adminLibraryItems
       .filter((item) => item.name.toLowerCase().includes(searchQuery.toLowerCase()))
       .map((item) => ({ kind: "admin" as const, item })),
   ].sort((a, b) => compareProjects(a.item, b.item));
+  const inReview = sorted.filter((w) => w.status === "pending_review");
+  const rejected = sorted.filter((w) => w.status === "rejected");
+  const published = sorted.filter((w) => w.isPublished);
 
   return (
     <>
     <div className="library-section-stack mb-10">
-      {reviewTally.total > 0 && (
-        <a
-          href={reviewHubUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group mx-2 flex items-center gap-3 rounded-xl border border-primary/25 bg-primary/[0.06] px-4 py-3 transition-colors hover:border-primary/40 hover:bg-primary/[0.1]"
-        >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
-            <span className="text-sm font-semibold text-foreground">{t("reviewBanner.title")}</span>
-            {reviewTally.in_review > 0 && (
-              <span className="flex items-center gap-1.5 text-xs text-blue-400">
-                <Clock size={13} />
-                {t("reviewBanner.inReview", { count: reviewTally.in_review })}
-              </span>
-            )}
-            {reviewTally.pending_submit > 0 && (
-              <span className="flex items-center gap-1.5 text-xs text-amber-400">
-                <ShieldAlert size={13} />
-                {t("reviewBanner.pendingSubmit", { count: reviewTally.pending_submit })}
-              </span>
-            )}
-            {reviewTally.rejected > 0 && (
-              <span className="flex items-center gap-1.5 text-xs text-red-400">
-                <AlertCircle size={13} />
-                {t("reviewBanner.rejected", { count: reviewTally.rejected })}
-              </span>
-            )}
-          </div>
-          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
-            {t("reviewBanner.cta")}
-            <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </a>
-      )}
+      <LibraryReviewProgress
+        projects={myProjects}
+        openByDefault={openReviewProgress}
+        loading={externalLoading}
+        onOpenProject={(id) => navigate({ to: "/app/worlds/$worldId/edit", params: { worldId: id } })}
+      />
 
       <div className="library-section-header library-list-header flex flex-wrap items-center justify-between gap-3 px-2">
         <div className="flex items-center gap-3">
@@ -280,6 +328,7 @@ export function LibraryMyProjects({
             onDelete={() => setConfirmBulkDelete(true)}
           />
           {!bulkMode && (
+            <>
             <SortDropdown
               value={sortBy}
               onChange={(v) => setSortBy(v as LibraryProjectSort)}
@@ -289,6 +338,15 @@ export function LibraryMyProjects({
                 { value: "releaseDate", label: t("sort.releaseDate") },
               ]}
             />
+            <button
+              type="button"
+              className="library-create-button inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              onClick={() => navigate({ to: "/app/worlds/create" })}
+            >
+              <Plus size={17} aria-hidden="true" />
+              {tc("action.create")}
+            </button>
+            </>
           )}
         </div>
       </div>
@@ -307,7 +365,27 @@ export function LibraryMyProjects({
             <span className="text-muted-foreground font-normal">({drafts.length})</span>
           </h3>
           <div className="library-card-grid">
-            {drafts.map((item) => {
+            {drafts.map((entry) => {
+              if (entry.kind === "admin") {
+                const item = entry.item;
+                const preview = () => navigate({
+                  to: "/app/preview/$worldId",
+                  params: { worldId: item.id },
+                  search: { adminPreview: true },
+                });
+                return (
+                  <div key={item.id} className="flex flex-col">
+                    <LibraryGameCard item={item} status="draft" onClick={preview} onPlay={preview} />
+                    <p className="mt-1 flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground/70">
+                      <span className="shrink-0 rounded-full border border-primary/25 px-1.5 py-0.5 font-semibold text-primary">
+                        {t("projects.adminOnly", { defaultValue: "Admin-only" })}
+                      </span>
+                      <span className="truncate">{t("detail.byAuthor")} {item.creatorName}</span>
+                    </p>
+                  </div>
+                );
+              }
+              const item = entry.item;
               const sourceName = sourceWorldNames.get(item.id);
               const isOrphaned = !!item.sourceWorldId && item.sourceWorldTakenDown === true;
 
@@ -437,27 +515,7 @@ export function LibraryMyProjects({
             </span>
           </h3>
           <div className="library-card-grid">
-            {published.map((entry) => {
-              if (entry.kind === "admin") {
-                const item = entry.item;
-                const preview = () => navigate({
-                  to: "/app/preview/$worldId",
-                  params: { worldId: item.id },
-                  search: { adminPreview: true },
-                });
-                return (
-                  <div key={item.id} className="flex flex-col">
-                    <LibraryGameCard item={item} status="published" onClick={preview} onPlay={preview} />
-                    <p className="mt-1 flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground/70">
-                      <span className="shrink-0 rounded-full border border-primary/25 px-1.5 py-0.5 font-semibold text-primary">
-                        {t("projects.adminOnly", { defaultValue: "Admin-only" })}
-                      </span>
-                      <span className="truncate">{t("detail.byAuthor")} {item.creatorName}</span>
-                    </p>
-                  </div>
-                );
-              }
-              const item = entry.item;
+            {published.map((item) => {
               const sourceName = sourceWorldNames.get(item.id);
               const isOrphaned = !!item.sourceWorldId && item.sourceWorldTakenDown === true;
 
@@ -508,7 +566,7 @@ export function LibraryMyProjects({
         </div>
       )}
 
-      {sorted.length === 0 && published.length === 0 && (
+      {sorted.length === 0 && drafts.length === 0 && (
         searchQuery ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
             <Search size={48} className="mb-4 opacity-20" />
@@ -588,14 +646,14 @@ export function LibraryMyProjects({
           >
             {t("dialog.cancel")}
           </button>
-          <button
+          <HoldToConfirm
             onClick={handleBulkDelete}
             disabled={bulkDeleting || publishedSelectedCount > 0 || selectedIds.size === 0}
             className="px-4 py-2 text-sm bg-red-600 text-white font-medium rounded hover:bg-red-700 transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {bulkDeleting && <Loader2 size={14} className="animate-spin" />}
             {bulkDeleting ? t("bulk.deleting") : t("bulk.delete")}
-          </button>
+          </HoldToConfirm>
         </DialogFooter>
       </DialogContent>
     </Dialog>

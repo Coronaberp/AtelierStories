@@ -1,3 +1,7 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { feedback } from "@/lib/feedback";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -118,19 +122,7 @@ export function VersionHistoryDialog({ worldId, onClose }: VersionHistoryDialogP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [worldId]);
 
-  // ESC closes the modal — match other dialogs in the project.
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (comparisonVersion) return;
-        if (actionsBusy) return;
-        if (confirm.kind === "idle") onClose();
-        else setConfirm({ kind: "idle" });
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [confirm.kind, onClose, actionsBusy, comparisonVersion]);
+
 
   const trimmedName = name.trim();
   const canSave = !!trimmedName && !saving && busyId === null;
@@ -236,7 +228,8 @@ export function VersionHistoryDialog({ worldId, onClose }: VersionHistoryDialogP
         setConfirmError(t("versionHistory.deleteFailed"));
         return;
       }
-      // The row disappears from the list — nothing left to confirm.
+      feedback.deleted();
+
       setConfirm({ kind: "idle" });
       await refresh();
     } catch {
@@ -336,15 +329,10 @@ export function VersionHistoryDialog({ worldId, onClose }: VersionHistoryDialogP
   if (comparisonVersion) return <VersionComparison worldId={worldId} version={comparisonVersion} versions={versions ?? []} onSelect={setComparisonVersion} onBack={closeComparison} />;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm animate-in fade-in duration-150"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && confirm.kind === "idle" && !actionsBusy) onClose();
-      }}
-    >
-      <div className="flex w-full max-w-2xl max-h-[88vh] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_18px_60px_rgba(0,0,0,0.45)] animate-in zoom-in-95 duration-200">
+    <ModalFrame onDismiss={() => { if (!actionsBusy && confirm.kind === "idle") onClose(); }}>
+        <ModalPanel aria-label={t("versionHistory.title")} overlayClassName="z-50" className="flex max-w-2xl max-h-[88vh] flex-col overflow-hidden p-0 gap-0 z-50">
         {/* Header */}
-        <div className="relative shrink-0 border-b border-border/60 px-6 py-5">
+        <ModalHeader asChild><div className="relative shrink-0 border-b border-border/60 px-6 py-5">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
               <History className="h-5 w-5" />
@@ -355,7 +343,7 @@ export function VersionHistoryDialog({ worldId, onClose }: VersionHistoryDialogP
                 {t("versionHistory.subtitle", { cap, automaticCap: MAX_AUTO_VERSIONS_PER_WORLD })}
               </p>
             </div>
-            <button
+            <button data-vn-dialog-close=""
               onClick={onClose}
               disabled={actionsBusy}
               className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -377,7 +365,7 @@ export function VersionHistoryDialog({ worldId, onClose }: VersionHistoryDialogP
               {t("versionHistory.capacity", { used, cap })}
             </span>
           </div>
-        </div>
+        </div></ModalHeader>
 
         {/* Save form */}
         <div className="shrink-0 border-b border-border/60 bg-background/40 px-6 py-4">
@@ -456,7 +444,7 @@ export function VersionHistoryDialog({ worldId, onClose }: VersionHistoryDialogP
             </div>
           )}
         </div>
-      </div>
+      </ModalPanel>
 
       {/* Confirm overlays */}
       {confirm.kind === "makeLive" && <ConfirmOverlay
@@ -533,7 +521,7 @@ export function VersionHistoryDialog({ worldId, onClose }: VersionHistoryDialogP
           error={confirmError}
         />
       )}
-    </div>
+    </ModalFrame>
   );
 }
 
@@ -645,9 +633,9 @@ function ConfirmOverlay({
     : "bg-primary text-primary-foreground hover:bg-primary-hover";
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-[0_18px_60px_rgba(0,0,0,0.5)] animate-in zoom-in-95 duration-200">
-        <div className="flex items-start gap-3">
+    <ModalFrame onDismiss={() => { if (!busy) onCancel(); }}>
+        <ModalPanel aria-label={title} overlayClassName="z-[60]" className="max-w-sm p-5 gap-0 z-[60]">
+        <ModalHeader asChild><div className="flex items-start gap-3">
           {icon && (
             <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
               {icon}
@@ -657,7 +645,7 @@ function ConfirmOverlay({
             <h4 className="text-base font-semibold text-foreground">{title}</h4>
             <p className="mt-1.5 text-sm text-muted-foreground whitespace-pre-line">{body}</p>
           </div>
-        </div>
+        </div></ModalHeader>
         {extra}
         <FieldError message={error} />
         <div className="mt-5 flex justify-end gap-2">
@@ -668,16 +656,16 @@ function ConfirmOverlay({
           >
             {cancelLabel}
           </button>
-          <button
+          <HoldToConfirm requireHold={danger || tone === "destructive"}
             onClick={onConfirm}
             disabled={busy}
             className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${confirmCls}`}
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {confirmLabel}
-          </button>
+          </HoldToConfirm>
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }

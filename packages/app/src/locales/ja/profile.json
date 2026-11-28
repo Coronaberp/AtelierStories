@@ -111,12 +111,12 @@
     "recallMemoryDesc": "ストーリープロンプトに含める事実や世界設定の既定トークン数。最近の会話とは別です。メニュー → 記憶のチャット別設定が優先されます。"
   },
   "aiProvider": {
-    "yuminaApi": "Yumina API",
-    "powered": "Yumina 提供",
+    "yuminaApi": "AtelierStories API",
+    "powered": "AtelierStories 提供",
     "privateKey": "プライベートキー",
     "noLimits": "制限なし、自己負担",
     "model": "モデル",
-    "availableModels": "Yumina APIで利用可能なモデル",
+    "availableModels": "AtelierStories APIで利用可能なモデル",
     "changeModel": "変更",
     "bestOverall": "総合ベスト",
     "fastCapable": "高速＆高性能",
@@ -257,7 +257,7 @@
     "privateApiMode": "プライベートAPIモード",
     "privateApiDesc": "レート制限なし、使用量トラッキングなし — プロバイダーから直接請求されます",
     "confirmSwitchPrivate": "プライベートキーに切り替えますか？ご自身のAPIキーが必要となり、プロバイダーから請求されます。",
-    "confirmSwitchOfficial": "Yumina APIに切り替えますか？使用量はmushieクレジットから差し引かれます。",
+    "confirmSwitchOfficial": "AtelierStories APIに切り替えますか？使用量はmushieクレジットから差し引かれます。",
     "tiers": {
       "budget": "バジェット",
       "standard": "スタンダード",
@@ -462,12 +462,12 @@
     "ollamaUrlLabel": "OllamaサーバーURL",
     "ollamaUrlKeepExisting": "（既存のURLを保持する場合は空欄）",
     "ollamaUrlSaved": "URLを保存しました（{{label}}）",
-    "ollamaHelpTitle": "ホスト版Yuminaにはアクセス可能なOllama URLが必要です",
+    "ollamaHelpTitle": "ホスト版AtelierStoriesにはアクセス可能なOllama URLが必要です",
     "ollamaHelpStep1": "公開HTTPSトンネルやリバースプロキシで、Ollamaサーバーを公開してください。例：",
     "ollamaHelpStep2": "トンネルのルートURLをここに貼り付けてください。/api/tags や /api/chat は付けないでください。",
-    "ollamaHelpStep3": "「接続」をクリックします。Yuminaが /api/tags を取得し、チャット時に /api/chat を使用します。",
+    "ollamaHelpStep3": "「接続」をクリックします。AtelierStoriesが /api/tags を取得し、チャット時に /api/chat を使用します。",
     "ollamaHelpStep4": "トンネルURLは非公開で保ち、使用していないときはトンネルを停止または保護してください。",
-    "ollamaLocalhostWarning": "localhost はYuminaサーバーがOllamaと同じマシン上で動いている場合にのみ機能します。yumina.ioでは公開トンネルURLを使用してください。",
+    "ollamaLocalhostWarning": "localhost は AtelierStories サーバーが Ollama と同じマシン上で動いている場合にのみ使えます。リモートの AtelierStories サーバーでは公開トンネル URL を使用してください。",
     "cancel": "キャンセル",
     "create": "作成",
     "save": "保存",
@@ -866,7 +866,7 @@
     "partnerBadge": "パートナー",
     "openDashboard": "データを見る",
     "seeRewards": "招待コードと報酬",
-    "partnerTitle": "あなたは Yumina のプロモーションパートナーです",
+    "partnerTitle": "あなたは AtelierStories のプロモーションパートナーです",
     "partnerDesc": "招待ページに詳細データが表示されます：あなたのコードで登録した人数、そのうち実際にプレイした人数、日ごとの推移。",
     "title": "紹介アナリティクス",
     "subtitle": "招待した人がどれだけ定着しているか",
@@ -1147,7 +1147,7 @@
       "ineligible": "期間中に登録した対象の新規アカウントが必要です。アカウント制限でも対象外になる場合があります。"
     },
     "welcomeSaved": "一度限りの歓迎ギフト：{{amount}} Saved Mushies。有効期限なし。",
-    "welcomeIntro": "友達からYuminaへの招待です。受取前に歓迎ギフトの条件をご確認ください。",
+    "welcomeIntro": "友達からAtelierStoriesへの招待です。受取前に歓迎ギフトの条件をご確認ください。",
     "welcomeOnce": "1アカウント1回限り。毎月の付与ではありません。",
     "signUp": "登録して受け取る",
     "signIn": "アカウントをお持ちの方",
@@ -1180,7 +1180,7 @@
     "disable": "オフにする",
     "copied": "コピーしました",
     "copyFailed": "コピーできませんでした。テキストを選択してください",
-    "caveats": "遊んでいる間は Yumina のこのタブを閉じないでください。毎ターン、このタブがモデルに届けています。ローカルモデルは数値の管理が苦手なので、数値に頼るカードでは食い違いが出ることがあります。",
+    "caveats": "遊んでいる間は AtelierStories のこのタブを閉じないでください。毎ターン、このタブがモデルに届けています。ローカルモデルは数値の管理が苦手なので、数値に頼るカードでは食い違いが出ることがあります。",
     "detectingHint": "ブラウザが「ローカルネットワーク上のデバイスへのアクセス」を確認してきたら「許可」を選んでください。",
     "deniedTitle": "ブラウザがこのサイトからパソコンへのアクセスをブロックしています",
     "deniedBody": "アドレスバー左端のアイコンをクリックし、「ローカルネットワークへのアクセス」を許可に変えてから、もう一度検出してください。",
@@ -1220,8 +1220,8 @@
         }
       },
       "step2After": "success と表示されたら完了です。モデルのダウンロードは一度だけです。",
-      "step3Title": "Yumina から Ollama への接続を許可",
-      "step3Why": "Ollama は初期状態ではウェブサイトからのリクエストを受け付けないので、Yumina を許可する設定が必要です。",
+      "step3Title": "AtelierStories から Ollama への接続を許可",
+      "step3Why": "Ollama は初期状態ではウェブサイトからのリクエストを受け付けないので、AtelierStories を許可する設定が必要です。",
       "os": {
         "windows": "Windows",
         "mac": "Mac",
@@ -1243,15 +1243,15 @@
         },
         "tab": {
           "q": "遊んでいる間の注意点は？",
-          "a": "パソコンでこの Yumina のタブを開いたままにしてください。毎ターン、このタブを通ってモデルに届くので、閉じると返答が出なくなります。Yumina を開き直せば自動で再接続します。"
+          "a": "パソコンでこの AtelierStories のタブを開いたままにしてください。毎ターン、このタブを通ってモデルに届くので、閉じると返答が出なくなります。AtelierStories を開き直せば自動で再接続します。"
         },
         "phone": {
           "q": "スマホで遊べますか？",
-          "a": "遊べます。パソコンで Yumina を開いてこの機能をオンにし、そこでローカルモデルを選んでから、同じアカウントでスマホから遊んでください。生成はパソコンで行われます。"
+          "a": "遊べます。パソコンで AtelierStories を開いてこの機能をオンにし、そこでローカルモデルを選んでから、同じアカウントでスマホから遊んでください。生成はパソコンで行われます。"
         },
         "privacy": {
           "q": "チャットの内容はどこへ行きますか？",
-          "a": "カードの設定とチャット履歴は Yumina がまとめ、あなたのブラウザ経由でパソコンのモデルに渡します。生成された返答はいつもどおり Yumina のチャット履歴に保存されます。"
+          "a": "カードの設定とチャット履歴は AtelierStories がまとめ、あなたのブラウザ経由でパソコンのモデルに渡します。生成された返答はいつもどおり AtelierStories のチャット履歴に保存されます。"
         },
         "quality": {
           "q": "公式モデルと比べてどうですか？",
@@ -1307,7 +1307,7 @@
       "m": "分"
     },
     "share": "共有",
-    "shareText": "Yumina で一緒に AI インタラクティブストーリーを遊ぼう！このリンクで登録すると 300 マッシー：{{url}}",
+    "shareText": "AtelierStories で一緒に AI インタラクティブストーリーを遊ぼう！このリンクで登録すると 300 マッシー：{{url}}",
     "poster": {
       "codeLabel": "招待コード",
       "button": "ポスターを作る",
@@ -1428,7 +1428,7 @@
     },
     "full": {
       "whoTitle": "参加できる人",
-      "who1": "登録済みの Yumina プレイヤーは誰でも招待する側として参加できます。",
+      "who1": "登録済みの AtelierStories プレイヤーは誰でも招待する側として参加できます。",
       "who2": "招待する友だちはイベント期間中に作成された新しいアカウントで、あなたの招待リンク、あなたが共有した作品リンク、または招待コードから登録する必要があります。",
       "who3": "停止中のアカウントは対象外です。",
       "ticketsTitle": "チケットの数え方",
@@ -1456,8 +1456,8 @@
       "f3": "自分の別アカウントで課金して遊ぶことは可能です。実際の支払いであることが条件です。",
       "termsTitle": "その他",
       "x1": "賞金にかかる税金はご自身での申告が必要な場合があります。",
-      "x2": "不正、システムエラー、不可抗力の場合、Yumina はイベントの調整・一時停止・早期終了を行うことがあり、事前にお知らせします。",
-      "x3": "アカウントの資格と結果は Yumina の審査により決定します。質問はコミュニティのお知らせへのコメントかサポートまで。"
+      "x2": "不正、システムエラー、不可抗力の場合、AtelierStories はイベントの調整・一時停止・早期終了を行うことがあり、事前にお知らせします。",
+      "x3": "アカウントの資格と結果は AtelierStories の審査により決定します。質問はコミュニティのお知らせへのコメントかサポートまで。"
     },
     "stats": {
       "mine": "自分のチケット",

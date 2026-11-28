@@ -1,7 +1,7 @@
 import { characterIdentifiers, displayCharacterName } from "@yumina/engine";
 
 /** Replace UI-only identity in model messages, including old history and macros. */
-export function anonymizePlayerPrompt<T extends { content: unknown }>(messages: T[], aliases: readonly (string | null | undefined)[], characterNames: readonly string[] = []): T[] {
+export function anonymizePlayerPrompt<T extends { content: unknown }>(messages: T[], aliases: readonly (string | null | undefined)[], characterNames: readonly string[] = [], protectedIdentifiers: readonly string[] = []): T[] {
   // An authored NPC can share a player's chosen name. Player identity macros
   // already use a prompt-only {{user}} value; keep the independent NPC intact.
   const cast = new Set([...characterNames, ...characterIdentifiers(characterNames.map(displayCharacterName)).map(({ identifier }) => identifier)].map(name => name.trim().toLocaleLowerCase()));
@@ -13,7 +13,26 @@ export function anonymizePlayerPrompt<T extends { content: unknown }>(messages: 
     return values;
   }))].sort((a, b) => b.length - a.length);
   const patterns = spellings.map(name => new RegExp(`(?<![\\p{L}\\p{N}_{])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_}])`, "giu"));
-  const replace = (text: string) => patterns.reduce((value, pattern) => value.replace(pattern, "{{user}}"), text);
+  const replaceNames = (text: string) => patterns.reduce((value, pattern) => value.replace(pattern, "{{user}}"), text);
+  // State IDs are protocol, not player prose. Preserve only complete quoted
+  // identifiers (also inside quoted JSON) or bracket-command targets. A name
+  // appearing in ordinary story text must still be anonymized.
+  const identifiers = [...new Set(protectedIdentifiers.filter(Boolean).flatMap(id => {
+    const values = [id];
+    for (let depth = 0; depth < 3; depth++) values.push(JSON.stringify(values.at(-1)!).slice(1, -1));
+    return values;
+  }))].sort((a, b) => b.length - a.length).map(id => id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const target = identifiers.length ? `(?:${identifiers.join("|")})(?:\\.[\\w\\p{L}\\p{N}$-]+|\\[\\d+\\])*` : "";
+  const protocol = target ? new RegExp(`(?<=")${target}(?=\\\\*")|(?<=\\[)${target}(?=\\s*:)`, "gu") : undefined;
+  const replace = (text: string) => {
+    if (!protocol) return replaceNames(text);
+    let result = "", cursor = 0;
+    for (const match of text.matchAll(protocol)) {
+      result += replaceNames(text.slice(cursor, match.index)) + match[0];
+      cursor = match.index! + match[0].length;
+    }
+    return result + replaceNames(text.slice(cursor));
+  };
   return messages.map(message => {
     const toolMessage = message as T & { tool_calls?: Array<{ function?: { arguments?: unknown } }> };
     return { ...message, content: typeof message.content === "string" ? replace(message.content) : Array.isArray(message.content) ? message.content.map(part => part?.type === "text" && typeof part.text === "string" ? { ...part, text: replace(part.text) } : part) : message.content,

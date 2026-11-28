@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 /**
- * Which Yumina this client is talking to.
+ * Which AtelierStories this client is talking to.
  *
  *   hosted — yumina.io: hub, community, billing, admin, the works.
  *   local  — the open-source self-hosted build: play, build, library, your

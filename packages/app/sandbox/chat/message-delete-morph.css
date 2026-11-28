@@ -1,0 +1,41 @@
+.message-delete-morph {
+  display: inline-flex;
+  flex: none;
+  max-width: 100%;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 9px;
+  color: var(--color-foreground, #f0e5d4);
+  transition: width 240ms cubic-bezier(.2, .8, .2, 1), background-color 160ms ease, box-shadow 160ms ease;
+}
+.message-delete-morph:not([data-state="idle"]) {
+  width: 56px;
+  background: var(--color-popover, #2c2720);
+  box-shadow: inset 0 0 0 1px var(--color-border, #40382c);
+}
+.message-delete-morph-face { display: inline-flex; flex: none; align-items: center; width: 100%; height: 100%; }
+.message-delete-morph-face > button { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 100%; border: 0; cursor: pointer; font: inherit; }
+.message-delete-morph-trigger { width: 28px; padding: 0; border-radius: 8px; background: transparent; color: var(--color-muted-foreground, #c4b8a5); }
+.message-delete-morph-trigger:hover { background: color-mix(in srgb, var(--color-destructive, #d45850) 10%, transparent); color: var(--color-destructive, #d45850); }
+.message-delete-morph-trigger:disabled { opacity: .4; cursor: default; }
+.message-delete-morph-cancel, .message-delete-morph-confirm { width: 28px; padding: 0; border-radius: 7px; }
+.message-delete-morph-cancel { background: transparent; color: var(--color-muted-foreground, #c4b8a5); }
+.message-delete-morph-cancel:hover { background: rgb(255 255 255 / 7%); color: var(--color-foreground, #f0e5d4); }
+.message-delete-morph-confirm { background: color-mix(in srgb, var(--color-destructive, #d45850) 18%, transparent); color: var(--color-destructive, #d45850); }
+.message-delete-morph-confirm:hover { background: color-mix(in srgb, var(--color-destructive, #d45850) 28%, transparent); }
+.message-delete-morph-status { display: inline-flex; width: 100%; height: 100%; align-items: center; justify-content: center; }
+.message-delete-morph-spinner { animation: message-delete-spin .8s linear infinite; }
+.message-delete-morph button:focus-visible { outline: 2px solid var(--color-ring, #d4c292); outline-offset: -2px; }
+@keyframes message-delete-spin { to { transform: rotate(360deg); } }
+@media (hover: none), (pointer: coarse) {
+  .message-delete-morph { height: 40px; }
+  .message-delete-morph { width: 40px; }
+  .message-delete-morph:not([data-state="idle"]) { width: 80px; }
+  .message-delete-morph-trigger { width: 40px; }
+  .message-delete-morph-cancel, .message-delete-morph-confirm { width: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-delete-morph { transition: none; }
+  .message-delete-morph-spinner { animation-duration: 1.6s; }
+}

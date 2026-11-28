@@ -12,7 +12,7 @@
 
 Open the Hub (the bookshelf icon in the sidebar), pick a world from the **Trending** or **For You** tabs, and click **Play**. The first session asks which AI model to use — leave it on the default (Claude 3 Haiku) for now. You can swap models any time from the picker above the chat input.
 
-If you'd rather make something than play, click **Create** to open the Studio. [What is Yumina](./01-what-is-yumina) has a longer tour.
+If you'd rather make something than play, click **Create** to open the Studio. [What is AtelierStories](./01-what-is-yumina) has a longer tour.
 
 ### Q: How much can I do without paying?
 
@@ -107,7 +107,7 @@ Options:
 
 If you installed the **Session Memory & Story Summary (Beta)** extension, its background note-taking is the usual answer. After your turns it quietly updates the AI's memory and story recap, and each update is its own small AI call — by default on Gemini 2.5 Flash Lite, usually well under 1 mushie per update. Every charge shows up as its own line in your transaction history ("Session memory update" / "Story summary compaction").
 
-Don't want it to cost anything? Open the **Memory** panel in chat (button above the chat input, or the play-controls bar at the top edge of the screen in fully custom worlds) and switch its model to **Yumina Free**. The setting is per session.
+Don't want it to cost anything? Open the **Memory** panel in chat (button above the chat input, or the play-controls bar at the top edge of the screen in fully custom worlds) and switch its model to **AtelierStories Free**. The setting is per session.
 
 One more thing that *looks* like a charge but isn't: balances are fractional. A 0.2-mushie update takes 2,200 to 2,199.8 — nothing was rounded up.
 

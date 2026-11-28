@@ -61,7 +61,17 @@ export interface BranchContext {
  * Reads: synchronous from locally-pushed state.
  * Writes: fire-and-forget or async via postMessage to parent.
  */
+export interface StoryStat {
+  id: string;
+  name: string;
+  value: unknown;
+  min?: number;
+  max?: number;
+}
+
 export interface SandboxedYuminaAPI {
+  getStoryStatus: () => Promise<{ config: import("../../../interfaces/vn/status-data").StatusConfig; values: Record<string, unknown> } | null>;
+  getVisibleStats: () => Promise<StoryStat[]>;
   dialogTheme?: "vn";
   // ── State reads (synchronous) ──
   variables: Record<string, unknown>;
@@ -70,6 +80,7 @@ export interface SandboxedYuminaAPI {
    * Use configured display fields; these values are not character story evidence. */
   getVisibleVariables: () => Promise<Record<string, unknown>>;
   worldName: string;
+  threadDescription?: string;
   /** The world's cover image ("Cover" in Studio) as an absolute URL, or null
    *  when unset. Tracks cover edits automatically — prefer this over
    *  re-uploading the cover as an @asset for avatars/headers/splash art.
@@ -83,7 +94,7 @@ export interface SandboxedYuminaAPI {
   worldId: string;
   sessionId: string;
   personaSelectable: boolean;
-  /** The raw Yumina account (id, name, image). Use for account-level UI like
+  /** The raw AtelierStories account (id, name, image). Use for account-level UI like
    *  "view profile" buttons. For ROLE-PLAY rendering — avatars in chat bubbles,
    *  character cards, profile panels inside the world — use `user` instead,
    *  which follows the same persona-vs-account branching as the {{user}} macro.
@@ -205,6 +216,7 @@ export interface SandboxedYuminaAPI {
   /** Open the shared parent-app model picker used by the play controls. */
   openModelPicker: () => void;
   /** Open correction settings without changing the story model or starting a reply. */
+  openCardOverview: () => void;
   openStateGuardSettings: () => void;
   /** Read the current session's selected Persona when the player chooses to
    * import it. Null means none selected; failures reject. Private notes are
@@ -312,7 +324,7 @@ export interface SandboxedYuminaAPI {
   /** Delete a message (async, with parent-side confirmation bypass) */
   deleteMessage: (messageId: string) => Promise<boolean>;
   /** Regenerate the last assistant message */
-  regenerateMessage: (messageId: string) => void;
+  regenerateMessage: (messageId: string, directions?: string) => void;
   /** Generate options for a completed reply without continuing the story. */
   generateChoices: (messageId: string) => Promise<string[]>;
   /** Retry an unanswered player choice without adding another player message. */
@@ -320,7 +332,7 @@ export interface SandboxedYuminaAPI {
   completeEnding: () => Promise<void>;
   retryEnding: () => Promise<void>;
   /** Continue generating from the last message */
-  continueLastMessage: () => void;
+  continueLastMessage: (directions?: string) => void;
   /** Stop the current generation */
   stopGeneration: () => void;
   /** Clear all messages and restart */
@@ -630,6 +642,8 @@ const guestPreviewCapabilities: SandboxCapabilities = {
 const defaultAPI: SandboxedYuminaAPI = {
   variables: {},
   globalVariables: {},
+  getStoryStatus: () => noopPromise(null),
+  getVisibleStats: () => noopPromise([]),
   getVisibleVariables: () => noopPromise({}),
   worldName: "",
   worldCover: null,
@@ -689,6 +703,7 @@ const defaultAPI: SandboxedYuminaAPI = {
   openStoryRoutes: () => {},
   openSessionExport: () => {},
   openModelPicker: () => {},
+  openCardOverview: () => {},
   openStateGuardSettings: () => {},
   getPersonaProfile: () => noopPromise(null),
   sharePlaythrough: () => {},
@@ -904,7 +919,7 @@ function callParent<T>(method: string, args: unknown[], timeoutMs = 10_000): Pro
     postToParentWindow(wrapMessage(msg));
 
     // Timeout after 10s to prevent leaked promises
-    setTimeout(() => {
+    if (timeoutMs > 0) setTimeout(() => {
       if (pendingCalls.has(callId)) {
         pendingCalls.delete(callId);
         reject(new Error(`API call '${method}' timed out`));
@@ -985,11 +1000,16 @@ export function buildAPI(state: SandboxState): SandboxedYuminaAPI {
     // State reads
     variables: state.variables,
     globalVariables: state.globalVariables,
+    getStoryStatus: () => sessionApisAvailable && !state.readOnly ? callParent("getStoryStatus", []) : guardedCall(null),
+    getVisibleStats: () => sessionApisAvailable && !state.readOnly
+      ? callParent<StoryStat[]>("getVisibleStats", [])
+      : guardedCall([]),
     getVisibleVariables: () => sessionApisAvailable && !state.readOnly
       ? callParent<Record<string, unknown>>("getVisibleVariables", [])
       : guardedCall({}),
     dialogTheme: state.dialogTheme,
     worldName: state.worldName,
+    threadDescription: state.threadDescription,
     worldCover: state.worldCover ?? null,
     worldId: state.worldId,
     sessionId: state.sessionId,
@@ -1085,6 +1105,7 @@ export function buildAPI(state: SandboxState): SandboxedYuminaAPI {
     openStoryRoutes: () => { if (sessionApisAvailable) postToParent("openStoryRoutes", []); },
     openSessionExport: () => { if (sessionApisAvailable) postToParent("openSessionExport", []); },
     openModelPicker: () => postToParent("openModelPicker", []),
+    openCardOverview: () => { if (sessionApisAvailable) postToParent("openCardOverview", []); },
     openStateGuardSettings: () => {
       if ((state.mode ?? "session") === "session" && sessionApisAvailable && !state.readOnly) postToParent("openStateGuardSettings", []);
     },
@@ -1158,12 +1179,12 @@ export function buildAPI(state: SandboxState): SandboxedYuminaAPI {
     // Chat actions (universal canvas)
     editMessage: (messageId, content) => sessionApisAvailable ? callParent("editMessage", [messageId, content]) : guardedCall(false, true),
     deleteMessage: (messageId) => sessionApisAvailable ? callParent("deleteMessage", [messageId]) : guardedCall(false, true),
-    regenerateMessage: (messageId) => { if (sessionApisAvailable) postToParent("regenerateMessage", [messageId]); else promptAuth(); },
-    generateChoices: (messageId) => sessionApisAvailable ? callParent<string[]>("generateChoices", [messageId], 120_000) : Promise.reject(new Error("No active session")),
+    regenerateMessage: (messageId, directions) => { if (sessionApisAvailable) postToParent("regenerateMessage", [messageId, directions]); else promptAuth(); },
+    generateChoices: (messageId) => sessionApisAvailable ? callParent<string[]>("generateChoices", [messageId], 0) : Promise.reject(new Error("No active session")),
     retryPendingReply: (messageId) => sessionApisAvailable ? callParent<void>("retryPendingReply", [messageId]) : Promise.reject(new Error("No active session")),
     completeEnding: () => sessionApisAvailable ? callParent<void>("completeEnding", [], 120_000) : Promise.reject(new Error("No active session")),
     retryEnding: () => sessionApisAvailable ? callParent<void>("retryEnding", [], 120_000) : Promise.reject(new Error("No active session")),
-    continueLastMessage: () => { if (sessionApisAvailable) postToParent("continueLastMessage", []); else promptAuth(); },
+    continueLastMessage: (directions) => { if (sessionApisAvailable) postToParent("continueLastMessage", [directions]); else promptAuth(); },
     stopGeneration: () => { if (sessionApisAvailable) postToParent("stopGeneration", []); },
     restartChat: () => { if (sessionApisAvailable) postToParent("restartChat", []); else promptAuth(); },
     clearPendingChoices: () => { if (sessionApisAvailable) postToParent("clearPendingChoices", []); },

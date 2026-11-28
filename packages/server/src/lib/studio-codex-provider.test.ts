@@ -37,13 +37,13 @@ test("Studio defaults to shared Codex and supports each user's eligible endpoint
   await t.test("all accounts default to Codex, including accounts without endpoint profiles", async () => {
     for (const id of [owner, other, fresh]) {
       const resolved = await resolveStudioNsfwProvider(id);
-      assert.equal(resolved?.model, "codex/gpt-6-luna"); assert.equal(resolved?.providerName, "codex"); assert.equal(resolved?.isByok, true);
+      assert.equal(resolved?.model, "codex/gpt-6.2-astra"); assert.equal(resolved?.providerName, "codex"); assert.equal(resolved?.isByok, true);
     }
   });
   await t.test("picker lists eligible owned profiles with their configured models", async () => {
     const data = await read();
     assert.deepEqual(data.selection, { source: "default" });
-    assert.equal(data.current.model, "codex/gpt-6-luna"); assert.equal(data.current.reasoningEffort, "max");
+    assert.equal(data.current.model, "codex/gpt-6.2-astra"); assert.equal(data.current.reasoningEffort, "low");
     assert.deepEqual(data.profiles.filter((p: any) => p.selection.source === "profile").map((p: any) => [p.selection.profileId, p.model]).sort(), [
       ["codex-qa-extra", "openai/gpt-5.1"], ["codex-qa-nsfw", "custom/original-model"],
     ]);
@@ -60,7 +60,7 @@ test("Studio defaults to shared Codex and supports each user's eligible endpoint
     assert.equal((await patch({ source: "profile", profileId: "codex-qa-extra" })).status, 200);
     assert.equal((await resolveStudioNsfwProvider(owner))?.model, "openai/gpt-5.1");
     assert.deepEqual((await read()).selection, { source: "profile", profileId: "codex-qa-extra" });
-    assert.equal((await resolveStudioNsfwProvider(other))?.model, "codex/gpt-6-luna");
+    assert.equal((await resolveStudioNsfwProvider(other))?.model, "codex/gpt-6.2-astra");
   });
   await t.test("foreign, missing and incomplete profiles cannot override the selection", async () => {
     const before = await prefs();
@@ -70,15 +70,15 @@ test("Studio defaults to shared Codex and supports each user's eligible endpoint
     }
     assert.equal((await patch({ source: "profile", profileId: "codex-qa-extra", model: "different-model" })).status, 400);
   });
-  await t.test("returning to default restores shared Codex Max", async () => {
+  await t.test("returning to default restores shared Codex Low", async () => {
     assert.equal((await patch({ source: "default" })).status, 200);
-    assert.equal((await resolveStudioNsfwProvider(owner))?.model, "codex/gpt-6-luna");
+    assert.equal((await resolveStudioNsfwProvider(owner))?.model, "codex/gpt-6.2-astra");
   });
   await t.test("expired native approvals stop before executing writes or image jobs", async () => {
     const worldId = crypto.randomUUID();
     await db.insert(worlds).values({ id: worldId, creatorId: owner, name: "Expired proposal QA", schema: { id: worldId, name: "QA", variables: [], rules: [], entries: [] } });
     for (const suffix of ["approve", "generate-image"]) {
-      const [run] = await db.insert(agentRuns).values({ userId: owner, worldId, model: "codex/gpt-6-luna", status: "awaiting_approval", maxIterations: 5,
+      const [run] = await db.insert(agentRuns).values({ userId: owner, worldId, model: "codex/gpt-6.2-astra", status: "awaiting_approval", maxIterations: 5,
         pendingToolCalls: [{ id: "expired-call", type: "function", function: { name: "generate_image", arguments: '{"prompt":"QA"}' } }],
       }).returning();
       const route = agentRoutes.routes.find(r => r.method === "POST" && r.path === `/:worldId/agent/${suffix}`)!;

@@ -354,6 +354,7 @@ export default function VN() {
   const [generatingChoices, setGeneratingChoices] = React.useState(false);
   const [choiceError, setChoiceError] = React.useState("");
   const choiceRequest = React.useRef(false);
+  const autoChoiceAttempt = React.useRef("");
   const responseRequest = React.useRef(false);
   const [draft, setDraft] = React.useState("");
   const [draftingChoice, setDraftingChoice] = React.useState(false);
@@ -379,14 +380,14 @@ export default function VN() {
   const latest = replies.at(-1);
   const messageTurn = message => `${message?.id || "greeting"}:${message?.activeSwipeIndex || 0}`;
   const latestTurn = messageTurn(latest);
-  const choiceTarget = React.useRef(latestTurn);
-  choiceTarget.current = latestTurn;
+  const choiceTarget = React.useRef("");
   const previousLatest = React.useRef(latestTurn);
   const savedTurnIndex = replies.findIndex(message => messageTurn(message) === cursor.turn);
   const turnIndex = savedTurnIndex >= 0 ? savedTurnIndex : Math.max(0, replies.length - 1);
   const currentMessage = replies[turnIndex];
   const viewingLatest = !replies.length || turnIndex === replies.length - 1;
   const lastMessage = (api.messages || []).at(-1);
+  choiceTarget.current = `${latestTurn}:${lastMessage?.id || ""}`;
   const openingMessages = (api.messages || []).filter(message => message.role !== "system");
   const opening = openingMessages[0];
   const canPickRoute = !!api.sessionId && api.personaSelectable !== false && !opening?.model && !api.readOnly && !api.hasEarlierMessages && !api.isStreaming && !waiting && openingMessages.length === 1 && opening?.role === "assistant" && !!opening.swipes?.length;
@@ -603,10 +604,10 @@ export default function VN() {
   }
 
   async function generateChoices() {
-    if (choiceRequest.current || api.readOnly || !choiceReady || availableChoices.length || !lastMessage?.id) return;
+    if (choiceRequest.current || api.readOnly || !storyActive || loading || error || lastMessage?.role !== "assistant" || (lastMessage?.status && lastMessage.status !== "complete") || availableChoices.length || !lastMessage?.id) return;
     choiceRequest.current = true;
-    const target = latestTurn;
-    setGeneratingChoices(true); setChoiceError(""); setAuto(false);
+    const target = choiceTarget.current;
+    setGeneratingChoices(true); setChoiceError("");
     try {
       if (typeof api.generateChoices !== "function") throw new Error("Reload the app after updating the server to generate choices.");
       await api.generateChoices(lastMessage.id);
@@ -615,8 +616,16 @@ export default function VN() {
     } finally { choiceRequest.current = false; setGeneratingChoices(false); }
   }
 
+  React.useEffect(() => {
+    if (choiceRequest.current || !api.sessionId || api.readOnly || !storyActive || loading || error || lastMessage?.role !== "assistant" || (lastMessage?.status && lastMessage.status !== "complete") || availableChoices.length || !lastMessage?.id || typeof api.generateChoices !== "function") return;
+    const target = `${api.sessionId}:${latestTurn}`;
+    if (autoChoiceAttempt.current === target) return;
+    autoChoiceAttempt.current = target;
+    void generateChoices();
+  }, [api.sessionId, api.readOnly, api.isStreaming, storyActive, loading, error, lastMessage?.id, lastMessage?.status, latestTurn, availableChoices.length, generatingChoices]);
+
   function choose(choice, approved = false) {
-    if (waiting || api.isStreaming || api.readOnly || choiceRequest.current || !personaControl.ready || personaControl.saving) return;
+    if (waiting || api.isStreaming || api.readOnly || !personaControl.ready || personaControl.saving) return;
     if (personaControl.mode === "assisted" && !approved) { setDraft(choice); setDraftError(""); setAuto(false); setPanel("composer"); return; }
     const request = {
       id: ++playerSpriteRequestSequence.current,
@@ -736,7 +745,7 @@ export default function VN() {
       {choiceReady && <div className="vn-choices" aria-label="Story choices">{choices.map((choice, i) => <div className="vn-choice-row" key={`${i}:${choice}`}><span className="vn-number" aria-hidden="true">{i + 1}</span><button className="vn-choice" aria-label={plainChoiceText(playerText(choice, api.user?.name))} disabled={api.readOnly || !personaControl.ready || personaControl.saving} onClick={() => choose(choice)}><span className="vn-choice-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: choiceIcon }} /><ChoiceText text={playerText(choice, api.user?.name)} /></button></div>)}
         {!choices.length && lastMessage?.role === "assistant" && !api.readOnly && <div className="vn-choice-row"><span className="vn-choice-spacer" aria-hidden="true" /><button className="vn-choice vn-generate-choices" disabled={generatingChoices} aria-busy={generatingChoices} onClick={generateChoices}>{generatingChoices ? <span className="vn-choice-spinner" aria-hidden="true" /> : <span className="vn-choice-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: choiceIcon }} />}<span aria-live="polite">{generatingChoices ? "Generating choices…" : "Generate choices"}</span></button></div>}
         {choiceError && <div className="vn-choice-error" role="alert">{choiceError}</div>}
-        <div className="vn-choice-row"><span className="vn-number" aria-hidden="true">{choices.length + 1}</span><button className="vn-choice vn-custom-choice" aria-label="Write your own choice" disabled={api.readOnly || generatingChoices || !personaControl.ready || personaControl.saving} onClick={() => setPanel("composer")}><span className="vn-choice-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: choiceIcon }} /><ChoiceText text="Write your own" /></button></div>
+        <div className="vn-choice-row"><span className="vn-number" aria-hidden="true">{choices.length + 1}</span><button className="vn-choice vn-custom-choice" aria-label="Write your own choice" disabled={api.readOnly || !personaControl.ready || personaControl.saving} onClick={() => setPanel("composer")}><span className="vn-choice-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: choiceIcon }} /><ChoiceText text="Write your own" /></button></div>
       </div>}
       {recoveryReady && <div className="vn-choices vn-pending-response" aria-label="Unanswered choice">
         <p className="vn-pending-notice">Your last choice has no reply yet.</p>

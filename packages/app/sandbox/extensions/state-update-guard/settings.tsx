@@ -19,18 +19,18 @@ const compactCopy = {
 } as const;
 const defaultModelLabels = { en: "Default model", zh: "默认模型", "zh-Hant": "預設模型", ja: "既定のモデル", es: "Modelo predeterminado" };
 const billingCopy = {
-  en: ["Paid per correction", "Use free model", "Free updates", "Your API provider may charge; no Yumina mushies.", "Only saved corrections are charged. Format checks are free."],
-  zh: ["按次修正计费", "使用免费模型", "免费更新", "自备 API 由服务商计费，不扣除 Yumina 蘑菇。", "仅保存成功的修正收费，格式检查免费。"],
-  "zh-Hant": ["按次修正計費", "使用免費模型", "免費更新", "自備 API 由服務商計費，不扣除 Yumina 蘑菇。", "僅儲存成功的修正收費，格式檢查免費。"],
-  ja: ["修正ごとに課金", "無料モデルを使う", "無料の更新", "自分のAPIはプロバイダーが課金します。Yuminaのマッシュは不要です。", "保存された修正のみ課金されます。形式チェックは無料です。"],
-  es: ["Pago por corrección", "Usar modelo gratuito", "Actualizaciones gratuitas", "Tu proveedor de API puede cobrar; no se cobran mushies de Yumina.", "Solo se cobran las correcciones guardadas. Comprobar el formato es gratis."],
+  en: ["Paid per correction", "Use free model", "Free updates", "Your API provider may charge; no AtelierStories mushies.", "Only saved corrections are charged. Format checks are free."],
+  zh: ["按次修正计费", "使用免费模型", "免费更新", "自备 API 由服务商计费，不扣除 AtelierStories 蘑菇。", "仅保存成功的修正收费，格式检查免费。"],
+  "zh-Hant": ["按次修正計費", "使用免費模型", "免費更新", "自備 API 由服務商計費，不扣除 AtelierStories 蘑菇。", "僅儲存成功的修正收費，格式檢查免費。"],
+  ja: ["修正ごとに課金", "無料モデルを使う", "無料の更新", "自分のAPIはプロバイダーが課金します。AtelierStoriesのマッシュは不要です。", "保存された修正のみ課金されます。形式チェックは無料です。"],
+  es: ["Pago por corrección", "Usar modelo gratuito", "Actualizaciones gratuitas", "Tu proveedor de API puede cobrar; no se cobran mushies de AtelierStories.", "Solo se cobran las correcciones guardadas. Comprobar el formato es gratis."],
 } as const;
 const legacyBillingCopy = {
-  en: "Yumina models: paid per correction. BYOK: provider charges only.",
-  zh: "Yumina 模型按次修正计费；自备 API 仅由服务商收费。",
-  "zh-Hant": "Yumina 模型按次修正計費；自備 API 僅由服務商收費。",
-  ja: "Yuminaモデルは修正ごとに課金。自分のAPIはプロバイダーの料金のみ。",
-  es: "Modelos de Yumina: pago por corrección. BYOK: solo cobra tu proveedor.",
+  en: "AtelierStories models: paid per correction. BYOK: provider charges only.",
+  zh: "AtelierStories 模型按次修正计费；自备 API 仅由服务商收费。",
+  "zh-Hant": "AtelierStories 模型按次修正計費；自備 API 僅由服務商收費。",
+  ja: "AtelierStoriesモデルは修正ごとに課金。自分のAPIはプロバイダーの料金のみ。",
+  es: "Modelos de AtelierStories: pago por corrección. BYOK: solo cobra tu proveedor.",
 };
 export function guardSettingsLabels(language?: string) {
   return copy[languageKey(language)];
@@ -90,42 +90,42 @@ export function StateGuardSettingsPanel(props: StateGuardSettingsProps) {
     finally { if (version === generation.current) { saving.current = false; setBusy(false); } }
   };
   if (props.readOnly || !props.sessionId) return <p className="mb-4 text-sm text-white/70">{text[14]}</p>;
-  return <section className="space-y-4 text-sm" aria-busy={busy}>
+  return <section className="text-sm" aria-busy={busy}>
     {settings ? <>
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <span>{text[0]}</span>
+      <div className="state-guard-toggle-row">
+        <div className="state-guard-toggle-copy">
+          <p className="state-guard-label">{text[0]}</p>
+          <p className="state-guard-hint">{settings.enabled ? compact[1] : compact[0]}</p>
+        </div>
         <button type="button" role="switch" aria-checked={settings.enabled} aria-label={text[0]} disabled={busy}
           onClick={() => void save({ enabled: !settings.enabled })}
-          className={`min-h-11 min-w-16 cursor-pointer rounded-full border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${settings.enabled ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15" : "border-white/15 bg-white/5 text-white/70 hover:bg-white/10"}`}>
-          {settings.enabled ? text[1] : text[2]}
+          className="state-guard-toggle">
+          <span>{settings.enabled ? text[1] : text[2]}</span><span className="state-guard-track" aria-hidden="true"><span /></span>
         </button>
       </div>
-      {!settings.enabled ? <p className="py-2 text-white/70">{compact[0]}</p> : <>
-      <fieldset disabled={busy} className="min-w-0 space-y-2 rounded-lg border border-white/10 bg-white/[0.025] p-3 disabled:opacity-50">
+      {settings.enabled && <fieldset disabled={busy} className="state-guard-model">
       <legend className="sr-only">{text[3]}</legend>
-      <p id={modelId} className="text-xs font-medium text-white/70">{text[3]}</p>
-      {props.chooseModel ? <div className="flex flex-wrap items-center gap-2">
+      <p id={modelId} className="state-guard-label">{text[3]}</p>
+      {props.chooseModel ? <div className="state-guard-model-control">
         {props.renderModel ? props.renderModel(selectedModel, () => props.chooseModel?.(selectedModel, (model) => void save({ model }))) : <button type="button" disabled={busy} aria-labelledby={modelId} onClick={() => props.chooseModel?.(selectedModel, (model) => void save({ model }))}
           className="min-h-11 max-w-full break-all rounded-lg border border-white/30 px-3 py-2 text-left hover:bg-white/10 disabled:opacity-50">
           {settings.model && (officialModels || savedSelection.provider !== "official") ? models.find((m) => m.id === settings.model)?.name ?? settings.model : defaultModelLabels[languageKey(props.language)]}
         </button>}
-      </div> : <Select compact aria-labelledby={modelId} value={!officialModels && savedSelection.provider === "official" ? "" : settings.model ?? ""} disabled={busy} onValueChange={(selectedValue) => void save({ model: selectedValue || null })}
-        className="min-h-11 w-full min-w-0 rounded-lg border border-white/30 bg-card px-3 py-2 text-white">
+      </div> : <div className="state-guard-model-control"><Select compact aria-labelledby={modelId} value={!officialModels && savedSelection.provider === "official" ? "" : settings.model ?? ""} disabled={busy} onValueChange={(selectedValue) => void save({ model: selectedValue || null })}
+        className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-foreground">
         <option value="">{officialModels ? "Gemini 2.5 Flash Lite" : props.storyModel ?? defaultModelLabels[languageKey(props.language)]}</option>
         {settings.model && (officialModels || savedSelection.provider !== "official") && !models.some((m) => m.id === settings.model) && <option value={settings.model}>{settings.model}</option>}
         {models.filter((model) => officialModels || parseStateGuardModel(model.id).provider !== "official").map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
-      </Select>}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-white/60">
+      </Select></div>}
+      <div className="state-guard-hint state-guard-billing">
         <span>{!officialModels || parseStateGuardModel(settings.model ?? DEFAULT_STATE_GUARD_MODEL).provider === "private" || settings.model?.startsWith("custom/") ? billing[3]
           : settings.model && !parseStateGuardModel(settings.model).provider ? legacyBillingCopy[languageKey(props.language)]
           : parseStateGuardModel(settings.model).model === "openrouter/free" || parseStateGuardModel(settings.model).model?.endsWith(":free") ? billing[2] : billing[0]}</span>
         {officialModels && settings.model !== FREE_STATE_GUARD_MODEL && <button type="button" onClick={() => void save({ model: FREE_STATE_GUARD_MODEL })}
           className="min-h-11 cursor-pointer rounded-md border border-emerald-300/20 bg-emerald-500/10 px-3 py-2 text-emerald-200 hover:bg-emerald-500/20 focus-visible:outline focus-visible:outline-2">{billing[1]}</button>}
       </div>
-      {officialModels && <p className="text-xs text-white/60">{billing[4]}</p>}
-      </fieldset>
-      <p className="text-xs leading-relaxed text-white/60">{compact[1]}</p>
-      </>}
+      {officialModels && <p className="state-guard-hint">{billing[4]}</p>}
+      </fieldset>}
     </> : !error && <p role="status">{text[7]}</p>}
     {settings?.enabled && modelError && <p className="text-amber-300">{text[13]}</p>}
     {error && <div role="alert"><p className="text-red-300">{error === "load" ? text[10] : text[11]}</p><button type="button" className="min-h-11 underline" onClick={() => setReload((n) => n + 1)}>{text[12]}</button></div>}

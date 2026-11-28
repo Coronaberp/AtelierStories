@@ -6,6 +6,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 import { transform } from "sucrase";
+import { HoldToConfirm } from "../../components/ui/hold-to-confirm";
 import type { BoundAssetsView } from "./bound-assets-view";
 
 for (const deleted of [true, false]) {
@@ -36,6 +37,7 @@ for (const deleted of [true, false]) {
       "@/stores/editor": { useEditorStore: (select: (state: object) => unknown) => select({}) },
       "@/lib/asset-url": {}, "@/lib/asset-upload": {},
       "@/components/image-import-dialog": { ImageImportDialog: empty },
+      "@/components/ui/hold-to-confirm": { HoldToConfirm },
       "@/components/ui/dialog": {
         Dialog: ({ open, children }: { open: boolean; children: ReactNode }) => open ? createElement("div", { role: "dialog" }, children) : null,
         DialogContent: wrapper, DialogHeader: wrapper, DialogTitle: wrapper, DialogDescription: empty,
@@ -54,7 +56,13 @@ for (const deleted of [true, false]) {
       await click([...dom.window.document.querySelectorAll("button")].find(button => button.textContent?.includes("My folder"))!);
       assert.ok(dom.window.document.body.textContent?.includes("retained.txt"));
       await click(dom.window.document.querySelector('button[title="assets.delete"]')!);
-      await click([...dom.window.document.querySelectorAll('[role="dialog"] button')].find(button => button.textContent === "bulk.delete")!);
+      const commit = dom.window.document.querySelector<HTMLButtonElement>('[role="dialog"] [data-hold-confirm]')!;
+      await click(commit);
+      assert.equal(deletions, 0);
+      await act(async () => {
+        commit.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 1250));
+      });
       assert.equal(deletions, 1);
       assert.equal(dom.window.document.body.textContent?.includes("retained.txt"), !deleted);
     } finally {

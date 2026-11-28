@@ -1,3 +1,4 @@
+import { ModalHeader, ModalSurface } from "../../src/components/ui/modal-surface";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, RefreshCw, ShieldCheck, X } from "lucide-react";
 import type { ContentFlagInspection } from "@yumina/shared";
@@ -41,11 +42,11 @@ export function ContentFlagsModal({ onClose }: { onClose: () => void }) {
   const turnRoutingSafe = turnComplete && turnFlags.every(conservativeRoutingSafe);
   return <SandboxPlatformOverlay>
     <div data-vn-dialog-backdrop="" className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm" onClick={onClose}>
-      <div data-vn-dialog-surface="structured" ref={dialog} role="dialog" aria-modal="true" aria-label="Content flags" tabIndex={-1} onClick={e => e.stopPropagation()} className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border p-4">
+      <ModalSurface data-vn-dialog-surface="structured" ref={dialog} role="dialog" aria-modal="true" aria-label="Content flags" tabIndex={-1} onClick={e => e.stopPropagation()} className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl">
+        <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between border-b border-border p-4">
           <h2 data-vn-dialog-title="" className="flex items-center gap-2 text-lg font-medium"><ShieldCheck size={20} />Content flags</h2>
           <button type="button" data-vn-dialog-close="" aria-label="Close content flags" onClick={onClose} className="rounded-lg p-2 hover:bg-muted"><X size={20} /></button>
-        </div>
+        </div></ModalHeader>
         <div className="overflow-y-auto p-4">
           <p className="text-sm text-muted-foreground">Kev checks complete messages on CPU. Content is labeled NSFW at {CONTENT_FLAG_THRESHOLD * 100}% or above. Story requires at least {CONTENT_FLAG_MIN_SFW_ROUTING_PROBABILITY * 100}% SFW confidence to use the SFW provider. Uncertain checks and explicit content use NSFW; sending is blocked if that connection is unavailable.</p>
           {error && <p role="alert" className="mt-3 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
@@ -85,7 +86,7 @@ export function ContentFlagsModal({ onClose }: { onClose: () => void }) {
             </div>
           </> : !error && <p role="status" className="flex items-center gap-2 py-6 text-sm"><Loader2 size={16} className="animate-spin" />Loading flags…</p>}
         </div>
-      </div>
+      </ModalSurface>
     </div>
   </SandboxPlatformOverlay>;
 }

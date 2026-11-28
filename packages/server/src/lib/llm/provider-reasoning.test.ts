@@ -21,6 +21,18 @@ function response(provider: ProviderName): Response {
 }
 
 for (const entry of cases) {
+  if (entry.provider === 'custom' || entry.provider === 'openrouter' || entry.provider === 'openai') test(`${entry.provider} can omit the choice output cap while keeping low effort`, async t => {
+    let body: any;
+    t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+      body = JSON.parse(String(init.body));
+      return response(entry.provider);
+    });
+    const provider = createByokProvider(entry.provider, 'fixture-only', 'https://compatible.example/v1', { reasoningEffort: 'high', includeBody: { max_tokens: 123 } });
+    for await (const _ of provider.generateStream({ model: entry.model, messages: [{ role: 'user', content: 'Choices' }], stream: false, singleAttempt: true, omitMaxTokens: true, reasoningEffortOverride: 'low' })) {}
+    assert.equal(entry.effort(body), 'low');
+    assert.equal(body.max_tokens, undefined);
+    assert.equal(body.max_completion_tokens, undefined);
+  });
   test(`${entry.provider} checks use low thinking even when the profile is high`, async t => {
     let body: any;
     t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
@@ -110,4 +122,24 @@ test('custom endpoints that reject the effort field retain the existing compatib
   assert.equal(bodies[0].reasoning_effort, 'low');
   assert.equal('reasoning_effort' in bodies[1], false);
   assert.equal(chunks.at(-1)?.type, 'done');
+});
+
+test('low checks also cap conflicting native gateway reasoning controls without changing Story settings', async t => {
+  const bodies: any[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return response('custom');
+  });
+  const metadata = { reasoningEffort: 'high' as const, includeBody: { reasoning_effort: 'high', reasoning: { effort: 'high', max_tokens: 32768, exclude: true }, thinking: { type: 'enabled', budget_tokens: 32768 } } };
+  const saved = structuredClone(metadata);
+  const provider = createByokProvider('custom', 'fixture-only', 'https://compatible.example/v1', metadata);
+  for (const reasoningEffortOverride of ['low', undefined] as const) for await (const _ of provider.generateStream({ model: 'custom/qwen3.8', messages: [{ role: 'user', content: 'Fixture' }], maxTokens: 4096, stream: false, reasoningEffortOverride })) {}
+  assert.equal(bodies[0].reasoning_effort, 'low');
+  assert.deepEqual(bodies[0].reasoning, { effort: 'low', max_tokens: 4096, exclude: true });
+  assert.deepEqual(bodies[0].thinking, { type: 'enabled', budget_tokens: 4095 });
+  assert.ok(bodies[0].thinking.budget_tokens < bodies[0].max_tokens);
+  assert.equal(bodies[1].reasoning_effort, 'high');
+  assert.deepEqual(bodies[1].reasoning, saved.includeBody.reasoning);
+  assert.deepEqual(bodies[1].thinking, saved.includeBody.thinking);
+  assert.deepEqual(metadata, saved);
 });

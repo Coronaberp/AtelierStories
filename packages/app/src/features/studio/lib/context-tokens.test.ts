@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { classifyUsage, getContextBudget } from "./context-tokens";
 
 test("Codex Luna uses its known context window instead of the unknown-model fallback", () => {
-  for (const model of ["codex/gpt-6-luna", "gpt-6-luna", "CODEX/GPT-6-LUNA"]) {
+  for (const model of ["codex/gpt-6.2-astra", "gpt-6.2-astra", "CODEX/GPT-6.2-ASTRA"]) {
     const budget = getContextBudget(model);
     assert.equal(budget, 630_000);
     const usage = classifyUsage(225_000, budget);

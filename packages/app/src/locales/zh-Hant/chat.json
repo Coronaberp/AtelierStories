@@ -22,7 +22,7 @@
     "fullscreenAskNo": "視窗",
     "fullscreenAskHint": "我們會為之後的遊玩記住此選擇，也可隨時在「設定 → 顯示 / 語言」中修改。",
     "displayModeConfirmTitle": "保留此顯示設定嗎？",
-    "displayModeConfirmBody": "如果不確認，Yumina 會自動恢復之前的顯示模式。",
+    "displayModeConfirmBody": "如果不確認，AtelierStories 會自動恢復之前的顯示模式。",
     "displayModeCurrent": "目前模式",
     "displayModeFullscreen": "全屏",
     "displayModeWindowed": "視窗",
@@ -193,14 +193,14 @@
     "tierStandard": "標準",
     "tierPremium": "高階",
     "tierUltra": "旗艦",
-    "sourceOfficial": "夢塢 API",
+    "sourceOfficial": "AtelierStories API",
     "sourcePrivate": "私有 API 金鑰",
     "noPrivateKey": "未設定 API 金鑰",
     "noPrivateKeyDesc": "新增你自己的 API 金鑰，即可無限制地使用任何提供商的模型。",
     "goToSettings": "設定 API 金鑰",
-    "switchToOfficial": "切換到夢塢 API？",
+    "switchToOfficial": "切換到AtelierStories API？",
     "switchToPrivate": "切換到私有金鑰？",
-    "officialSwitchDesc": "之後的回覆會使用夢塢模型，並消耗 mushies/積分。",
+    "officialSwitchDesc": "之後的回覆會使用AtelierStories模型，並消耗 mushies/積分。",
     "privateSwitchDesc": "之後的回覆會使用你配置的供應商金鑰，並由供應商計費。",
     "confirmSwitch": "確認切換",
     "cancel": "取消",
@@ -223,7 +223,7 @@
     "deepSeekPricing": {
       "triggerLabel": "查看 DeepSeek 收費說明",
       "title": "DeepSeek 收費說明",
-      "body": "Yumina 已同步採用 DeepSeek 最新的收費費率，相關模型會自動按照新費率結算。"
+      "body": "AtelierStories 已同步採用 DeepSeek 最新的收費費率，相關模型會自動按照新費率結算。"
     },
     "costRange": "通常 ~{{typical}} · 最多 ~{{heavy}} 蘑菇幣/回覆",
     "costForThisChat": "本聊天：~{{typical}} · 最多 ~{{heavy}} 蘑菇幣/回覆",
@@ -249,8 +249,8 @@
     "closePicker": "關閉",
     "popularityLabel": "綜合用量",
     "popularityInfoTitle": "熱門排序",
-    "popularityInfoBody": "OpenRouter 娛樂榜 Token 用量占比 × 50% + 夢塢 Token 用量占比 × 50%。兩邊只比較目前可用聊天模型。夢塢統計官方聊天，排除私有 API、背景任務和空回覆；暫無記錄的來源不加分。",
-    "popularityWindow": "夢塢近 30 天：{{start}} 至 {{end}}。OpenRouter 月榜統計日：{{externalDate}}（{{count}} 個平台，僅公開資料）。更新於 {{date}}；兩邊截止時間可能不同。",
+    "popularityInfoBody": "OpenRouter 娛樂榜 Token 用量占比 × 50% + AtelierStories Token 用量占比 × 50%。兩邊只比較目前可用聊天模型。AtelierStories統計官方聊天，排除私有 API、背景任務和空回覆；暫無記錄的來源不加分。",
+    "popularityWindow": "AtelierStories近 30 天：{{start}} 至 {{end}}。OpenRouter 月榜統計日：{{externalDate}}（{{count}} 個平台，僅公開資料）。更新於 {{date}}；兩邊截止時間可能不同。",
     "compactCostUnit": "約蘑菇幣 / 回覆"
   },
   "readOnly": {
@@ -290,12 +290,12 @@
     "zoomLabel": "遊戲縮放百分比"
   },
   "errors": {
-    "PROTECTED_WORLD": "創作者已保護此世界的提示詞，防止被竊取。只能使用夢塢官方 API 模型，不支援私有 API 金鑰。",
+    "PROTECTED_WORLD": "創作者已保護此世界的提示詞，防止被竊取。只能使用AtelierStories官方 API 模型，不支援私有 API 金鑰。",
     "NO_CREDITS": "蘑菇幣用完了！完成每日任務可領取免費額度，或升級方案獲取更多。",
     "NO_CREDITS_MSG_TOO_EXPENSIVE": "這局對話太長，剩餘 {{balance}} 蘑菇幣不夠傳送這條。換更省的模型或精簡對話後重試。",
     "MODEL_NOT_ALLOWED": "此模型需要更高的方案。請切換到免費模型或升級方案。",
     "MODEL_SWITCHED_FALLBACK": "該模型不在目前方案內，已自動切換到 {{model}} 並重新傳送。",
-    "REPETITIVE_REPLY": "模型陷入重複循環。該回覆已丟棄且不會扣除 Yumina 蘑菇幣，請重新生成或更換模型。",
+    "REPETITIVE_REPLY": "模型陷入重複循環。該回覆已丟棄且不會扣除 AtelierStories 蘑菇幣，請重新生成或更換模型。",
     "RATE_LIMITED": "傳送訊息太頻繁了，請稍等片刻再試。",
     "CONCURRENT_LIMIT": "上一條訊息還在生成中，請等待完成。",
     "SUSPENDED": "你的賬戶已被暫停生成。如有疑問請聯絡客服。",

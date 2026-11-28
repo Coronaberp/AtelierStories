@@ -607,7 +607,7 @@
       "empty": "まだ共有モデルがありません",
       "emptyHint": "あなたのモデルを共有すると、ここに表示され誰でも使えます。",
       "byAuthor": "{{name}} さん",
-      "byPlatform": "Yumina 公式",
+      "byPlatform": "AtelierStories 公式",
       "collectors": "{{count}}人が使用中",
       "collect": "追加",
       "collected": "追加済み",
@@ -733,7 +733,7 @@
       "PROVIDER_REQUEST": "モデルがこの設定を受け付けませんでした。モデルまたは画像設定を変更してください。",
       "PROVIDER_TIMEOUT": "モデルの生成がタイムアウトしました。課金はされていません。より速いモデルか低い解像度でお試しください。",
       "PROVIDER_REJECTED": "モデル側がこのリクエストを拒否しました。課金はされていません。別のモデルでお試しください。",
-      "CONTENT_FILTERED": "モデル提供元がこの内容を拒否しました（Yumina 側の制限ではありません）。課金は発生していません。別のモデルを選ぶか、説明を変えてお試しください。"
+      "CONTENT_FILTERED": "モデル提供元がこの内容を拒否しました（AtelierStories 側の制限ではありません）。課金は発生していません。別のモデルを選ぶか、説明を変えてお試しください。"
     },
     "queue": {
       "waiting": "順番待ち中…",

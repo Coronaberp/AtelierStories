@@ -1,3 +1,5 @@
+import { confirmAction } from "@/components/ui/global-confirm-dialog";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -49,8 +51,6 @@ export function VariantTabBar({ compact = false }: { compact?: boolean }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const confirmDeleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editRef = useRef<HTMLInputElement>(null);
   const renameCommitted = useRef(false);
 
@@ -221,36 +221,12 @@ export function VariantTabBar({ compact = false }: { compact?: boolean }) {
     setEditingId(null);
   }, [editingId, editValue, serverWorldId, t]);
 
-  const handleDeleteClick = useCallback(
-    (variantId: string) => {
-      if (deleting) return;
-      if (variants.length <= 1) return;
-
-      // First click: show confirmation state
-      if (confirmDeleteId !== variantId) {
-        setConfirmDeleteId(variantId);
-        // Auto-reset after 5 seconds
-        if (confirmDeleteTimer.current) clearTimeout(confirmDeleteTimer.current);
-        confirmDeleteTimer.current = setTimeout(() => setConfirmDeleteId(null), 5000);
-        return;
-      }
-
-      // Second click: actually delete
-      setConfirmDeleteId(null);
-      if (confirmDeleteTimer.current) clearTimeout(confirmDeleteTimer.current);
-      performDelete(variantId);
-    },
-    [deleting, variants.length, confirmDeleteId],
-  );
-
-  // Deleting a variant is a server delete with no restore endpoint, so the
-  // failure gets a Retry pill: the row is still on screen but the two-tap
-  // confirm it came from has already reset.
   const performDeleteRef = useRef<(variantId: string) => void>(() => {});
   const deleteFailed = useCallback(
     (variantId: string) => {
       feedback.error(t("variantBar.deleteFailed", "Couldn't delete this version"), {
         label: t("common:action.retry"),
+        requireHold: true,
         onClick: () => performDeleteRef.current(variantId),
       });
     },
@@ -259,6 +235,7 @@ export function VariantTabBar({ compact = false }: { compact?: boolean }) {
 
   const performDelete = useCallback(
     async (variantId: string) => {
+      if (deleting || variants.length <= 1) return;
       setDeleting(variantId);
       try {
         const res = await fetch(`${apiBase}/api/worlds/${variantId}`, {
@@ -272,6 +249,7 @@ export function VariantTabBar({ compact = false }: { compact?: boolean }) {
           return;
         }
 
+        feedback.deleted();
         useWorldsStore.getState().invalidate();
 
         if (variantId === serverWorldId) {
@@ -459,17 +437,14 @@ export function VariantTabBar({ compact = false }: { compact?: boolean }) {
                   </DropdownMenuItem>
                   {hasMultipleVariants && (
                     <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteClick(current.id);
+                      onSelect={async () => {
+                        if (await confirmAction(currentLabel, { tone: "destructive", title: t("extra.deleteVariant") })) await performDelete(current.id);
                       }}
-                      disabled={deleting === current.id}
-                      className={confirmDeleteId === current.id ? "text-destructive" : undefined}
+                      disabled={!!deleting}
+                      className="text-destructive"
                     >
                       <X className="mr-2 h-4 w-4" />
-                      {confirmDeleteId === current.id
-                        ? t("variantBar.confirmDelete", "Tap again to delete")
-                        : t("variantBar.delete", "Delete variant")}
+                      {t("variantBar.delete", "Delete variant")}
                     </DropdownMenuItem>
                   )}
                 </>
@@ -628,26 +603,18 @@ export function VariantTabBar({ compact = false }: { compact?: boolean }) {
               )}
 
               {hasMultipleVariants && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteClick(variant.id);
-                  }}
-                  disabled={isDeleting}
-                  className={cn(
-                    "rounded-full p-1 transition-colors",
-                    confirmDeleteId === variant.id
-                      ? "bg-destructive/20 text-destructive"
-                      : "text-muted-foreground/50 hover:bg-destructive/15 hover:text-destructive",
-                  )}
-                  title={confirmDeleteId === variant.id ? t("extra.clickAgainConfirm") : t("extra.deleteVariant")}
+                <HoldToConfirm
+                  onClick={() => void performDelete(variant.id)}
+                  disabled={!!deleting}
+                  className="rounded-full p-1 text-muted-foreground/50 hover:bg-destructive/15 hover:text-destructive"
+                  title={t("extra.deleteVariant")}
                 >
                   {isDeleting ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
                     <X className="h-3 w-3" />
                   )}
-                </button>
+                </HoldToConfirm>
               )}
             </div>
           </div>

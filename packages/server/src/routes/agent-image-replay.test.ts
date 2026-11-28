@@ -15,7 +15,7 @@ test("stale image confirmation returns the saved automatic job without resuming 
   await db.insert(user).values({ id: uid, name: "Image replay QA", email: `${uid}@test.local` });
   await db.insert(user).values({ id: otherId, name: "Other owner", email: `${otherId}@test.local` });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna", status: "completed" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra", status: "completed" });
   await db.insert(userAssets).values({ id: aid, userId: uid, type: "image", filename: "saved.png", url: `users/${uid}/saved.png` });
   const proposal = { source: "codex" as const, prompt: "Safe blue circle", imageKind: "image" as const,
     model: "GPT-6.1 Sol · xhigh", aspectRatio: "1:1" as const, batchSize: 1 };

@@ -69,7 +69,7 @@ function ollamaFetchFailureMessage(baseUrl: string, err: unknown): string {
     ? "request timed out after 10 seconds"
     : err instanceof Error ? err.message : String(err);
   if (isLoopbackOllamaUrl(baseUrl)) {
-    return `Cannot reach Ollama at ${baseUrl}. On hosted Yumina, localhost/127.0.0.1 points to the Yumina server container, not the user's computer. Use a public HTTPS tunnel or reverse proxy URL to your Ollama server, then reconnect. Original error: ${detail}`;
+    return `Cannot reach Ollama at ${baseUrl}. On hosted AtelierStories, localhost/127.0.0.1 points to the AtelierStories server container, not the user's computer. Use a public HTTPS tunnel or reverse proxy URL to your Ollama server, then reconnect. Original error: ${detail}`;
   }
   return `Cannot reach Ollama at ${baseUrl}: ${detail}`;
 }

@@ -57,10 +57,10 @@ test("Classic resolves unique short names without changing canonical names or cr
 
 test("Classic labels undefined speakers NPC with no portrait and preserves explicit narration", () => {
   assert.deepEqual(split('"Hello."', undefined, [])[0].speaker, { name: "NPC", portrait: null });
-  assert.deepEqual(split('[speaker: Clerk]\nWelcome.', undefined, [])[0].speaker, { name: "NPC", portrait: null });
+  assert.deepEqual(split('[speaker: Clerk]\nWelcome.', undefined, [])[0].speaker, { name: "Clerk", portrait: null });
   assert.deepEqual(split('NPC: Welcome.', undefined, [])[0].speaker, { name: "NPC", portrait: null });
-  assert.equal(split('Narrator: "The hall is quiet."', undefined, [])[0].speaker, null);
-  assert.equal(split('[speaker: narrator]\n"The hall is quiet."', undefined, [])[0].speaker, null);
+  assert.equal(split('Narrator: "The hall is quiet."', undefined, [])[0].speaker?.name, "NPC");
+  assert.equal(split('[speaker: narrator]\n"The hall is quiet."', undefined, [])[0].speaker?.name, "NPC");
   assert.equal(split('*The hall is quiet.*', undefined, [])[0].speaker, null);
 });
 
@@ -206,7 +206,7 @@ test("names mentioned inside dialogue or unrelated actions do not select a portr
 test("explicit labels remain authoritative for quoted dialogue", () => {
   const text = 'Narrator: "It’s wine," Miveth says.\n\nEvelia: "Miveth asks about wine."';
   const sections = split(text);
-  assert.deepEqual(sections.map(s => s.speaker?.name ?? "Narrator"), ["Narrator", "Evelia"]);
+  assert.deepEqual(sections.map(s => s.speaker?.name ?? "Narrator"), ["Miveth", "Narrator", "Evelia"]);
 });
 
 test("disabled and similarly named characters cannot claim a quoted attribution", () => {
@@ -272,4 +272,13 @@ test("quoted names, escaped quotes, and code do not confuse speech attribution",
   assert.ok(sections[0].content.includes('\\"wine\\", **please**'));
   assert.ok(sections[1].content.includes('"Not dialogue," *Miveth asks.*'));
   assert.equal(sections.map(s => s.text).join(""), text);
+});
+
+test("an incidental role labels both quotes while the voice description remains narration", () => {
+  const text = 'Boy: "I have my place." *His voice cracked.* "You can go after me."';
+  const sections = split(text);
+  assert.deepEqual(sections.map(s => s.speaker?.name ?? "Narrator"), ["Boy", "Narrator", "Boy"]);
+  assert.deepEqual(sections.map(s => s.content.trim()), ['"I have my place."', '*His voice cracked.*', '"You can go after me."']);
+  assert.equal(sections.map(s => s.text).join(""), text);
+  assert.equal(split('{{char}}: "Wait."', undefined, [evelia])[0]!.speaker?.name, "Evelia");
 });

@@ -29,6 +29,8 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { TopBarAccountControls } from "@/components/layout/top-bar";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { confirmAction } from "@/components/ui/global-confirm-dialog";
 import { safeParseWorldDef } from "@/lib/utils";
 import { useOpenWorldPreview } from "@/edition/slots";
 import { useStoryNavigation } from "@/hooks/use-story-navigation";
@@ -162,14 +164,15 @@ export function SessionHeader({
           </button>
           )}
 
-          <button
+          <HoldToConfirm
+            intent="revert"
             onClick={() => void revertLastExchange()}
             disabled={isStreaming || messages.length < 2}
             className="play-header-action-button rounded-md text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-20"
             title={t("header.revertLastExchange")}
           >
             <Undo2 className="h-4 w-4" />
-          </button>
+          </HoldToConfirm>
 
           <BranchPopover
             sessionId={session.id}
@@ -236,7 +239,12 @@ export function SessionHeader({
               </DropdownMenuItem>
               )}
               <DropdownMenuItem
-                onClick={() => void revertLastExchange()}
+                onSelect={async () => {
+                  const label = t("header.revertLastExchange");
+                  if (await confirmAction(label, { tone: "destructive", intent: "revert", confirmLabel: label })) {
+                    await revertLastExchange();
+                  }
+                }}
                 disabled={isStreaming || messages.length < 2}
               >
                 <Undo2 className="mr-2 h-4 w-4" />

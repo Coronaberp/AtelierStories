@@ -522,7 +522,7 @@ function DeviceFrame({ children, fullBleed }: { children: React.ReactNode; fullB
       {/* Status bar */}
       <div className="flex items-center justify-between px-4 py-1.5 text-[10px] text-muted-foreground/50">
         <span>9:41</span>
-        <span>Yumina</span>
+        <span>AtelierStories</span>
       </div>
       {/* Content — fullBleed removes padding for full-screen root component cards */}
       <div className={`flex-1 overflow-hidden ${fullBleed ? "" : "overflow-y-auto p-4"}`}>

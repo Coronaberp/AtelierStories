@@ -1,7 +1,7 @@
 import { settleChapterEventTurn } from "../lib/chapter-event-turn.js";
 import { requestInspectionRoutes } from "./request-inspection.js";
 import { createOwnedRequestCapture, retainRequestCapture } from "../lib/request-inspection.js";
-import { canSelectSessionPersona, freezeSessionPersona } from "../lib/persona-selection.js";
+import { canSelectSessionPersona, freezeSessionPersona, upgradeOpeningScenePersona } from "../lib/persona-selection.js";
 import { purgePlayerAgency } from "../lib/player-agency.js";
 import { withoutContentFlags } from "../lib/content-flag-history.js";
 import { bodyLimit } from "hono/body-limit";
@@ -533,10 +533,11 @@ async function loadSessionContext(sessionId: string, userId: string) {
     }
   }
 
-  const gameState = normalizeGameState(worldDef, row.session.state);
+  const session = await upgradeOpeningScenePersona(row.session);
+  const gameState = normalizeGameState(worldDef, session.state);
 
   return {
-    session: row.session,
+    session,
     worldDef,
     gameState,
     worldStatus: row.worldStatus,
@@ -703,6 +704,7 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
     content?: string;
     model?: string;
     continue?: boolean;
+    directions?: string;
     /** Mix-mode auto-retry of a send whose first attempt failed mid-generation
      *  (after the user message was persisted). Lets the server reuse that row
      *  instead of inserting a duplicate. */
@@ -731,6 +733,10 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
   try { inputImages = await validateChatImages(body.attachments); }
   catch (error) { return c.json({ error: error instanceof Error ? error.message : "Invalid images", code: "INVALID_IMAGES" }, 400); }
   const isContinueMode = body.continue === true;
+  if (body.directions !== undefined && (typeof body.directions !== "string" || body.directions.length > MAX_USER_MESSAGE_CHARS)) {
+    return c.json({ error: "Invalid directions", code: "INVALID_DIRECTIONS" }, 400);
+  }
+  const directions = isContinueMode ? stripZeroWidthSpaces(body.directions ?? "").trim() : "";
   const rawUserContent = typeof body.content === "string" ? stripZeroWidthSpaces(body.content).trim() : "";
   if (!rawUserContent && !inputImages.length && !isContinueMode) {
     return c.json({ error: "Content is required" }, 400);
@@ -769,6 +775,15 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
   const { worldDef, gameState } = context;
   if (gameState.story?.status === "ending-ready" || gameState.story?.status === "completed") {
     return c.json({ error: "This story ending must be completed before another turn can be generated.", code: "STORY_ENDED" }, 409);
+  }
+  // A player-authored turn takes precedence over a background choice request.
+  // Wait briefly for its provider and concurrency slot to unwind before starting.
+  if (!isContinueMode) {
+    const choice = choiceRequests.get(`${currentUser.id}:${sessionId}`);
+    if (choice) {
+      choice.controller.abort();
+      await Promise.race([choice.finished, new Promise<void>(resolve => setTimeout(resolve, 3000))]);
+    }
   }
   if (worldDef.systems?.includes("kochuu-survival-v1")) {
     const status = new GameStateManager(worldDef, gameState).get("game-status");
@@ -1013,7 +1028,7 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
   // Populate macro context (lastMessage, lastUserMessage, etc.)
   populateMacroContext(stateManager, currentRunHistory, model);
 
-  // Inject the resolved persona into macro context (fallback to Yumina display name so {{user}} is never blank).
+  // Inject the resolved persona into macro context (fallback to AtelierStories display name so {{user}} is never blank).
   // Unlocked sessions follow the current account persona; locked sessions keep their selection.
   // Centralized in applyPersonaMetadata so the branching rule matches every other endpoint
   // exactly — previous bugs came from different subsets of fields being set at different sites.
@@ -1151,13 +1166,17 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
     contextMessages.push({ role: entry.apiRole, content: entry.content });
   }
 
+  if (directions) {
+    contextMessages.push({ role: "user", content: `Out-of-character direction for the next response:\n${directions}` });
+  }
+
   let antiRepetitionInstruction = antiRepetitionInstructionForModel(model);
   if (antiRepetitionInstruction) {
     contextMessages.push({ role: "system", content: antiRepetitionInstruction });
   }
 
   // Trim only chat history (middle), preserving system prefix + post-history suffix
-  const suffixCount = postHistoryEntries.length + (formatBlock ? 1 : 0) + (antiRepetitionInstruction ? 1 : 0);
+  const suffixCount = postHistoryEntries.length + (formatBlock ? 1 : 0) + (antiRepetitionInstruction ? 1 : 0) + (directions ? 1 : 0);
   // Depth entries and pending context live INSIDE the trim window but are not
   // conversation. Story memory is a budget for what the player said and the
   // AI replied; a world that injects a lot of keyword-triggered lore must not
@@ -1202,10 +1221,11 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
 
   let providerMessages = await restoreChatImages(sessionId, chatMessages);
   const classificationOverrides = await includedStorySourceOverrides(currentUser.id, sessionId, chatMessages);
+  const directionContextIndex = directions ? chatMessages.flatMap((message, index) => message.role === "system" ? [] : [index]).at(-2) : undefined;
   const originalResponseByMessage = new Map(providerMessages.map((message, index) => [(message as { sourceMessageId?: string }).sourceMessageId ?? message, classificationOverrides[index]?.[0]]));
   const routed = await prepareContentRoutedRequest({ playerNames: [currentUser.username, currentUser.displayUsername, currentUser.name, context.session.sessionPersona?.persona?.name], characterNames: [...context.worldDef.entries.filter(entry => entry.role === "character").map(entry => entry.name), ...context.worldDef.variables.flatMap(variable => [variable.id, variable.name])],
     userId: currentUser.id, protectedWorld: isProtectedWorld, selected: { resolved, model },
-    messages: providerMessages, sourceOverrides: classificationOverrides,
+    messages: providerMessages, sourceOverrides: classificationOverrides, additionalActiveMessageIndex: directionContextIndex,
     maxContext: maxContext, maxTokens: clamp(body.overrides?.maxTokens ?? worldDef.settings?.maxTokens ?? 4096, 256, 32768),
     fitContext: (messages, destinationModel, cap) => fillTurnRecallRequest({ turn: turnMemory, world: worldDef, state: snapshot, branchMessages: wardrobeBranch, messages, model: destinationModel, maxContext: cap, trim: { pinnedPrefix: historyStart, pinnedSuffix: suffixCount + (outputContract.content ? 1 : 0), historyTokens: historyWindowBudget } }),
     reasoningEffort: body.overrides?.reasoningEffort, modelInstruction: antiRepetitionInstruction,
@@ -1310,7 +1330,7 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
     let observedProviderRequestId: string | undefined;
     let pendingFallbackError: ReturnType<typeof modelFallbackError> = null;
     let correctionModel = model;
-    // Set when Yumina Free's pool was exhausted upstream and the provider
+    // Set when AtelierStories Free's pool was exhausted upstream and the provider
     // re-ran this turn on the paid fallback. It keeps the turn billed at
     // Free's zero rate — see FREE_ROUTER_FALLBACK_MODEL.
     let freeRouterFallbackServed = false;
@@ -1384,7 +1404,7 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
           if (isFreeRouterFallback(model, chunk.model)) {
             // Deliberately do NOT promote chunk.model here: leaving actualModel
             // as openrouter/free is what keeps the turn free (0/0 pricing) and
-            // labelled "Yumina Free" in the UI, so the player never sees — or
+            // labelled "AtelierStories Free" in the UI, so the player never sees — or
             // pays for — the downgrade.
             if (!freeRouterFallbackServed) {
               freeRouterFallbackServed = true;
@@ -1710,7 +1730,7 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
             await sse({
               event: "error",
               data: JSON.stringify({
-                error: "The model fell into a repetition loop. The reply was discarded and no Yumina mushies were charged. Please regenerate or try another model.",
+                error: "The model fell into a repetition loop. The reply was discarded and no AtelierStories mushies were charged. Please regenerate or try another model.",
                 code: "REPETITIVE_REPLY",
                 userMessageId: userMsg?.id ?? null,
               }),
@@ -1939,7 +1959,7 @@ messageRoutes.post("/sessions/:sessionId/messages", bodyLimit({ maxSize: 24 * 10
             creditsCost = 0;
             creditsBalance = walletCheck?.balance;
           }
-          // A paid correction can use Yumina while the story uses BYOK/free.
+          // A paid correction can use AtelierStories while the story uses BYOK/free.
           creditsBalance = creditsCost ? creditsBalance ?? outputAttempt.correctionBalance : outputAttempt.correctionBalance ?? creditsBalance;
           if (creditsCost != null) {
             await persistSwipeCredits(assistantMsg.id, 0, creditsCost, creditsBalance, "set");
@@ -2190,8 +2210,8 @@ messageRoutes.delete("/messages/:id", async (c) => {
   return c.json({ data: { deleted: true } });
 });
 
-// Choice-only recovery is explicit: it never starts or replaces a story turn.
-const choiceRequests = new Set<string>();
+// Choice-only recovery never starts or replaces a story turn.
+const choiceRequests = new Map<string, { controller: AbortController; finished: Promise<void> }>();
 messageRoutes.post("/messages/:id/generate-choices", async (c) => {
   const currentUser = c.get("user");
   const messageId = c.req.param("id");
@@ -2221,7 +2241,10 @@ messageRoutes.post("/messages/:id/generate-choices", async (c) => {
   if (existing?.length) return c.json({ data: { messageId, activeSwipeIndex: index, choices: existing } });
   const key = `${currentUser.id}:${msg.sessionId}`;
   if (choiceRequests.has(key)) return c.json({ error: "Choices are already being generated." }, 429);
-  choiceRequests.add(key);
+  const controller = new AbortController();
+  let finish!: () => void;
+  const finished = new Promise<void>(resolve => { finish = resolve; });
+  choiceRequests.set(key, { controller, finished });
   let acquired = false;
   let logFailedUsage: (() => Promise<void>) | undefined;
   let usageLogged = false;
@@ -2241,7 +2264,8 @@ messageRoutes.post("/messages/:id/generate-choices", async (c) => {
         persona: context.session.sessionPersona?.persona,
         authoritativeState: context.worldDef.variables.filter(variable => isAiReadable(variable, context.gameState)).map(variable => ({ id: variable.id, name: variable.name, value: context.gameState.variables[variable.id] })),
         characterNames: context.worldDef.entries.filter(entry => entry.role === "character" && entry.enabled !== false).map(entry => entry.name),
-      }), sourceOverrides: { 1: [{ role: "assistant", content: scene, choices: swipe.choices ?? [] }, { role: "user", content: playerInput }] }, maxTokens: 1024 });
+      }), sourceOverrides: { 1: [{ role: "assistant", content: scene, choices: swipe.choices ?? [] }, { role: "user", content: playerInput }] } });
+    controller.signal.throwIfAborted();
     model = routed.model;
     resolved = { ...routed.resolved, model };
     const wallet = !resolved.isByok ? await checkBalance(currentUser.id) : null;
@@ -2255,6 +2279,7 @@ messageRoutes.post("/messages/:id/generate-choices", async (c) => {
     }
     const rate = await checkRateLimit(currentUser.id, plan.rateLimit);
     if (rate) { c.header("Retry-After", String(rate.retryAfter)); return c.json(rate, 429); }
+    controller.signal.throwIfAborted();
     acquired = await acquireConcurrency(currentUser.id, plan.maxConcurrent);
     if (!acquired) return c.json({ error: "A response is already being generated. Wait for it to finish." }, 429);
     if (wallet && !plan.unlimited) {
@@ -2268,7 +2293,7 @@ messageRoutes.post("/messages/:id/generate-choices", async (c) => {
     const started = Date.now();
     logFailedUsage = async () => {};
     const result = await generateSceneChoices({ provider: resolved.provider, model, scene, playerInput, prompt: routed.messages,
-      signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(90_000)]),
+      signal: AbortSignal.any([c.req.raw.signal, controller.signal]),
       onUsage: usage => {
         if (!usage) return;
         logFailedUsage = () => recordUsageLog({ userId: currentUser.id, sessionId: msg.sessionId, analyticsWorldId: context.session.worldId,
@@ -2284,6 +2309,7 @@ messageRoutes.post("/messages/:id/generate-choices", async (c) => {
       endpoint: "generate-choices", apiKeyTier: resolved.apiKeyTier, generationTimeMs: Date.now() - started,
       ...usageObservation(result.usage) };
     try {
+      controller.signal.throwIfAborted();
       await db.transaction(async tx => {
         const [session] = await tx.select({ id: playSessions.id }).from(playSessions)
           .where(and(eq(playSessions.id, msg.sessionId), eq(playSessions.userId, currentUser.id))).for("update");
@@ -2313,6 +2339,7 @@ messageRoutes.post("/messages/:id/generate-choices", async (c) => {
   } finally {
     choiceRequests.delete(key);
     if (acquired) await releaseConcurrency(currentUser.id);
+    finish();
   }
 });
 
@@ -2454,6 +2481,7 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
   const messageId = c.req.param("id");
   const body = (await c.req.json().catch(() => ({}))) as {
     model?: string;
+    directions?: string;
     modelFallback?: unknown;
     fallbackApiKeyId?: unknown;
     overrides?: {
@@ -2471,6 +2499,11 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
       streaming?: boolean;
     };
   };
+
+  if (body.directions !== undefined && (typeof body.directions !== "string" || body.directions.length > MAX_USER_MESSAGE_CHARS)) {
+    return c.json({ error: "Invalid directions", code: "INVALID_DIRECTIONS" }, 400);
+  }
+  const directions = stripZeroWidthSpaces(body.directions ?? "").trim();
 
   const msgRows = await db
     .select()
@@ -2687,7 +2720,7 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
   // Populate macro context from prior messages
   populateMacroContext(stateManager, priorMessages, model);
 
-  // Inject the resolved persona into macro context (fallback to Yumina display name so {{user}} is never blank).
+  // Inject the resolved persona into macro context (fallback to AtelierStories display name so {{user}} is never blank).
   // Unlocked sessions follow the current account persona; locked sessions keep their selection.
   // Centralized in applyPersonaMetadata so the branching rule matches every other endpoint
   // exactly — previous bugs came from different subsets of fields being set at different sites.
@@ -2829,12 +2862,16 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
     regenContextMessages.push({ role: entry.apiRole, content: entry.content });
   }
 
+  if (directions) {
+    regenContextMessages.push({ role: "user", content: `Out-of-character direction for the regenerated response:\n${directions}` });
+  }
+
   let regenAntiRepetitionInstruction = antiRepetitionInstructionForModel(model);
   if (regenAntiRepetitionInstruction) {
     regenContextMessages.push({ role: "system", content: regenAntiRepetitionInstruction });
   }
 
-  const regenSuffixCount = regenPostHistory.length + (regenFormatBlock ? 1 : 0) + (regenAntiRepetitionInstruction ? 1 : 0);
+  const regenSuffixCount = regenPostHistory.length + (regenFormatBlock ? 1 : 0) + (regenAntiRepetitionInstruction ? 1 : 0) + (directions ? 1 : 0);
   // Depth entries and pending context live INSIDE the trim window but are not
   // conversation. Story memory is a budget for what the player said and the
   // AI replied; a world that injects a lot of keyword-triggered lore must not
@@ -2871,10 +2908,11 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
 
   let providerMessages = await restoreChatImages(msg.sessionId, chatMessages);
   const classificationOverrides = await includedStorySourceOverrides(currentUser.id, msg.sessionId, chatMessages);
+  const directionContextIndex = directions ? chatMessages.flatMap((message, index) => message.role === "system" ? [] : [index]).at(-2) : undefined;
   const originalResponseByMessage = new Map(providerMessages.map((message, index) => [(message as { sourceMessageId?: string }).sourceMessageId ?? message, classificationOverrides[index]?.[0]]));
   const routed = await prepareContentRoutedRequest({ playerNames: [currentUser.username, currentUser.displayUsername, currentUser.name, context.session.sessionPersona?.persona?.name], characterNames: [...context.worldDef.entries.filter(entry => entry.role === "character").map(entry => entry.name), ...context.worldDef.variables.flatMap(variable => [variable.id, variable.name])],
     userId: currentUser.id, protectedWorld: isProtectedWorld, selected: { resolved, model },
-    messages: providerMessages, sourceOverrides: classificationOverrides,
+    messages: providerMessages, sourceOverrides: classificationOverrides, additionalActiveMessageIndex: directionContextIndex,
     maxContext: regenMaxContext, maxTokens: regenClamp(body.overrides?.maxTokens ?? worldDef.settings?.maxTokens ?? 4096, 256, 32768),
     fitContext: (messages, destinationModel, cap) => fillTurnRecallRequest({ turn: regenTurnMemory, world: worldDef, state: snapshot, branchMessages: regenWardrobeBranch, messages, model: destinationModel, maxContext: cap, trim: { pinnedPrefix: regenHistoryStart, pinnedSuffix: regenSuffixCount + (outputContract.content ? 1 : 0), historyTokens: regenHistoryWindowBudget } }),
     reasoningEffort: body.overrides?.reasoningEffort, modelInstruction: regenAntiRepetitionInstruction,
@@ -2950,7 +2988,7 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
     let observedProviderRequestId: string | undefined;
     let pendingFallbackError: ReturnType<typeof modelFallbackError> = null;
     let correctionModel = model;
-    // Set when Yumina Free's pool was exhausted upstream and the provider
+    // Set when AtelierStories Free's pool was exhausted upstream and the provider
     // re-ran this turn on the paid fallback. It keeps the turn billed at
     // Free's zero rate — see FREE_ROUTER_FALLBACK_MODEL.
     let freeRouterFallbackServed = false;
@@ -3011,7 +3049,7 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
           if (isFreeRouterFallback(model, chunk.model)) {
             // Deliberately do NOT promote chunk.model here: leaving actualModel
             // as openrouter/free is what keeps the turn free (0/0 pricing) and
-            // labelled "Yumina Free" in the UI, so the player never sees — or
+            // labelled "AtelierStories Free" in the UI, so the player never sees — or
             // pays for — the downgrade.
             if (!freeRouterFallbackServed) {
               freeRouterFallbackServed = true;
@@ -3210,7 +3248,7 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
             await sse({
               event: "error",
               data: JSON.stringify({
-                error: "The model fell into a repetition loop. The reply was discarded and no Yumina mushies were charged. Please regenerate or try another model.",
+                error: "The model fell into a repetition loop. The reply was discarded and no AtelierStories mushies were charged. Please regenerate or try another model.",
                 code: "REPETITIVE_REPLY",
               }),
             });
@@ -3392,7 +3430,7 @@ messageRoutes.post("/messages/:id/regenerate", async (c) => {
             creditsCost = 0;
             creditsBalance = walletCheck?.balance;
           }
-          // A paid correction can use Yumina while the story uses BYOK/free.
+          // A paid correction can use AtelierStories while the story uses BYOK/free.
           creditsBalance = creditsCost ? creditsBalance ?? outputAttempt.correctionBalance : outputAttempt.correctionBalance ?? creditsBalance;
           if (creditsCost != null) {
             await persistSwipeCredits(messageId, updatedSwipes.length - 1, creditsCost, creditsBalance, "set");
@@ -3711,7 +3749,7 @@ messageRoutes.post("/sessions/:sessionId/continue", async (c) => {
   // Populate macro context
   populateMacroContext(stateManager, currentRunHistory, model);
 
-  // Inject the resolved persona into macro context (fallback to Yumina display name so {{user}} is never blank).
+  // Inject the resolved persona into macro context (fallback to AtelierStories display name so {{user}} is never blank).
   // Unlocked sessions follow the current account persona; locked sessions keep their selection.
   // Centralized in applyPersonaMetadata so the branching rule matches every other endpoint
   // exactly — previous bugs came from different subsets of fields being set at different sites.
@@ -3955,7 +3993,7 @@ messageRoutes.post("/sessions/:sessionId/continue", async (c) => {
     let observedProviderRequestId: string | undefined;
     let pendingFallbackError: ReturnType<typeof modelFallbackError> = null;
     let correctionModel = model;
-    // Set when Yumina Free's pool was exhausted upstream and the provider
+    // Set when AtelierStories Free's pool was exhausted upstream and the provider
     // re-ran this turn on the paid fallback. It keeps the turn billed at
     // Free's zero rate — see FREE_ROUTER_FALLBACK_MODEL.
     let freeRouterFallbackServed = false;
@@ -4000,7 +4038,7 @@ messageRoutes.post("/sessions/:sessionId/continue", async (c) => {
           if (isFreeRouterFallback(model, chunk.model)) {
             // Deliberately do NOT promote chunk.model here: leaving actualModel
             // as openrouter/free is what keeps the turn free (0/0 pricing) and
-            // labelled "Yumina Free" in the UI, so the player never sees — or
+            // labelled "AtelierStories Free" in the UI, so the player never sees — or
             // pays for — the downgrade.
             if (!freeRouterFallbackServed) {
               freeRouterFallbackServed = true;
@@ -4185,7 +4223,7 @@ messageRoutes.post("/sessions/:sessionId/continue", async (c) => {
             await sse({
               event: "error",
               data: JSON.stringify({
-                error: "The model fell into a repetition loop. The continuation was discarded and no Yumina mushies were charged. Please try again or use another model.",
+                error: "The model fell into a repetition loop. The continuation was discarded and no AtelierStories mushies were charged. Please try again or use another model.",
                 code: "REPETITIVE_REPLY",
               }),
             });
@@ -4402,7 +4440,7 @@ messageRoutes.post("/sessions/:sessionId/continue", async (c) => {
             creditsCost = 0;
             creditsBalance = walletCheck?.balance;
           }
-          // A paid correction can use Yumina while the story uses BYOK/free.
+          // A paid correction can use AtelierStories while the story uses BYOK/free.
           creditsBalance = creditsCost ? creditsBalance ?? outputAttempt.correctionBalance : outputAttempt.correctionBalance ?? creditsBalance;
           if (creditsCost != null) {
             await persistSwipeCredits(

@@ -12,6 +12,21 @@ function escape(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 
+// Choices sit inside a button, so they need chat's inline Markdown without
+// block markup, links, images, or nested choice buttons.
+const choiceMarkdown = new Marked({ gfm: true, breaks: true, async: false, renderer: {
+  html({ text }) { return escape(text); },
+  link({ tokens }) { return this.parser.parseInline(tokens); },
+  image({ text }) { return escape(text); },
+} });
+
+export function renderChatChoiceInline(text: string): string {
+  return DOMPurify.sanitize(choiceMarkdown.parseInline(text, { async: false }), {
+    ALLOWED_TAGS: ["em", "strong", "del", "code", "br"],
+    ALLOWED_ATTR: [],
+  }).trim();
+}
+
 /** One CommonMark/GFM implementation for live Chat and Studio's preview. */
 export function createChatMarkdownRenderer(options: ChatMarkdownOptions): (text: string) => string {
   let htmlEmbeds: string[] = [];

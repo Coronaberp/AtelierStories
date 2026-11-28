@@ -124,7 +124,7 @@ test("all session-context generators fail closed instead of crossing from BYOK t
     const src = readFileSync(join(here, file), "utf8");
     assert.match(
       src,
-      /resolveProviderForModel\([\s\S]*?allowOfficialFallback:\s*false/,
+      /resolve(?:Story)?ProviderForModel\([\s\S]*?allowOfficialFallback:\s*false/,
       `${file} must not silently route private-mode memory through an official key`,
     );
   }

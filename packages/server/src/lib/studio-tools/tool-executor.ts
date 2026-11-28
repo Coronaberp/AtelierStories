@@ -1084,7 +1084,7 @@ function applySingleChange(
         }
         if (data.status_visualization_operation !== undefined) {
           const root = draft.rootComponent;
-          if (!root) return { index, action: change.action, entityType: "customUI", id, status: "error", error: "Select the VN interface with a Status sheet before customizing Visualizations." };
+          if (!root || root.interfaceId === "classic") return { index, action: change.action, entityType: "customUI", id, status: "error", error: "Chat uses the native Stats panel. Configure its fields in status-config.ts and keep the current interface." };
           const files = installStatusLayoutFiles(root.files);
           if (!files["status-sheet.tsx"]?.includes('from "./status-layout"') || !files["status-layout.tsx"]) {
             return { index, action: change.action, entityType: "customUI", id, status: "error", error: "This card needs the standard Status sheet connection before customizing Visualizations. Preserve its menu and Back action." };
@@ -1099,7 +1099,7 @@ function applySingleChange(
           return result.status === "success" ? { ...result, note: "Updated UI options → Visualizations. The right Status sheet and Back action are preserved." } : result;
         }
         if (!replayHistoricalChanges && draft.rootComponent && isManagedStatusHelper(draft.rootComponent.files, rootFileTarget(draft.rootComponent, id) ?? id)) {
-          return { index, action: change.action, entityType: "customUI", id, status: "error", error: "This built-in Status renderer is maintained by Yumina. Use write_status_visualization or edit_status_visualization for a custom layout in UI options → Visualizations; configure status-config.ts for fields and built-in widgets. Preserve the Status sheet and Back action." };
+          return { index, action: change.action, entityType: "customUI", id, status: "error", error: "This built-in Status renderer is maintained by AtelierStories. Use write_status_visualization or edit_status_visualization for a custom layout in UI options → Visualizations; configure status-config.ts for fields and built-in widgets. Preserve the Status sheet and Back action." };
         }
         if (data.vn_asset_operation !== undefined) {
           const changed = applyVnAssetOperation(draft, data.vn_asset_operation);

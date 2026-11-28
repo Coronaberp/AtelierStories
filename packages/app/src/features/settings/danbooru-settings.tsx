@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -107,7 +108,7 @@ export function DanbooruSettings() {
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" disabled={disabled} onClick={save} className="rounded-lg bg-primary/15 px-4 py-2 text-sm text-primary disabled:opacity-40">{busy === "save" ? label("saving", "Saving…") : label("save", "Save settings")}</button>
       <button type="button" disabled={disabled || !savedConfig.configured || dirty} onClick={test} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-main disabled:opacity-40">{busy === "test" ? label("testing", "Testing…") : label("test", "Test connection")}</button>
-      <button type="button" disabled={disabled} onClick={disconnect} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-sm text-sub disabled:opacity-40"><Unplug className="h-4 w-4" />{busy === "disconnect" ? label("disconnecting", "Clearing…") : label("disconnect", "Clear credentials")}</button>
+      <HoldToConfirm intent="clear" type="button" disabled={disabled} onClick={disconnect} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-sm text-sub disabled:opacity-40"><Unplug className="h-4 w-4" />{busy === "disconnect" ? label("disconnecting", "Clearing…") : label("disconnect", "Clear credentials")}</HoldToConfirm>
       {busy === "load" && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
     </div>
     <p className="text-xs text-sub">{config.hasKey ? label("savedKey", "An API key is saved. It is never shown here; enter a new key only to replace it.") : label("noKey", "No API key saved. Leave both fields empty for anonymous search.")}</p>

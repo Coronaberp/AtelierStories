@@ -75,7 +75,7 @@
         "content": "Se eliminarán tus mundos, colecciones, contenido publicado, partidas, mensajes, personajes y archivos subidos.",
         "community": "Otros jugadores podrían perder partidas, reseñas o respuestas vinculadas al contenido que creaste.",
         "billing": "Cualquier suscripción activa finalizará de inmediato. El tiempo restante y los Mushies no se reembolsan.",
-        "records": "Los procesadores de pago pueden conservar registros de facturación e identidad cuando la ley, la contabilidad o la prevención del fraude lo exijan; ya no estarán vinculados a una cuenta activa de Yumina.",
+        "records": "Los procesadores de pago pueden conservar registros de facturación e identidad cuando la ley, la contabilidad o la prevención del fraude lo exijan; ya no estarán vinculados a una cuenta activa de AtelierStories.",
         "antiAbuse": "Los registros de seguridad seudónimos y análisis limitados pueden conservarse durante los plazos necesarios para evitar abusos y operar el servicio.",
         "cache": "Los archivos almacenados se eliminan, pero las cachés existentes del navegador o de la red pueden seguir visibles hasta que caduque su duración anterior."
       },
@@ -354,11 +354,11 @@
   "about": {
     "title": "Acerca de",
     "version": "Versión",
-    "versionValue": "Yumina v1.0.0",
+    "versionValue": "AtelierStories v1.0.0",
     "termsOfService": "Términos del servicio",
     "privacyPolicy": "Política de privacidad",
     "licenses": "GitHub OSS",
-    "contactSupport": "Contactar a Yumina",
+    "contactSupport": "Contactar an AtelierStories",
     "messageOfficial": "Enviar mensaje a {{username}}",
     "emailSupport": "Correo de soporte",
     "emailCopied": "Correo copiado: {{email}}"

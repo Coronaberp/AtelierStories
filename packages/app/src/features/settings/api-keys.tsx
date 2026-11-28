@@ -1,3 +1,6 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { ApiKeyMetadata, PromptPostProcessing } from "@yumina/shared";
 import { EndpointCreativitySettings, useEndpointSampling } from "./endpoint-creativity-settings";
@@ -194,7 +197,7 @@ export function ApiKeysSettings() {
       const body = await res.json().catch(() => null);
       const selection = parseContentEndpointSelection(body?.data);
       if (!res.ok || !selection) {
-        throw new Error("Endpoint settings are unavailable. Make sure the Yumina backend is up to date.");
+        throw new Error("Endpoint settings are unavailable. Make sure the AtelierStories backend is up to date.");
       }
       setEndpoints(selection);
       setEndpointError(null);
@@ -265,7 +268,7 @@ export function ApiKeysSettings() {
       });
       const body = await res.json().catch(() => null);
       const selection = parseContentEndpointSelection(body?.data);
-      if (!res.ok || !selection) throw new Error(body?.error ?? "Could not save endpoint settings. Make sure the Yumina backend is up to date.");
+      if (!res.ok || !selection) throw new Error(body?.error ?? "Could not save endpoint settings. Make sure the AtelierStories backend is up to date.");
       setEndpoints(selection);
       if (kind === "sfw") {
         await useConfigStore.getState().syncFromServer({seedMissing:false});
@@ -347,6 +350,7 @@ export function ApiKeysSettings() {
         if (wasActive) setOptimisticActiveId(undefined);
         feedback.error(t("apiKeys.deleteFailed"), {
           label: t("action.retry", { ns: "common" }),
+          requireHold: true,
           onClick: () => void commitDelete(entry, index, wasActive),
         });
       }
@@ -948,13 +952,13 @@ export function ProfileEditor({
           className="profile-overview-input-surface flex-1 border-white/10 text-sm font-medium"
           maxLength={64}
         />
-        {!manageOnly && <button
+        {!manageOnly && <HoldToConfirm
           onClick={onDelete}
           className="hover-surface flex h-7 w-7 items-center justify-center rounded-md text-sub/40 hover:text-destructive"
           title={t("apiKeys.deleteProfile")}
         >
           <Trash2 className="h-3.5 w-3.5" />
-        </button>}
+        </HoldToConfirm>}
       </div>
 
       {/* ── Custom endpoint fields ── */}
@@ -1369,23 +1373,17 @@ function AdditionalParamsDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-[560px] mx-4 max-h-[80vh] flex flex-col rounded-2xl border border-white/[0.08] bg-card shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={t("apiKeys.additionalParamsTitle")} overlayClassName="z-[80]" className="max-w-[560px] max-h-[80vh] flex flex-col p-0 gap-0 z-[80]" onClick={(e) => e.stopPropagation()}>
+        <ModalHeader asChild><div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
           <div className="flex items-center gap-2">
             <Sliders className="h-4 w-4 text-violet-300" />
             <h3 className="text-sm font-semibold text-foreground">{t("apiKeys.additionalParamsTitle")}</h3>
           </div>
-          <button onClick={onClose} className="rounded-md p-1 text-sub/40 hover:bg-white/5 hover:text-main">
+          <button data-vn-dialog-close="" aria-label={t("common:action.close", "Close")} onClick={onClose} className="rounded-md p-1 text-sub/40 hover:bg-white/5 hover:text-main">
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </div></ModalHeader>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           <p className="text-[11px] text-sub/60">
@@ -1418,7 +1416,7 @@ function AdditionalParamsDialog({
             label={t("apiKeys.includeHeaders")}
             description={t("apiKeys.includeHeadersDesc")}
             exampleLabel={t("apiKeys.exampleLabel")}
-            example='{"X-Title": "Yumina", "X-Group": "private"}'
+            example='{"X-Title": "AtelierStories", "X-Group": "private"}'
             value={headers}
             onChange={setHeaders}
             error={errors.headers}
@@ -1435,8 +1433,8 @@ function AdditionalParamsDialog({
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }
 

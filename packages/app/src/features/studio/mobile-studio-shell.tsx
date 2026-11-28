@@ -1,3 +1,10 @@
+import "./card-workspace.css";
+import { PersonasSection } from "../editor/sections/personas";
+import { RoutesSection } from "../editor/sections/routes";
+import { EndingsSection } from "../editor/sections/endings";
+import { StudioBanner } from "./studio-banner";
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -5,6 +12,9 @@ import { navigateBackSafely } from "@/lib/safe-back";
 import type { IDockviewPanelProps } from "dockview-react";
 import {
   ArrowLeft,
+  ContactRound,
+  Flag,
+  GitBranch,
   Check,
   ChevronDown,
   ChevronRight,
@@ -40,6 +50,7 @@ import type { YuminaBundle } from "@yumina/engine";
 import { BundleCreator, BundleImporter, ImportBundleModal, WorldPublishModal } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
 import { ExportCardMenu } from "../editor/export-card-menu";
+import { LocalPublicationControl } from "../editor/local-publication-control";
 import { ReviewStateControl } from "../editor/review-state-control";
 import { feedback } from "@/lib/feedback";
 import { AudioSection } from "../editor/sections/audio";
@@ -64,6 +75,20 @@ import type { ToolCall } from "./lib/types";
 import { buildReviewDiffTokens } from "./lib/review-diff";
 
 
+import { FirstMessageSection } from "../editor/sections/first-message";
+import { ChaptersSection } from "../editor/sections/chapters";
+import { ComponentsSection } from "../editor/sections/components";
+import { CharacterShowcaseSection } from "../editor/sections/character-showcase";
+import { VnSpritesSection, VnBackgroundsSection } from "../editor/sections/visual-novel";
+import { OverviewSection } from "../editor/sections/overview";
+
+const tabSections = {
+  chapters: ChaptersSection, "first-message": FirstMessageSection, variables: VariablesSection,
+  rules: BehaviorsSection, routes: RoutesSection, endings: EndingsSection, personas: PersonasSection,
+  "custom-ui": ComponentsSection, audio: AudioSection, "character-showcase": CharacterShowcaseSection,
+  "vn-sprites": VnSpritesSection, "vn-backgrounds": VnBackgroundsSection, overview: OverviewSection,
+};
+
 type MobilePane = "active" | "top" | "bottom";
 type MobileWorkspaceMode = "single" | "split" | "review";
 
@@ -82,7 +107,7 @@ type MobileStudioPanelId =
   | "overview"
   | "playtest"
   | "sidebar"
-  | "marketplace";
+  | "marketplace" | "personas" | "routes" | "endings";
 
 type MobileLayoutState = {
   mode: MobileWorkspaceMode;
@@ -126,6 +151,7 @@ const MOBILE_PANEL_COMPONENTS: Record<MobileStudioPanelId, React.FC<IDockviewPan
   overview: OverviewPanel,
   playtest: PlaytestPanel,
   sidebar: SidebarPanel,
+  personas: PersonasSection, routes: RoutesSection, endings: EndingsSection,
   marketplace: BundlesPanel,
 };
 
@@ -144,6 +170,7 @@ const MOBILE_PANEL_LABEL_KEYS: Record<MobileStudioPanelId, string> = {
   overview: "studio.panels.overview",
   playtest: "studio.panels.playtest",
   sidebar: "studio.panels.previewControls",
+  personas: "sections.personas", routes: "sections.routes", endings: "sections.endings",
   marketplace: "studio.panels.marketplace",
 };
 
@@ -469,15 +496,9 @@ function MobilePanelPicker({
   if (!open || !pane) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center bg-black/55 px-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] w-full overflow-hidden rounded-3xl border border-border/80 bg-background shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={t("studio.mobile.choosePanel")} overlayClassName="z-50" className="max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] overflow-hidden p-0 gap-0 z-50" onClick={(event) => event.stopPropagation()}>
+        <ModalHeader asChild><div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
           <div>
             <div className="text-sm font-semibold text-foreground">{t("studio.mobile.choosePanel")}</div>
             <div className="text-xs text-muted-foreground">
@@ -488,14 +509,14 @@ function MobilePanelPicker({
                   : t("studio.mobile.bottomPane")}
             </div>
           </div>
-          <button
+          <button data-vn-dialog-close="" aria-label={t("common:action.close", "Close")}
             type="button"
             onClick={onClose}
             className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border/70 text-muted-foreground"
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </div></ModalHeader>
         <div className="max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-5.75rem)] space-y-3 overflow-y-auto px-4 py-3">
           {groups.map(group => (
             <div key={group.labelKey} className="space-y-2">
@@ -533,8 +554,8 @@ function MobilePanelPicker({
             </div>
           ))}
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }
 
@@ -652,6 +673,15 @@ export function MobileStudioShell() {
   const pendingVisualizationTask = useStudioStore(s => s.pendingVisualizationTask);
   const setMode = useStudioStore(s => s.setMode);
   const [layout, setLayout] = useState<MobileLayoutState>(() => loadMobileLayout(serverWorldId));
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [entryId, setEntryId] = useState<string>();
+  const [manageLore, setManageLore] = useState(false);
+  const [search, setSearch] = useState("");
+  const pinKey = "studio-card-tabs-" + serverWorldId;
+  const [pinned, setPinned] = useState<MobileStudioPanelId[]>(() => {
+    try { return (JSON.parse(localStorage.getItem(pinKey) || '["lorebook"]') as string[]).filter(isMobileStudioPanelId); }
+    catch { return ["lorebook"]; }
+  });
   const [focusedPane, setFocusedPane] = useState<MobilePane | null>(null);
   const [pickerPane, setPickerPane] = useState<MobilePane | null>(null);
   const [reviewPayload, setReviewPayload] = useState<MobileReviewPayload | null>(null);
@@ -664,7 +694,7 @@ export function MobileStudioShell() {
   const apiBase = import.meta.env.VITE_API_URL || "";
 
   useEffect(() => {
-    setLayout(loadMobileLayout(serverWorldId));
+    setLayout({ ...loadMobileLayout(serverWorldId), mode: "single", activePanel: "ai-chat" });
     setFocusedPane(null);
     setPickerPane(null);
     setReviewPayload(null);
@@ -863,14 +893,38 @@ export function MobileStudioShell() {
   const focusedPanel = focusedPane === "top" ? topPanel : focusedPane === "bottom" ? bottomPanel : null;
   const pickerCurrentPanel = pickerPane === "active" ? activePanel : pickerPane === "top" ? topPanel : bottomPanel;
 
+  function openTab(id: MobileStudioPanelId) {
+    setCatalogOpen(false);
+    setManageLore(false);
+    setReviewPayload(null);
+    setMode(id === "playtest" ? "playtest" : "edit");
+    updateLayout({ mode: "single", activePanel: id });
+    if (!["ai-chat", "playtest"].includes(id) && !pinned.includes(id)) {
+      const next = [...pinned, id];
+      setPinned(next);
+      localStorage.setItem(pinKey, JSON.stringify(next));
+    }
+  }
+  function closeTab(id: MobileStudioPanelId) {
+    const index = pinned.indexOf(id);
+    const next = pinned.filter(panel => panel !== id);
+    setPinned(next);
+    localStorage.setItem(pinKey, JSON.stringify(next));
+    if (activePanel === id) openTab(next[index] ?? next[index - 1] ?? "ai-chat");
+  }
+  const TabSection = tabSections[activePanel as keyof typeof tabSections];
+  const groups = getStudioPanelMenuGroups(worldDraft.rootComponent);
+  const lore = worldDraft.entries.filter(entry => entry.role !== "greeting");
+  const label = (id: MobileStudioPanelId) => t(MOBILE_PANEL_LABEL_KEYS[id] as never);
   return (
-    <div className="mobile-studio-shell flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden overscroll-none bg-background">
+    <div className="card-workspace mobile-studio-shell flex h-full min-h-0 w-full flex-col overflow-hidden overscroll-none bg-background">
       <div
         className={cn(
-          "shrink-0 border-b px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] transition-colors",
+          "relative isolate shrink-0 border-b px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] transition-colors",
           isPlaytest ? "border-emerald-500/40 bg-emerald-950/10" : "border-border bg-background/95",
         )}
       >
+        <StudioBanner src={worldDraft.bannerImageUrl} crop={worldDraft.bannerCrop} />
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -878,7 +932,7 @@ export function MobileStudioShell() {
               saveMobileLayout(serverWorldId, layout);
               navigateBackSafely(
                 router.history,
-                serverWorldId ? `/app/worlds/${encodeURIComponent(serverWorldId)}/edit` : "/app/library",
+                serverWorldId ? `/app/library?worldId=${encodeURIComponent(serverWorldId)}` : "/app/library",
               );
             }}
             className="hover-surface inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground"
@@ -888,6 +942,7 @@ export function MobileStudioShell() {
           </button>
 
           <div className="min-w-0 flex-1">
+            <small>World library</small>
             <input
               type="text"
               value={worldDraft.name}
@@ -958,6 +1013,7 @@ export function MobileStudioShell() {
             )}
           </div>
 
+          <button className="studio-preview" onClick={() => openTab(isPlaytest ? "ai-chat" : "playtest")}><Play size={15}/>{isPlaytest ? "Edit" : "Preview"}</button>
           <button
             type="button"
             onClick={undo}
@@ -1036,6 +1092,10 @@ export function MobileStudioShell() {
           )}
         </div>
 
+        {!readOnlyInspect && !features.publishing && (
+          <LocalPublicationControl updateOnly size="sm" className="mt-2 w-full justify-center" />
+        )}
+
         {/* Marketplace CTA — slim primary-tinted row mirrors the simple editor's
             "browse community bundles" card. Hidden once marketplace is the
             active panel so the row doesn't shout at users already there. */}
@@ -1056,8 +1116,27 @@ export function MobileStudioShell() {
 
       </div>
 
-      <div ref={splitContainerRef} className="min-h-0 flex-1 overflow-hidden p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-        {workspaceMode === "review" && reviewPayload ? (
+      <nav aria-label="Card workspace" className="card-tabs">
+        <button aria-pressed={!catalogOpen && activePanel === "ai-chat"} onClick={() => openTab("ai-chat")}><img src="/little-idot.png" alt="" />Little Idot</button>
+        {pinned.map(id => <span className="inline-flex shrink-0" key={id}>
+          <button aria-pressed={!catalogOpen && activePanel === id} onClick={() => openTab(id)}>{label(id)}</button>
+          <button className="card-tab-close" aria-label={`Close ${label(id)}`} title={`Close ${label(id)}`} onClick={() => closeTab(id)}><X size={14}/></button>
+        </span>)}
+        <button aria-pressed={catalogOpen} onClick={() => setCatalogOpen(open => !open)}>＋ Panels</button>
+      </nav>
+      <div ref={splitContainerRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+        <div className="card-chat" hidden={catalogOpen || workspaceMode !== "single" || activePanel !== "ai-chat"}>
+          <MobilePanelRenderer panelId="ai-chat"/>
+        </div>
+        {catalogOpen ? <section className="card-catalog">
+          {groups.map(group => <section key={group.labelKey}><h2>{t(group.labelKey as never)}</h2>
+            <div className="card-catalog-options">
+              {group.items.map(item => <button type="button" key={item.id} onClick={() => openTab(item.id as MobileStudioPanelId)}><item.icon size={18} aria-hidden="true"/>{t(item.labelKey as never)}</button>)}
+              {group.labelKey === "studio.groups.story" && ([["personas", ContactRound], ["routes", GitBranch], ["endings", Flag]] as const).map(([id, Icon]) =>
+                <button type="button" key={id} onClick={() => openTab(id)}><Icon size={18} aria-hidden="true"/>{label(id)}</button>)}
+            </div>
+          </section>)}
+        </section> : workspaceMode === "review" && reviewPayload ? (
           <MobileReviewFrame
             review={reviewPayload}
             loading={reviewLoading}
@@ -1065,13 +1144,24 @@ export function MobileStudioShell() {
             onOpenSplit={openSplitWorkspace}
           />
         ) : workspaceMode === "single" ? (
-          <MobilePaneFrame
-            pane="active"
-            panelId={activePanel}
-            focused={false}
-            onPickPanel={setPickerPane}
-            onFocus={openSplitWorkspace}
-          />
+          <>
+            {activePanel !== "playtest" && <aside className={cn("card-lore", activePanel === "lorebook" && !entryId && !manageLore && "card-lore-mobile")}>
+              <h2>Lorebook <small>{lore.length}</small></h2>
+              <button type="button" onClick={() => {openTab("lorebook"); setManageLore(true);}}>Manage entries</button>
+              <input type="search" placeholder="Find an entry…" aria-label="Find a lorebook entry" value={search} onChange={e => setSearch(e.target.value)}/>
+              {[...new Set(lore.map(e => e.role))].map(role => {
+                const matches = lore.filter(e => e.role === role && e.name.toLowerCase().includes(search.toLowerCase()));
+                return matches.length > 0 && <section key={role}><h3>{role}</h3>{matches.map(e => <button key={e.id} onClick={() => {setEntryId(e.id); openTab("lorebook");}}>{e.name}</button>)}</section>;
+              })}
+            </aside>}
+            {activePanel !== "ai-chat" && <main className="card-panel" key={activePanel}>
+              {activePanel === "lorebook" ? (manageLore ? <EntriesSection compact mobileListMode/> : entryId ? <EntriesSection key={entryId} initialEntryId={entryId} onEntrySelect={id => setEntryId(id ?? undefined)}/> : <p className="card-entry-prompt">Select a lorebook entry.</p>) : TabSection ? <div className="card-tab-sheet"><TabSection/></div> : <MobilePanelRenderer panelId={activePanel}/>}
+            </main>}
+            {activePanel !== "ai-chat" && activePanel !== "playtest" && <button className="card-ask" title="Ask Little Idot about this card" aria-label="Ask Little Idot about this card" onClick={() => {
+              openTab("ai-chat");
+              requestAnimationFrame(() => window.dispatchEvent(new Event("studio:open-composer")));
+            }}><img src="/little-idot.png" alt=""/></button>}
+          </>
         ) : focusedPanel ? (
           <MobilePaneFrame
             pane={focusedPane ?? "top"}

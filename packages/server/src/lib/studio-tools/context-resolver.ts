@@ -288,7 +288,7 @@ function buildInventory(world: WorldDefinition, assets: AssetSummary[], thumbnai
         : "";
       const tags = toStringArray(e.tags);
       const tagStr = tags.length ? ` tags=[${tags.join(", ")}]` : "";
-      const condStr = e.conditions.length > 0
+      const condStr = Array.isArray(e.conditions) && e.conditions.length > 0
         ? ` conditions=[${e.conditions.map((c) => `${c.variableId} ${c.operator} ${c.value}`).join("; ")}]`
         : "";
       const ivKeys = e.initialVariables ? Object.keys(e.initialVariables) : [];
@@ -484,7 +484,7 @@ function buildPreloadedContent(
       if (e.alwaysSend) parts.push(`  alwaysSend: true`);
       const entryKw = toStringArray(e.keywords);
       if (entryKw.length > 0) parts.push(`  keywords: [${entryKw.join(", ")}]`);
-      if (e.conditions.length > 0) {
+      if (Array.isArray(e.conditions) && e.conditions.length > 0) {
         parts.push(`  conditions (${e.conditionLogic}): ${e.conditions.map((c) => `${c.variableId} ${c.operator} ${c.value}`).join("; ")}`);
       }
       const entryTags = toStringArray(e.tags);
@@ -677,7 +677,7 @@ export async function resolveContext(
 
   // Match custom UI if request mentions UI-related terms
   const uiKeywords = ["component", "renderer", "ui", "tsx", "interface", "hud", "overlay", "panel", "screen", "visual", "display",
-    "status", "visualization", "visualizations", "showcase", "css", "状态", "狀態", "可视化", "視覺化",
+    "status", "stats", "visualization", "visualizations", "currency", "denominations", "wallet", "relationship track", "showcase", "css", "状态", "狀態", "可视化", "視覺化",
     "前端", "界面", "组件", "样式", "背景", "显示", "渲染", "主题", "皮肤", "外观"];
   // Also match if the request mentions a specific rootComponent filename
   const rcFileNames = world.rootComponent

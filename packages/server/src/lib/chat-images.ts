@@ -83,7 +83,7 @@ async function completionImage(url: string): Promise<ChatImageInput> {
   // arbitrary user URL or follow redirects into internal services.
   const parsed = new URL(url, PUBLIC_ORIGIN);
   if (parsed.origin !== new URL(PUBLIC_ORIGIN).origin || !parsed.pathname.startsWith("/cdn/key/")) {
-    throw new Error("Pass image bytes as a data URL, attachments, or a Yumina CDN image URL.");
+    throw new Error("Pass image bytes as a data URL, attachments, or an AtelierStories CDN image URL.");
   }
   const key = Buffer.from(parsed.pathname.slice("/cdn/key/".length), "base64url").toString("utf8");
   if (!/^(worlds|reports|studio-chat|users|bundles|dm|community)\//.test(key) || key.includes("..")) throw new Error("Invalid image URL.");

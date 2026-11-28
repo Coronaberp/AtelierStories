@@ -1,4 +1,5 @@
-import { statusItems, statusPips, statusRange, statusText, statusValue } from "./status-data";
+import React from "react";
+import { formatStatusCurrency, statusItems, statusPips, statusRange, statusText, statusValue } from "./status-data";
 import { StatusGauge } from "./status-gauge";
 
 function useChange(value, increaseOnly = false) {
@@ -39,12 +40,13 @@ function SceneBadge({ field, value }) {
   </span><span key={revision} className={revision ? "vn-status-changed" : ""}>{text}</span></div>;
 }
 
-export function StatusWidget({ field, variables }) {
+export function StatusWidget({ field, variables, classic = false }) {
   const value = statusValue(variables, field.variableId, field.path);
   const range = statusRange(field, variables);
   const level = field.levelVariableId ? statusValue(variables, field.levelVariableId, field.levelPath) : undefined;
   const levelUp = useChange(level, true);
   const revision = useChange(statusText(value));
+  if (field.format === "currency") return <div className="vn-status-currency">{formatStatusCurrency(value, field.currency)}</div>;
   if (field.format === "gauge" || field.format === "xp-ring") return <StatusGauge field={field} range={range} ring={field.format === "xp-ring"} level={level} glow={levelUp} />;
   if (field.format === "bar" || field.format === "resource") {
     const valid = range.value !== null && range.max > range.min;
@@ -53,8 +55,32 @@ export function StatusWidget({ field, variables }) {
       <div className="vn-status-fill" style={{ width: `${range.percent}%` }} /><span>{statusText(range.value)} / {range.max}</span>
     </div>;
   }
-  if (field.format === "segments" || field.format === "pips") {
+  if (field.format === "affinity" || field.format === "segments" || field.format === "pips") {
     const pips = statusPips(range, field.pipCount);
+    if (field.format === "affinity") {
+      const value = range.value;
+      if (field.affinityCaps) {
+        const reading = value !== null && range.cap ? `${value < 0 ? "Declining " : ""}${Math.abs(value)} / ${range.cap}` : statusText(value);
+        const fill = value !== null && range.cap ? Math.min(100, Math.abs(value) / range.cap * 100) : 0;
+        const standing = typeof level === "string" && level ? level : "—";
+        return <div className="classic-affinity">
+          <span>{standing}</span><b>{reading}</b>
+          <div className="status-standing-track" data-declining={value < 0} role="img" aria-label={`${field.label}: ${standing}, ${reading}`}>
+            <i style={{ width: fill + "%" }} />
+          </div>
+        </div>;
+      }
+      const direction = value === null ? "Unknown" : value < 0 ? "Hostile" : value > 0 ? "Close" : "Neutral";
+      const reading = `${value !== null && value > 0 ? "+" : ""}${statusText(value)}`;
+      const extent = value === null ? 0 : Math.min(1, Math.abs(value) / (Math.abs(value < 0 ? range.min : range.max) || 1)) * 50;
+      return <div className="classic-affinity">
+        <span>{direction}</span><b>{reading}</b>
+        <div className="classic-affinity-track" role="img" aria-label={field.label + ": " + reading + " · " + direction}>
+          <i style={{left: value < 0 ? (50 - extent) + "%" : "50%", width: extent + "%"}} />
+          <em style={{left: (50 + (value < 0 ? -extent : extent)) + "%"}} />
+        </div>
+      </div>;
+    }
     if (field.format === "pips" && pips.signed) {
       const icon = field.pipShape === "star" ? "★" : field.pipShape === "diamond" ? "◆" : "♥";
       return <div className="vn-status-pips vn-status-signed-pips" aria-label={`${field.label}: ${statusText(range.value)} / ${range.max}`}>
@@ -82,6 +108,10 @@ export function StatusWidget({ field, variables }) {
 }
 
 export const widgetStyles = `
+.vn-status-currency{font-size:clamp(16px,3cqw,22px);line-height:1.35;color:#f0e5ce;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.status-standing-track{grid-column:1/-1;height:5px;border-radius:3px;background:#4b4336;overflow:hidden}
+.status-standing-track i{display:block;height:100%;border-radius:inherit;background:var(--field-color)}
+.status-standing-track[data-declining=true] i{background:#15100d;box-shadow:inset 0 0 0 1px #967b5b}
 .vn-status-pips-meter{display:flex;gap:4px;min-width:0;max-width:100%}
 .vn-status-signed-pips .vn-status-pips-meter i{font-style:normal;font-size:clamp(12px,3vw,20px);color:#b69a6955;transition:color .3s ease}
 .vn-status-signed-pips .vn-status-pips-meter[data-negative=true] i[data-filled=true]{color:#15100d;text-shadow:0 0 1px #c8b17e,0 0 2px #c8b17e}

@@ -20,6 +20,7 @@ test("existing persona editor adds, saves, reloads and removes custom entries wi
   let imageImport: PersonaImageImport | null = null;
   const shell = ({ children }: { children: ReactNode }) => createElement("div", null, children);
   const modules: Record<string, unknown> = {
+    "./story-persona-review": { StoryPersonaReview: () => null },
     "react-i18next": { useTranslation: () => ({ t: (key: string) => key }) },
     "@/components/image-import-dialog": { ImageImportDialog: (props: PersonaImageImport) => { imageImport = props; return createElement("button", { id: "confirm-import", onClick: () => props.onImport([new File(["image"], "normal.png", { type: "image/png" })], { signal: new AbortController().signal, onProgress() {} }) }, "Confirm image"); } },
     "@/components/ui/dialog": { Dialog: ({ open, children }: { open: boolean; children: ReactNode }) => open ? createElement("div", null, children) : null, DialogContent: shell, DialogTitle: shell },
@@ -52,7 +53,7 @@ test("existing persona editor adds, saves, reloads and removes custom entries wi
     }
     await act(async () => dom.window.document.querySelector<HTMLButtonElement>('button[aria-label="Upload normal sprite"]')!.click());
     assert.ok(imageImport, "sprite upload must open the common image dialog before changing the persona");
-    assert.equal((imageImport as PersonaImageImport).crop, "none");
+    assert.equal((imageImport as PersonaImageImport).crop, undefined);
     assert.equal((imageImport as PersonaImageImport).preserveOriginal, true);
     assert.equal((imageImport as PersonaImageImport).maxBytes, Infinity);
     await act(async () => dom.window.document.querySelector<HTMLButtonElement>("#confirm-import")!.click());

@@ -1,6 +1,6 @@
 # Supporting Creators
 
-Yumina creators put real work into their worlds. If a world made your week, you can give them something back -- either real money or in-platform **mushies**. Both flow to the creator; the platform takes a flat 20% fee on money tips and nothing on mushie gifts.
+AtelierStories creators put real work into their worlds. If a world made your week, you can give them something back -- either real money or in-platform **mushies**. Both flow to the creator; the platform takes a flat 20% fee on money tips and nothing on mushie gifts.
 
 ## Two ways to support
 
@@ -77,7 +77,7 @@ $1 for money tips, 50 mushies for gifts.
 **Can creators block tips?**  
 The Support button is automatically hidden on profiles without any published worlds.
 
-**Does Yumina take a cut of mushie gifts?**  
+**Does AtelierStories take a cut of mushie gifts?**  
 No. The full mushie amount transfers from your wallet to the creator's.
 
 **Where do creators see this?**  

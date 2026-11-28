@@ -30,7 +30,7 @@ const vite = await createServer({
 });
 const { useChatStore: store } = await vite.ssrLoadModule("/src/stores/chat.ts") as typeof import("./chat");
 const history = await vite.ssrLoadModule("/src/lib/session-history-operations.ts") as typeof import("../lib/session-history-operations");
-const { starts } = await vite.ssrLoadModule("@/lib/sse") as { starts: Array<{ url: string; controller: AbortController; options: { callbacks: { onDone: (data: Record<string, unknown>) => void } } }> };
+const { starts } = await vite.ssrLoadModule("@/lib/sse") as { starts: Array<{ url: string; controller: AbortController; options: { body: Record<string, unknown>; callbacks: { onDone: (data: Record<string, unknown>) => void } } }> };
 const session: SessionData = { id: "history-session", worldId: "world", state: { variables: {} }, createdAt: "", updatedAt: "" };
 const reply: Message = { id: "reply", sessionId: session.id, role: "assistant", status: "complete", content: "Original reply", createdAt: "" };
 
@@ -41,6 +41,21 @@ beforeEach(() => {
   store.setState({ session, messages: [reply], gameState: { hp: 9 }, storyProgress: { status: "playing" }, isStreaming: false, readOnly: false, modelFallback: null, refreshMessages: async () => true });
 });
 after(async () => { globalThis.fetch = originalFetch; await vite.close(); });
+
+for (const action of ["regenerate", "continue"] as const) {
+  for (const directions of [undefined, "Keep the reply quiet."]) {
+    test(`${action} sends ${directions ? "optional directions" : "an empty command"}`, async () => {
+      if (action === "regenerate") store.getState().regenerateMessage(reply.id, "model", undefined, directions);
+      else store.getState().continueLastMessage("model", undefined, directions);
+      await history.whenSessionHistorySettled(session.id);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(starts.length, 1);
+      assert.equal(starts[0]!.options.body.directions, directions);
+      if (action === "continue") assert.equal(starts[0]!.options.body.continue, true);
+      store.getState().stopGeneration();
+    });
+  }
+}
 
 for (const action of ["send", "regenerate", "continue"] as const) {
   test(`${action} waits for accepted revert before opening generation`, async () => {

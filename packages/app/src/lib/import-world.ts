@@ -146,7 +146,7 @@ export function detectFormat(json: unknown): ImportFormat {
     return "yumina";
   }
 
-  // SillyTavern formats — check after Yumina formats. Standalone worldbooks
+  // SillyTavern formats — check after AtelierStories formats. Standalone worldbooks
   // are structurally more specific and must win over the loose V1 card
   // fallback (name + description), because real world_info exports can carry
   // both of those top-level strings alongside an object-mapped entries field.
@@ -195,23 +195,23 @@ export function parseImportedJson(
 
     case "ui-package":
       throw new Error(
-        "This JSON is a Yumina UI package. Import it from Components > Import AI JSON."
+        "This JSON is an AtelierStories UI package. Import it from Components > Import AI JSON."
       );
 
     case "bundle":
       throw new Error(
-        "This JSON is a Yumina bundle. Import it via Bundle Import, not full world import."
+        "This JSON is an AtelierStories bundle. Import it via Bundle Import, not full world import."
       );
 
     default:
       throw new Error(
-        "Unrecognized file format. Expected a Yumina world or character card JSON."
+        "Unrecognized file format. Expected an AtelierStories world or character card JSON."
       );
   }
 }
 
 /**
- * Try to extract a Yumina world or SillyTavern card JSON from a PNG.
+ * Try to extract an AtelierStories world or SillyTavern card JSON from a PNG.
  * Looks at all tEXt/iTXt chunks; prefers our own `yumina` keyword,
  * then ST V3 (`ccv3`), then ST V1/V2 (`chara`). Each is base64 JSON.
  */
@@ -260,7 +260,7 @@ export interface ParsedImport {
   /**
    * For PNG character cards, the image bytes themselves — to upload as the
    * world's cover. The PNG visual IS the cover both in the SillyTavern
-   * convention and in Yumina's own PNG export (which bakes the cover into
+   * convention and in AtelierStories’ own PNG export (which bakes the cover into
    * the image). `null` for JSON imports, which carry no embedded image.
    */
   coverImage: Blob | null;
@@ -287,7 +287,7 @@ export async function parseImportedFile(
     json = JSON.parse(text);
   } catch {
     throw new Error(
-      "Unrecognized file. Expected a Yumina world JSON, character card JSON, or PNG character card.",
+      "Unrecognized file. Expected an AtelierStories world JSON, character card JSON, or PNG character card.",
     );
   }
 
@@ -295,7 +295,7 @@ export async function parseImportedFile(
 }
 
 /**
- * A parsed import that may be EITHER a full world or a Yumina bundle.
+ * A parsed import that may be EITHER a full world or an AtelierStories bundle.
  *
  * `parseImportedFile` throws on bundles ("import via Bundle Import") because the
  * editor's whole-world load can't apply a bundle. The create screen, by
@@ -332,7 +332,7 @@ export async function parseImportedFileFlexible(
       json = JSON.parse(text);
     } catch {
       throw new Error(
-        "Unrecognized file. Expected a Yumina world JSON, bundle JSON, character card JSON, or PNG character card.",
+        "Unrecognized file. Expected an AtelierStories world JSON, bundle JSON, character card JSON, or PNG character card.",
       );
     }
   }

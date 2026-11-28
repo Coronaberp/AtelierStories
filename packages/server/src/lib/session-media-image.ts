@@ -6,7 +6,7 @@ export const MEDIA_INPUT_LIMIT = 16 * 1024 * 1024;
 export const MEDIA_OUTPUT_LIMIT = 16 * 1024 * 1024;
 export const MEDIA_THUMB_LIMIT = 128 * 1024;
 export const MEDIA_RESERVATION = MEDIA_OUTPUT_LIMIT + MEDIA_THUMB_LIMIT;
-export const MEDIA_MIMES = ["image/jpeg", "image/png", "image/webp"];
+export const MEDIA_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MEDIA_PIXEL_LIMIT = 40000000;
 const MEDIA_FRAME_LIMIT = 1000;
 let active = 0;
@@ -22,7 +22,7 @@ export async function prepareSessionImage(input: Buffer) {
         const info = await sharp(input, options).metadata();
         // libvips cannot validate every APNG frame. Keep the existing explicit
         // rejection rather than mistake its first-frame metadata for a still.
-        if (!["jpeg", "png", "webp"].includes(info.format ?? "") || isAnimatedPng(input)) {
+        if (!["jpeg", "png", "webp", "gif"].includes(info.format ?? "") || isAnimatedPng(input)) {
             throw new Error("MEDIA_UNSUPPORTED_IMAGE");
         }
         const pages = info.pages ?? 1, frameHeight = info.pageHeight ?? info.height;

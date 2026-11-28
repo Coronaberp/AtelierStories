@@ -23,7 +23,7 @@ export const corsMiddleware = cors({
     ? (origin) => origin
     : (origin) => (origin && ALLOWED_ORIGINS.has(origin) ? origin : env.APP_URL),
   allowHeaders: ["Content-Type", "Authorization", "X-Yumina-Wallet-Version", "X-Discovery-Account"],
-  exposeHeaders: ["X-Agent-Run-Id", "Date"],
+  exposeHeaders: ["X-Agent-Run-Id", "Date", "X-Image-Animated", "X-Image-Skip-Crop"],
   allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   credentials: true,
   maxAge: 86400,

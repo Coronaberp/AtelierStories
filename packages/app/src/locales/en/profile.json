@@ -126,12 +126,12 @@
     "recallMemoryDesc": "Automatic uses the space left after essential rules, current state, recent conversation, and the reply reserve. A number sets an additional recall ceiling; a per-chat ceiling in Menu → Memory takes precedence."
   },
   "aiProvider": {
-    "yuminaApi": "Yumina API",
-    "powered": "Powered by Yumina",
+    "yuminaApi": "AtelierStories API",
+    "powered": "Powered by AtelierStories",
     "privateKey": "Private Key",
     "noLimits": "No limits, your bill",
     "model": "Model",
-    "availableModels": "Available models on the Yumina API",
+    "availableModels": "Available models on the AtelierStories API",
     "changeModel": "Change",
     "bestOverall": "Best overall",
     "fastCapable": "Fast & capable",
@@ -334,7 +334,7 @@
     "privateApiMode": "Private API Mode",
     "privateApiDesc": "No rate limits, no usage tracking — billed directly to your provider",
     "confirmSwitchPrivate": "Switch to Private Key? You'll need your own API key and be billed by your provider.",
-    "confirmSwitchOfficial": "Switch to Yumina API? Your usage will be deducted from your mushie credits.",
+    "confirmSwitchOfficial": "Switch to AtelierStories API? Your usage will be deducted from your mushie credits.",
     "tiers": {
       "budget": "Budget",
       "standard": "Standard",
@@ -492,12 +492,12 @@
     "ollamaUrlLabel": "Ollama server URL",
     "ollamaUrlKeepExisting": " (leave blank to keep existing URL)",
     "ollamaUrlSaved": "Saved URL ({{label}})",
-    "ollamaHelpTitle": "Hosted Yumina needs a reachable Ollama URL",
+    "ollamaHelpTitle": "Hosted AtelierStories needs a reachable Ollama URL",
     "ollamaHelpStep1": "Expose your Ollama server with a public HTTPS tunnel or reverse proxy, for example:",
     "ollamaHelpStep2": "Paste the tunnel root URL here. Do not add /api/tags or /api/chat.",
-    "ollamaHelpStep3": "Click Connect. Yumina will fetch /api/tags and use /api/chat when you chat.",
+    "ollamaHelpStep3": "Click Connect. AtelierStories will fetch /api/tags and use /api/chat when you chat.",
     "ollamaHelpStep4": "Keep the tunnel URL private, and stop or protect the tunnel when you are not using it.",
-    "ollamaLocalhostWarning": "localhost only works when the Yumina server is running on the same machine as Ollama. On yumina.io, use the public tunnel URL instead.",
+    "ollamaLocalhostWarning": "localhost only works when the AtelierStories server is running on the same machine as Ollama. For a remote AtelierStories server, use a public tunnel URL instead.",
     "cancel": "Cancel",
     "create": "Create",
     "save": "Save",
@@ -928,7 +928,7 @@
     "partnerBadge": "Partner",
     "openDashboard": "Open dashboard",
     "seeRewards": "Invite code and rewards",
-    "partnerTitle": "You're a Yumina promotion partner",
+    "partnerTitle": "You're an AtelierStories promotion partner",
     "partnerDesc": "Your invite page shows full analytics: how many people signed up with your code, how many became active, and the daily trend.",
     "title": "Promotion Analytics",
     "subtitle": "How your invites are converting",
@@ -1211,7 +1211,7 @@
       "ineligible": "This reward requires a new eligible account registered during the campaign. Account restrictions can also prevent rewards."
     },
     "welcomeSaved": "One-time welcome: {{amount}} Saved Mushies, with no expiry.",
-    "welcomeIntro": "A friend invited you to Yumina. Review your welcome gift before claiming.",
+    "welcomeIntro": "A friend invited you to AtelierStories. Review your welcome gift before claiming.",
     "welcomeOnce": "One welcome gift per account. Not a monthly allowance.",
     "signUp": "Sign up & claim",
     "signIn": "I already have an account",
@@ -1235,7 +1235,7 @@
     "noneTitle": "No local model found",
     "noneBody": "Install Ollama (or LM Studio, Jan, llama.cpp), pull a model, then check again. A 27B model at 4-bit needs about 24GB of VRAM; smaller models work on less.",
     "downloadOllama": "Download Ollama",
-    "blockedTitle": "{{runtime}} doesn't allow Yumina yet",
+    "blockedTitle": "{{runtime}} doesn't allow AtelierStories yet",
     "readyTitle": "Found {{runtime}} with {{count}} model(s)",
     "readyBody": "Turn this on and your models appear in the model picker. Your browser may ask for permission to reach your local network — allow it.",
     "check": "Check this computer",
@@ -1244,7 +1244,7 @@
     "disable": "Turn off",
     "copied": "Copied",
     "copyFailed": "Couldn't copy — select the text instead",
-    "caveats": "Keep Yumina open while you play — this page is what carries each turn to your model. Local models are weaker at keeping card variables in sync, so cards that lean on stats may drift.",
+    "caveats": "Keep AtelierStories open while you play — this page is what carries each turn to your model. Local models are weaker at keeping card variables in sync, so cards that lean on stats may drift.",
     "pickerTitle": "This computer",
     "pickerOffline": "Can't reach your models",
     "pickerOfflineHint": "Start your runtime, then reconnect.",
@@ -1284,8 +1284,8 @@
         }
       },
       "step2After": "When you see \"success\", it's done. You only download a model once.",
-      "step3Title": "Let Yumina talk to Ollama",
-      "step3Why": "By default Ollama refuses requests from websites, so you have to tell it Yumina is allowed.",
+      "step3Title": "Let AtelierStories talk to Ollama",
+      "step3Why": "By default Ollama refuses requests from websites, so you have to tell it AtelierStories is allowed.",
       "os": {
         "windows": "Windows",
         "mac": "Mac",
@@ -1307,15 +1307,15 @@
         },
         "tab": {
           "q": "Anything to watch out for while playing?",
-          "a": "Keep this Yumina tab open on your computer. Every turn goes through it to reach your model, so replies stop if you close it. Opening Yumina again reconnects automatically."
+          "a": "Keep this AtelierStories tab open on your computer. Every turn goes through it to reach your model, so replies stop if you close it. Opening AtelierStories again reconnects automatically."
         },
         "phone": {
           "q": "Can I play on my phone?",
-          "a": "Yes. With Yumina open on your computer and this feature on, pick your local model there, then play on your phone with the same account. Replies are still generated on your computer."
+          "a": "Yes. With AtelierStories open on your computer and this feature on, pick your local model there, then play on your phone with the same account. Replies are still generated on your computer."
         },
         "privacy": {
           "q": "Where does my chat go?",
-          "a": "Yumina assembles the world and your chat history and hands it, through your browser, to the model on your computer. The reply is saved in your Yumina chat history like any other."
+          "a": "AtelierStories assembles the world and your chat history and hands it, through your browser, to the model on your computer. The reply is saved in your AtelierStories chat history like any other."
         },
         "quality": {
           "q": "How good is it compared to the official models?",
@@ -1339,11 +1339,11 @@
       "doesTitle": "This command does four things",
       "does1Windows": "Installs Ollama: free, open-source software by Ollama Inc., downloaded from ollama.com (about 1.5 GB). Skipped if already installed.",
       "does1Mac": "Installs Ollama: free, open-source software by Ollama Inc., downloaded from ollama.com (about 200 MB), after checking its official signature. Skipped if already installed.",
-      "does2": "Allows Yumina to connect to Ollama.",
+      "does2": "Allows AtelierStories to connect to Ollama.",
       "does3": "Restarts Ollama so the setting takes effect.",
       "does4": "Downloads one Qwen model (by Alibaba, open source, 3.4–17 GB) sized for your graphics card (on a Mac, your memory).",
-      "promiseWindows": "Nothing on your computer is sent to Yumina, and no admin rights are needed. It lists these steps first and only starts when you press Enter.",
-      "promiseMac": "Nothing on your computer is sent to Yumina, and it never asks for your password. It lists these steps first and only starts when you press Enter.",
+      "promiseWindows": "Nothing on your computer is sent to AtelierStories, and no admin rights are needed. It lists these steps first and only starts when you press Enter.",
+      "promiseMac": "Nothing on your computer is sent to AtelierStories, and it never asks for your password. It lists these steps first and only starts when you press Enter.",
       "undoWindows": "To undo: uninstall Ollama in Settings > Apps.",
       "undoMac": "To undo: drag Ollama from Applications to the Trash.",
       "openWindowsTitle": "Open PowerShell",
@@ -1361,7 +1361,7 @@
       "back": "This page notices on its own when it's installed. When your browser asks about your local network, choose Allow, then click \"Turn on\" above.",
       "watching": "Waiting for the install… this page will notice when it's done",
       "found": "Found the model on your computer! Click \"Turn on\" to use it",
-      "scamWarning": "Stay safe: Yumina only ever asks you to run a command here on this settings page, and the address in the command is always the site in your address bar. Any pop-up, \"verify you're human\" page, DM or support agent asking you to paste a command into PowerShell or Terminal is a scam. Don't do it.",
+      "scamWarning": "Stay safe: AtelierStories only ever asks you to run a command here on this settings page, and the address in the command is always the site in your address bar. Any pop-up, \"verify you're human\" page, DM or support agent asking you to paste a command into PowerShell or Terminal is a scam. Don't do it.",
       "faq": {
         "antivirus": {
           "q": "My antivirus blocked it?",
@@ -1388,7 +1388,7 @@
     "picker": {
       "sourceLabel": "This computer",
       "freeChip": "Free",
-      "intro": "Generate replies on your own computer's graphics card, with no Mushies. Set it up once and it's there whenever you open Yumina.",
+      "intro": "Generate replies on your own computer's graphics card, with no Mushies. Set it up once and it's there whenever you open AtelierStories.",
       "pillConnected": "Connected · {{runtime}}",
       "pillOffline": "Can't reach",
       "pillConnecting": "Connecting",
@@ -1399,7 +1399,7 @@
       "step1Hint": "Free app that runs models on your computer",
       "step2": "Download a model",
       "step2Hint": "Pick one for your VRAM, 3–17 GB",
-      "step3": "Connect Yumina",
+      "step3": "Connect AtelierStories",
       "step3Hint": "Click Check, then Allow when asked",
       "modelsCount": "{{count}} models on your computer",
       "tag": {
@@ -1418,14 +1418,14 @@
       "reqMac": "or an Apple silicon Mac · 16 GB+",
       "reqBrowser": "Chrome or Edge",
       "reqDisk": "About 8 GB to download",
-      "phoneBody": "{{model}} runs on your computer. Keep Yumina open there so replies can reach you here. To switch back, change the source at the top right.",
+      "phoneBody": "{{model}} runs on your computer. Keep AtelierStories open there so replies can reach you here. To switch back, change the source at the top right.",
       "footer": "Generated on your own computer",
       "footerFree": "No Mushies",
       "pillOnComputer": "Running on your computer"
     },
     "blockedFixWindows": "Copy the line below, paste it into PowerShell and press Enter (press the Windows key and type PowerShell to open it). It sets things up and restarts Ollama in a few seconds, and this page connects by itself.",
     "blockedFixMac": "Copy the line below, paste it into Terminal and press Enter (press Command and Space, then type Terminal). It sets things up and restarts Ollama in a few seconds, and this page connects by itself.",
-    "blockedWatching": "Waiting for Ollama to let Yumina in; this connects by itself…",
+    "blockedWatching": "Waiting for Ollama to let AtelierStories in; this connects by itself…",
     "blockedNoReboot": "Only the Ollama app restarts, not your computer. Nothing is downloaded or installed.",
     "blockedLinux": "Set OLLAMA_ORIGINS as in step 3 of the setup guide, then restart the Ollama service.",
     "connectedToast": "Connected to {{runtime}} on your computer. Pick a model."
@@ -1469,7 +1469,7 @@
       "m": "m"
     },
     "share": "Share",
-    "shareText": "Join me on Yumina — interactive stories with AI. Sign up with my link and get 300 mushies: {{url}}",
+    "shareText": "Join me on AtelierStories — interactive stories with AI. Sign up with my link and get 300 mushies: {{url}}",
     "poster": {
       "codeLabel": "My invite code",
       "button": "Make poster",
@@ -1590,7 +1590,7 @@
     },
     "full": {
       "whoTitle": "Who can join",
-      "who1": "Every registered Yumina player can take part as an inviter.",
+      "who1": "Every registered AtelierStories player can take part as an inviter.",
       "who2": "Invited friends must be new accounts created during the event, signing up through your invite link, a story link you shared, or your invite code.",
       "who3": "Banned accounts don't count.",
       "ticketsTitle": "How tickets count",
@@ -1618,8 +1618,8 @@
       "f3": "Paying for play on your own second account is allowed — it just has to be a real payment.",
       "termsTitle": "Other terms",
       "x1": "You may be responsible for any taxes on your prize.",
-      "x2": "In case of cheating, system errors or events outside our control, Yumina may adjust, pause or end the event early, and will announce it.",
-      "x3": "Yumina's review decides account eligibility and results. Questions: reply under the Community announcement or contact support."
+      "x2": "In case of cheating, system errors or events outside our control, AtelierStories may adjust, pause or end the event early, and will announce it.",
+      "x3": "AtelierStories’ review decides account eligibility and results. Questions: reply under the Community announcement or contact support."
     },
     "stats": {
       "mine": "My tickets",

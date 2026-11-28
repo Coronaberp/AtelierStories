@@ -1,7 +1,9 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { ImageImportDialog, type ImageImportContext } from "@/components/image-import-dialog";
 import { useSession } from "@/lib/auth-client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Camera, FolderOpen, ImageIcon, Loader2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { CroppedImage } from "@/lib/cover-crop";
 import { DEFAULT_WORLD_BANNER_CROP, normalizeWorldBannerCrop } from "@/lib/world-detail-media";
 import { useEditorStore } from "@/stores/editor";
@@ -12,6 +14,7 @@ import { CoverCropDialog } from "./cover-crop-dialog";
 const REGISTERED_IMAGE = /^@asset:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function PageBannerField() {
+  const { t } = useTranslation("discovery");
   const draft = useEditorStore(s => s.worldDraft);
   const serverWorldId = useEditorStore(s => s.serverWorldId);
   const disabled = useEditorStore(s => s.readOnlyInspect || s.editingLocked || s.guestMode);
@@ -139,11 +142,11 @@ export function PageBannerField() {
 
   return (
     <section aria-labelledby="page-banner-label" aria-describedby="page-banner-description" className="rounded-lg border border-border bg-background p-5">
-      <h3 id="page-banner-label" className="text-sm font-semibold text-foreground">Page banner <span className="font-normal text-muted-foreground">(optional)</span></h3>
-      <p id="page-banner-description" className="mt-1 text-xs leading-relaxed text-muted-foreground">Wide artwork for the top of your world page. Recommended 16:5, such as 1600 × 500. The portrait card cover stays separate.</p>
+      <h3 id="page-banner-label" className="text-sm font-semibold text-foreground">{t("pageBannerLabel", { defaultValue: "Page banner" })} <span className="font-normal text-muted-foreground">({t("pageBannerPublishRequirement", { defaultValue: "required to publish" })})</span></h3>
+      <p id="page-banner-description" className="mt-1 text-xs leading-relaxed text-muted-foreground">{t("pageBannerDescription", { defaultValue: "Wide artwork for the top of your world page. Recommended 16:5, such as 1600 × 500. Drafts can be saved without images; publishing to Discover requires both this banner and a portrait card cover." })}</p>
       <div data-banner-preview className="relative mt-4 aspect-[16/5] w-full overflow-hidden rounded-xl border border-border bg-card">
         {banner ? <CroppedImage src={banner} alt="Page banner preview" crop={crop} className="h-full w-full" /> : (
-          <div className="flex h-full items-center justify-center gap-2 px-3 text-center text-xs text-muted-foreground"><ImageIcon className="h-5 w-5 shrink-0" aria-hidden="true" />Uses the card cover until you add a banner</div>
+          <div className="flex h-full items-center justify-center gap-2 px-3 text-center text-xs text-muted-foreground"><ImageIcon className="h-5 w-5 shrink-0" aria-hidden="true" />{t("pageBannerDraftPlaceholder", { defaultValue: "Draft preview uses the card cover until you add a banner" })}</div>
         )}
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -151,11 +154,11 @@ export function PageBannerField() {
         <button type="button" disabled={disabled || busy} className={buttonClass} onClick={() => void openPicker()}><FolderOpen className="h-4 w-4" aria-hidden="true" />From assets</button>
         {banner && <>
           <button type="button" disabled={disabled || busy} className={buttonClass} onClick={() => setFraming({ src: banner, request: ++request.current })}><ImageIcon className="h-4 w-4" aria-hidden="true" />Adjust banner framing</button>
-          <button type="button" disabled={disabled || busy} className={buttonClass} onClick={() => void remove()}><X className="h-4 w-4" aria-hidden="true" />Remove banner</button>
+          <HoldToConfirm intent="remove" type="button" disabled={disabled || busy} className={buttonClass} onClick={() => void remove()}><X className="h-4 w-4" aria-hidden="true" />Remove banner</HoldToConfirm>
         </>}
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
-      {imageImport !== null && !disabled && <ImageImportDialog title="Upload page banner" crop="none" preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={(files, context) => upload(files, context, imageImport)} onClose={() => { request.current++; setImageImport(null); setBusy(false); }} />}
+      {imageImport !== null && !disabled && <ImageImportDialog title="Upload page banner" preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={(files, context) => upload(files, context, imageImport)} onClose={() => { request.current++; setImageImport(null); setBusy(false); }} />}
       {picker && !disabled && serverWorldId === picker.worldId && <AssetPicker worldId={picker.worldId} filterType="image" onSelect={ref => void applyImage(ref, picker.request)} onClose={() => { request.current++; setPicker(null); }} />}
       {framing && !disabled && <CoverCropDialog src={framing.src} variant="banner" initialBannerCrop={crop} onCancel={() => setFraming(null)} onSave={value => {
         if (!current(framing.request) || useEditorStore.getState().worldDraft.bannerImageUrl !== framing.src || !value.bannerCrop) return;

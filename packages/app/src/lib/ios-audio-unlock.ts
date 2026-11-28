@@ -2,7 +2,7 @@
  * Proactive iOS audio unlock.
  *
  * iOS (Safari, Chrome — all WebKit) rejects `HTMLAudioElement.play()` unless a
- * real user gesture is the *synchronous* ancestor of the call. Yumina almost
+ * real user gesture is the *synchronous* ancestor of the call. AtelierStories almost
  * never satisfies this: the user clicks to enter a world, we navigate, fetch,
  * mount, run effects, load session, set tracks, THEN call `new Audio(url).play()`
  * — by then the original gesture is long out of scope and iOS rejects.

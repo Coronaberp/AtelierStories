@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { useEffect, useState } from "react";
@@ -253,12 +254,12 @@ function ImageProposalForm({ proposal, interactive, onConfirm, onDecline }: Imag
                 <span className="max-w-[60px] truncate text-[9px] text-muted-foreground" title={ref.name}>
                   {t(`studio.aiChat.imageProposal.referenceRole.${ref.role ?? "creator"}`, { defaultValue: ({ identity: "Identity", environment: "Environment", style: "Style", creator: "Your image" } as Record<string, string>)[ref.role ?? "creator"] })}
                 </span>
-                {backgroundJob && proposal.referenceEditable && queued && <button type="button" disabled={removingReference === (ref.assetRef ?? ref.key)}
+                {backgroundJob && proposal.referenceEditable && queued && <HoldToConfirm type="button" disabled={removingReference === (ref.assetRef ?? ref.key)}
                   aria-label={t("studio.aiChat.imageProposal.removeReference", { defaultValue: "Remove {{name}} reference", name: ref.name })}
                   onClick={() => { void removeReference(ref); }}
                   className="rounded p-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50">
                   {removingReference === (ref.assetRef ?? ref.key) ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <X className="h-2.5 w-2.5" />}
-                </button>}
+                </HoldToConfirm>}
               </div>
             </div>)}
           </div>

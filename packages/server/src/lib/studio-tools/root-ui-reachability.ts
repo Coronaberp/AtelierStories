@@ -42,7 +42,7 @@ function resolveReference(specifier: string, parent: string, files: Record<strin
  * imports in comments/strings as proof a sibling is connected. Literal dynamic
  * imports, bare virtual-file references and re-exports count conservatively as references, even though this
  * does not certify the current runtime bundler supports every module form. */
-function references(source: string): { paths: string[]; complete: boolean } {
+function references(source: string): { paths: string[]; complete: boolean; usesChat: boolean } {
   const tree = parse(source, {
     sourceType: "module",
     plugins: ["typescript", "jsx"],
@@ -51,11 +51,16 @@ function references(source: string): { paths: string[]; complete: boolean } {
   });
   const paths: string[] = [];
   let complete = true;
+  let usesChat = false;
   const visit = (value: unknown): void => {
     if (!value || typeof value !== "object") return;
     if (Array.isArray(value)) { for (const item of value) visit(item); return; }
     const node = value as Record<string, unknown>;
     if (typeof node.type !== "string") return;
+    if (node.type === "JSXOpeningElement") {
+      const name = node.name as { type?: string; name?: string } | undefined;
+      if (name?.type === "JSXIdentifier" && name.name === "Chat") usesChat = true;
+    }
     if (node.type === "TSImportType") return;
     const sourceNode = node.source as { type?: string; value?: string } | undefined;
     if (node.type === "ImportDeclaration") {
@@ -80,7 +85,7 @@ function references(source: string): { paths: string[]; complete: boolean } {
     }
   };
   visit(tree.program);
-  return { paths, complete };
+  return { paths, complete, usesChat };
 }
 
 export function analyzeRootUiReachability(root: RootFiles | undefined): RootUiReachability {
@@ -103,6 +108,8 @@ export function analyzeRootUiReachability(root: RootFiles | undefined): RootUiRe
     let refs: ReturnType<typeof references>;
     try { refs = references(source); } catch { return unknown; }
     if (!refs.complete) return unknown;
+    // The platform Chat Stats panel reads this literal config from session data.
+    if (refs.usesChat && Object.hasOwn(root.files, "status-config.ts")) pending.push("status-config.ts");
     for (const specifier of refs.paths) {
       const target = resolveReference(specifier, filename, root.files);
       if (!target && PLATFORM_MODULES.has(specifier)) continue;

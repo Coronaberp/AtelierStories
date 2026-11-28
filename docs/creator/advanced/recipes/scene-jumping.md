@@ -14,7 +14,7 @@ A world with multiple pre-written opening scenes. The player sees the "main" ope
 
 ### How it works
 
-In Yumina, you can create multiple greetings in the editor's **First Message** tab. When a player starts a new session, all greetings get packed as **swipes** (left/right to switch) on the first message. Players can already swipe manually — but what we want is: **let the player jump to a specific greeting with a single button click**.
+In AtelierStories, you can create multiple greetings in the editor's **First Message** tab. When a player starts a new session, all greetings get packed as **swipes** (left/right to switch) on the first message. Players can already swipe manually — but what we want is: **let the player jump to a specific greeting with a single button click**.
 
 That's what the `switchGreeting(index)` API is for — it lets custom components jump directly to the Nth greeting via code.
 
@@ -249,7 +249,7 @@ export default function MyWorld() {
 **Line-by-line explanation:**
 
 - `<Chat renderBubble={...} />` — uses the platform's default chat interface (input box, swipe switching, save points are all built in), you only take over how bubbles render
-- `const api = useYumina()` — gets Yumina's API, letting you read variables, write variables, fire actions, switch greetings
+- `const api = useYumina()` — gets AtelierStories’ API, letting you read variables, write variables, fire actions, switch greetings
 - `api.variables.current_route` — reads the current route variable's value
 - `hasChosen` — if it's not `"none"`, the player has already chosen
 - `msg.contentHtml` — the pre-rendered HTML that renderBubble passes in (Markdown is already processed)
@@ -294,7 +294,7 @@ Add a text input in the chat interface. The player types something in it (e.g., 
 
 ### How it works
 
-Yumina entries support **macro syntax**. You can write `{{variableId}}` in an entry's content — that's a placeholder. Every time the engine builds the prompt to send to the AI, it automatically replaces the placeholder with the variable's current value.
+AtelierStories entries support **macro syntax**. You can write `{{variableId}}` in an entry's content — that's a placeholder. Every time the engine builds the prompt to send to the AI, it automatically replaces the placeholder with the variable's current value.
 
 For example:
 
@@ -442,7 +442,7 @@ const isLastMsg = msg.messageIndex === msgs.length - 1;    // whether this is th
 - `setRuleInput("")` — clear the input after submit
 
 ::: info Why put it inside renderBubble?
-Yumina's Root Component is a TSX file — by default returning `<Chat />` gives you the platform's built-in chat UI. To insert interactive elements (buttons, inputs) into the chat, there are two paths: 1) put them inside `<Chat renderBubble={...} />`, like here, so they render alongside message bubbles; 2) put `<Chat />` and your floating component in a shared flex layout (for sidebars). If you want a fully off-chat full-screen UI (e.g., a pure visual novel), skip `<Chat />` entirely — write your own layout, use `<MessageList />` + `<MessageInput />` directly if needed.
+AtelierStories’ Root Component is a TSX file — by default returning `<Chat />` gives you the platform's built-in chat UI. To insert interactive elements (buttons, inputs) into the chat, there are two paths: 1) put them inside `<Chat renderBubble={...} />`, like here, so they render alongside message bubbles; 2) put `<Chat />` and your floating component in a shared flex layout (for sidebars). If you want a fully off-chat full-screen UI (e.g., a pure visual novel), skip `<Chat />` entirely — write your own layout, use `<MessageList />` + `<MessageInput />` directly if needed.
 :::
 
 ---
@@ -493,7 +493,7 @@ Download this JSON file and import it to try the full experience:
 <a href="/recipe-1-demo.json" download>recipe-1-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → My Worlds → Create New World
+1. Go to AtelierStories → My Worlds → Create New World
 2. In the editor, click "More Actions" → "Import Package"
 3. Select the downloaded `.json` file
 4. The world is created with all greetings, variables, behaviors, and Root Component pre-configured

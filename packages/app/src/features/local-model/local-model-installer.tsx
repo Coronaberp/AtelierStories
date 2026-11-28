@@ -11,7 +11,7 @@ import { detectOs, type GuideOs } from "./local-model-guide";
  * Pasting a command into PowerShell is also the single most common way people
  * get their machines taken over ("ClickFix"), so this section spends as much
  * space on what the command does, where it comes from and how to undo it as
- * on the command itself — and says plainly that Yumina never asks for this
+ * on the command itself — and says plainly that AtelierStories never asks for this
  * anywhere but here.
  */
 

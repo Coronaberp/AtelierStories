@@ -30,6 +30,7 @@ export interface SandboxSwipe {
 }
 
 export interface SandboxMessage {
+  statReceipts?: {label:string;before:string|number|boolean;after:string|number|boolean}[];
   contentFlags?: import("@yumina/shared").ContentFlagAudit | null;
   id: string;
   sessionId: string;

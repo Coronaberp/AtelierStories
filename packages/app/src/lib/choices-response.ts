@@ -6,7 +6,7 @@ export type GenerateChoicesResult = {
 type UnknownRecord = Record<string, unknown>;
 
 const WEB_PAGE_RESPONSE =
-  "Choices API returned a web page instead of JSON. Update/restart the Yumina backend or check the API proxy.";
+  "Choices API returned a web page instead of JSON. Update/restart the AtelierStories backend or check the API proxy.";
 
 function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);

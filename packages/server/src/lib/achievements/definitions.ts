@@ -105,12 +105,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { key: "cap_ai", groupKey: "ai-model", title: "驭灵者", description: "将「驭灵者」分组的所有成就升至最高等级。", metricKey: null, triggerType: "series", tiers: [tier("diamond", 1)], isCapstone: true, isGroupCapstone: true },
 
   // ── 5. 荣誉殿堂 (commemorative) ────────────────────────────────────────────────
-  { key: "founding_resident", groupKey: "commemorative", title: "梦坞原住民", description: "成为平台最早的前 3000 名活跃用户（发送过 3 条以上消息）。", metricKey: null, triggerType: "backfill", tiers: [tier("gold", 3000)] },
+  { key: "founding_resident", groupKey: "commemorative", title: "AtelierStories原住民", description: "成为平台最早的前 3000 名活跃用户（发送过 3 条以上消息）。", metricKey: null, triggerType: "backfill", tiers: [tier("gold", 3000)] },
   { key: "first_dreamers", groupKey: "commemorative", title: "第一批造梦者", description: "成为平台最早发布世界的前 1000 名用户。", metricKey: null, triggerType: "backfill", tiers: [tier("gold", 1000)] },
   { key: "bug_hunter", groupKey: "commemorative", title: "Bug 猎人", description: "你提交的问题被官方确认并修复。", metricKey: null, triggerType: "admin", tiers: [tier("gold", 1)] },
   { key: "night_watch", groupKey: "commemorative", title: "守夜人", description: "连续 7 / 14 / 30 天有有效游玩或社区互动。", metricKey: "current_streak_days", triggerType: "batch", tiers: [tier("bronze", 7), tier("silver", 14), tier("gold", 30)] },
-  { key: "cap_commemorative", groupKey: "commemorative", title: "梦坞信徒", description: "将「荣誉殿堂」分组的所有成就升至最高等级。", metricKey: null, triggerType: "series", tiers: [tier("diamond", 1)], isCapstone: true, isGroupCapstone: true },
-  { key: "star_collector", groupKey: "commemorative", title: "星图收藏家", description: "将除「梦坞原住民」「第一批造梦者」外的所有成就升至最高等级。", metricKey: null, triggerType: "series", tiers: [tier("diamond", 1)], isCapstone: true },
+  { key: "cap_commemorative", groupKey: "commemorative", title: "AtelierStories信徒", description: "将「荣誉殿堂」分组的所有成就升至最高等级。", metricKey: null, triggerType: "series", tiers: [tier("diamond", 1)], isCapstone: true, isGroupCapstone: true },
+  { key: "star_collector", groupKey: "commemorative", title: "星图收藏家", description: "将除「AtelierStories原住民」「第一批造梦者」外的所有成就升至最高等级。", metricKey: null, triggerType: "series", tiers: [tier("diamond", 1)], isCapstone: true },
 ];
 
 /** Content groups that each have a diamond group-capstone. */

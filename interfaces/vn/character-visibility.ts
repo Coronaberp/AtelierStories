@@ -1,9 +1,9 @@
 import { characterIdentifiers, displayCharacterName } from "./speaker-tag";
 import { messagePassages } from "./passages";
+import { filterStatusByEncounter } from "./status-data";
 
 const characters = entries => (entries || []).filter(entry => entry.role === "character" && entry.enabled !== false);
 const normalized = value => String(value || "").trim().replace(/[-_\s]+/g, " ").toLowerCase();
-const escaped = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function identities(entries) {
   const list = characters(entries);
@@ -21,20 +21,9 @@ export function charactersInPassages(entries, lines) {
  * layout source remain unchanged. characterId explicitly associates a field. */
 export function visibleCharacterStatus(config, entries, metIds, preview = false) {
   if (preview || !config || !Array.isArray(config.fields)) return config;
-  const list = characters(entries), aliases = identities(entries), met = new Set(metIds || []);
-  const owns = field => {
-    if (typeof field.characterId === "string" && field.characterId) return [field.characterId];
-    const text = normalized(`${field.variableId || ""} ${field.path || ""} ${field.label || ""}`);
-    const owners = new Set();
-    for (const entry of list) {
-      const names = [entry.id, ...aliases.filter(alias => alias.id === entry.id).map(alias => alias.identifier)];
-      if (names.some(name => name && new RegExp(`(^|[^\\p{L}\\p{N}])${escaped(normalized(name))}($|[^\\p{L}\\p{N}])`, "iu").test(text))) owners.add(entry.id);
-    }
-    return [...owners];
-  };
-  const fields = config.fields.filter(field => owns(field).every(id => met.has(id)));
-  const groups = Array.isArray(config.groups) ? config.groups.filter(group => owns({ label: group.label, variableId: group.id }).every(id => met.has(id))) : config.groups;
-  return fields.length === config.fields.length && (!groups || groups.length === config.groups.length) ? config : { ...config, fields, groups };
+  const aliases = identities(entries);
+  const owners = characters(entries).map(entry => ({ id: entry.id, names: [displayCharacterName(entry.name), ...aliases.filter(alias => alias.id === entry.id).map(alias => alias.identifier)] }));
+  return filterStatusByEncounter(config, owners, metIds || []);
 }
 
 /** The latest reply is revealed page by page. Prior replies are already read.

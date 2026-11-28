@@ -30,7 +30,7 @@ export function SessionArchiveDialog({ open, onClose, sessionId }: { open: boole
     finally { if (inFlight.current === version) inFlight.current = null; if (version === requestVersion.current) setBusy(false); }
   };
   return <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose(); }}>
-    <DialogContent className="max-h-[85dvh] overflow-y-auto border-[#b69a6966] bg-[#261f18] text-[#e8dfcd]" onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
+    <DialogContent className="max-h-[85dvh] overflow-y-auto" onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
       <DialogHeader><DialogTitle>Export and import chat</DialogTitle><DialogDescription className="text-[#bfb097]">Save a readable HTML transcript, or restore a previous export.</DialogDescription></DialogHeader>
       {sessionId && <section className="space-y-3" aria-label="Export chat">
         <div className="grid grid-cols-2 gap-3" role="group" aria-label="Export contents">

@@ -1,3 +1,5 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera, Save, Loader2, User, Plus, Trash2 } from "lucide-react";
@@ -6,22 +8,29 @@ import { ImageImportDialog, type ImageImportContext } from "@/components/image-i
 import { FieldError } from "@/components/ui/field-error";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { usePersonasStore, type Persona } from "@/stores/personas";
 import { useUserAssetStore } from "@/stores/user-assets";
 import { resolveImageUrl } from "@/lib/asset-url";
+
+import { StoryPersonaReview, type PersonaDraft, type PersonaWorld } from "./story-persona-review";
 
 interface PersonaEditModalProps {
   isOpen: boolean;
   onClose: () => void;
   persona?: Persona | null;
+  world?: PersonaWorld | null;
+  state?: Record<string, unknown>;
+  storyWorldId?: string;
+  onSaved?: (id: string, adapted?: boolean) => Promise<void> | void;
 }
 
-export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalProps) {
+export function PersonaEditModal({ isOpen, onClose, persona, world, state, storyWorldId, onSaved }: PersonaEditModalProps) {
   const { t } = useTranslation("profile");
   const { createPersona, updatePersona } = usePersonasStore();
   const { uploadAsset } = useUserAssetStore();
 
+  const [review, setReview] = useState<PersonaDraft | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   // R4: this modal stays open on failure, so problems print inside it.
@@ -49,6 +58,7 @@ export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalP
   useEffect(() => {
     imageRequest.current++;
     setImageImport(null);
+    setReview(null);
     if (isOpen) {
       setName(persona?.name ?? "");
       setAvatarUrl(persona?.avatarUrl ?? null);
@@ -116,11 +126,13 @@ export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalP
         entries: parsedEntries.data,
       };
 
+      if (world) { setReview(input); return; }
       const result = persona
         ? await updatePersona(persona.id, input)
         : await createPersona(input);
 
       if (result) {
+        await onSaved?.(result.id);
         // No pill: the modal closes onto the persona list, which now holds it.
         onClose();
       } else {
@@ -138,14 +150,22 @@ export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalP
 
   return (
     <>
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-vn-dialog-surface="structured" className="z-[120] flex max-h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden border-white/10 bg-[#1F1D21] p-0 text-main shadow-2xl shadow-gold/5 sm:rounded-3xl [&>button:last-child]:hidden">
+    {review && world && isOpen && <StoryPersonaReview draft={review} world={world} state={state} onClose={() => setReview(null)}
+      onUse={async (input, adapted) => {
+        const saved = persona && !adapted ? await updatePersona(persona.id, input) : await createPersona(input, adapted ? storyWorldId : undefined);
+        if (!saved) throw new Error("Save failed");
+        await onSaved?.(saved.id, adapted);
+        setReview(null);
+        onClose();
+      }} />}
+    <Dialog open={isOpen && !review} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent data-vn-dialog-surface="structured" className="z-[120] flex max-h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0 [&>button:last-child]:hidden">
         <DialogTitle className="sr-only">
           {isEditing ? t("persona.modal.editTitle") : t("persona.modal.createTitle")}
         </DialogTitle>
 
         {/* Header — matches EditProfileModal pattern */}
-        <div data-vn-dialog-header="" className="relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b border-white/5 bg-transparent p-4 sm:p-6">
+        <ModalHeader asChild><div data-vn-dialog-header="" className="relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b border-white/5 bg-transparent p-4 sm:p-6">
           <div className="persona-editor-decoration absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold/10 blur-3xl" />
 
           <div className="relative z-10 min-w-0">
@@ -183,7 +203,7 @@ export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalP
               )}
             </Button>
           </div>
-        </div>
+        </div></ModalHeader>
 
         {formError && (
           <div className="shrink-0 border-b border-white/5 px-6 pb-3">
@@ -342,7 +362,7 @@ export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalP
                               {uploadingSprite === expression ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Camera className="mr-1 h-3.5 w-3.5" />}
                               {preview ? t("persona.modal.spriteReplace") : t("persona.modal.spriteUpload")}
                             </Button>
-                            {preview && <Button type="button" variant="ghost" aria-label={`Remove ${expression} sprite`} disabled={uploadingSprite !== null} onClick={() => setSprites(current => { const next = { ...current }; delete next[expression]; return next; })} className="h-8 w-full px-2 text-xs text-sub hover:text-destructive">{t("persona.modal.spriteRemove")}</Button>}
+                            {preview && <HoldToConfirm type="button" aria-label={`Remove ${expression} sprite`} disabled={uploadingSprite !== null} onClick={() => setSprites(current => { const next = { ...current }; delete next[expression]; return next; })} className={buttonVariants({ variant: "ghost", className: "h-8 w-full px-2 text-xs text-sub hover:text-destructive" })}>{t("persona.modal.spriteRemove")}</HoldToConfirm>}
                           </div>
                         </article>;
                       })}
@@ -373,15 +393,14 @@ export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalP
                             className="h-11 rounded-xl border-white/10 bg-white/[0.05] text-main focus-visible:border-gold/50 focus-visible:ring-gold/50"
                           />
                         </label>
-                        <Button
+                        <HoldToConfirm
                           type="button"
-                          variant="ghost"
                           aria-label={t("persona.modal.removeEntry", { name: entry.title || index + 1 })}
                           onClick={() => setEntries(current => current.filter(item => item.key !== entry.key))}
-                          className="h-11 rounded-xl px-3 text-sub hover:bg-white/5 hover:text-main"
+                          className={buttonVariants({ variant: "ghost", className: "h-11 rounded-xl px-3 text-sub hover:bg-white/5 hover:text-main" })}
                         >
                           <Trash2 className="h-4 w-4" />
-                        </Button>
+                        </HoldToConfirm>
                       </div>
                       <label className="block space-y-2">
                         <span className="text-xs font-semibold text-sub">{t("persona.modal.entryContent")}</span>
@@ -413,7 +432,7 @@ export function PersonaEditModal({ isOpen, onClose, persona }: PersonaEditModalP
         </div>
       </DialogContent>
     </Dialog>
-    {isOpen && imageImport && <ImageImportDialog preserveOriginal crop="none" maxBytes={Infinity}
+    {isOpen && imageImport && <ImageImportDialog preserveOriginal maxBytes={Infinity}
       title={t(imageImport.expression ? "persona.modal.spriteUpload" : "persona.modal.avatarUpload")}
       onClose={() => { imageRequest.current++; setImageImport(null); setUploadingAvatar(false); setUploadingSprite(null); }}
       onImport={(files, context) => handleImageUpload(files, context, imageImport)} />}

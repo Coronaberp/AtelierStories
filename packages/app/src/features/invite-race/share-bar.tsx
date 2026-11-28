@@ -18,7 +18,7 @@ export function useInviteRacePoster(code: string | null, rules: InviteRaceRules 
     const max = rules.bands.reduce((s, b) => s + Math.floor((b.to - b.from) / b.per), 0);
     const pool = rules.sharedPotUsd + rules.rankPrizesUsd.reduce((x, y) => x + y, 0);
     return renderInviteRacePoster({
-      brand: `YUMINA · ${t("inviteRace.title")}`,
+      brand: `AtelierStories · ${t("inviteRace.title")}`,
       line1: t("inviteRace.poster.line1"),
       line2: t("inviteRace.poster.line2"),
       amount: formatUsd(pool, 0),
@@ -131,7 +131,7 @@ export function PosterDialog({ open, onOpenChange, code, rules }: { open: boolea
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-white/10 bg-[#16171d] p-4">
+      <DialogContent className="max-w-md p-4">
         <DialogTitle className="text-base font-bold text-main">{t("inviteRace.poster.title")}</DialogTitle>
         <DialogDescription className="text-xs text-sub/60">{t("inviteRace.poster.hint")}</DialogDescription>
         <div className="mt-2 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black/30">

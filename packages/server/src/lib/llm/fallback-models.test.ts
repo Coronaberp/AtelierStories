@@ -81,7 +81,7 @@ test("a retired model id (404) falls back even without the transient opt-in", ()
 
 // ── getOfficialProviderFallbackModels ──
 
-test("Yumina Free falls back to the near-free chain, not the ToS model", () => {
+test("AtelierStories Free falls back to the near-free chain, not the ToS model", () => {
   // Two rungs: when the whole free tier lands on the primary at once it can be
   // throttled, so there has to be somewhere further down to go.
   assert.deepEqual(getOfficialProviderFallbackModels(FREE_ROUTER_MODEL, false), [
@@ -139,7 +139,7 @@ test("BYOK gets no fallback — including on Free, whose retry would spend their
 
 // ── allowsTransientFallback ──
 
-test("only Yumina Free may descend on transient upstream failures", () => {
+test("only AtelierStories Free may descend on transient upstream failures", () => {
   assert.equal(allowsTransientFallback(FREE_ROUTER_MODEL, false), true);
 });
 

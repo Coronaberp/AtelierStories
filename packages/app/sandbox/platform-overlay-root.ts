@@ -36,7 +36,7 @@ const SHADOW_RESET = `
  * Create the platform-owned overlay layer before creator code mounts.
  *
  * The sandbox iframe isolates a world from the host app, but it does not
- * isolate the world's global CSS from Yumina components rendered inside the
+ * isolate the world's global CSS from AtelierStories components rendered inside the
  * same iframe. A shadow root gives model/context dialogs their own cascade.
  * Only styles already present at bootstrap are copied, so later creator style
  * tags can never enter the platform boundary.

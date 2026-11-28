@@ -58,6 +58,13 @@ async function binding(actor = "tester") {
 
 test("settings activation and disabling control every world despite historical pins", async () => {
   await db.execute(sql`INSERT INTO user_world_personas (user_id,world_id,persona_id) VALUES ('tester','world','A')`);
+  const list = await call("/");
+  assert.deepEqual((await list.json() as { data: { id: string; sceneScoped: boolean }[] }).data
+    .map(({ id, sceneScoped }) => [id, sceneScoped]).sort(), [["A", true], ["B", false]]);
+  const scene = await call("/story-version/world");
+  assert.deepEqual((await scene.json() as { data: object }).data, { personaId: "A", personaName: "Persona A" });
+  const otherScene = await call("/story-version/other-world");
+  assert.deepEqual((await otherScene.json() as { data: object }).data, { personaId: null, personaName: null });
   assert.equal((await call("/B/activate", "POST")).status, 200);
   for (const world of ["world", "other-world"]) assert.equal((await resolvePersonaForWorld("tester", world))?.id, "B");
   assert.equal((await call("/deactivate", "POST")).status, 200);

@@ -12,7 +12,7 @@ const core=tool("request_tools"),media=tool("write_world_media","Card artwork",{
 const initial:ChatMessage[]=[{role:"system",content:"Current Studio instructions"},{role:"user",content:"Set the banner"}];
 const result=(id:string,value:unknown):ChatMessage=>({role:"tool",tool_call_id:id,content:JSON.stringify(value)});
 const called=(id:string,name:string):ChatMessage=>({role:"assistant",content:"",tool_calls:[{id,type:"function",function:{name,arguments:"{}"}}]});
-async function collect(provider:CodexProvider,p:Partial<GenerateParams>={}){const chunks:StreamChunk[]=[];for await(const c of provider.generateStream({model:"codex/gpt-6-luna",messages:initial,tools:[core],...p}))chunks.push(c);return chunks;}
+async function collect(provider:CodexProvider,p:Partial<GenerateParams>={}){const chunks:StreamChunk[]=[];for await(const c of provider.generateStream({model:"codex/gpt-6.2-astra",messages:initial,tools:[core],...p}))chunks.push(c);return chunks;}
 const noErrors=(chunks:StreamChunk[])=>assert.deepEqual(chunks.filter(c=>c.type==="error"),[]);
 async function fixture(t:test.TestContext,mode:string){
  const dir=await mkdtemp(join(tmpdir(),"yumina-codex-selection-"));const command=join(dir,"codex"),script=join(dir,"fixture.mjs"),log=join(dir,"rpc.jsonl"),stderr=join(dir,"stderr.log");
@@ -29,8 +29,8 @@ readline.createInterface({input:process.stdin}).on('line',line=>{const m=JSON.pa
  if(m.method==='initialize')send({id:m.id,result:{}});
  else if(m.method==='account/read')send({id:m.id,result:{account:{type:'chatgpt'}}});
  else if(m.method==='config/read')send({id:m.id,result:{config:{}}});
- else if(m.method==='model/list')send({id:m.id,result:{data:[{id:'gpt-6-luna',model:'gpt-6-luna',supportedReasoningEfforts:[{reasoningEffort:'max'}]}]}});
- else if(m.method==='thread/start'){schemas=p.dynamicTools;send({id:m.id,result:{thread:{id:threadId},model:'gpt-6-luna'}});}
+ else if(m.method==='model/list')send({id:m.id,result:{data:[{id:'gpt-6.2-astra',model:'gpt-6.2-astra',supportedReasoningEfforts:[{reasoningEffort:'low'}]}]}});
+ else if(m.method==='thread/start'){schemas=p.dynamicTools;send({id:m.id,result:{thread:{id:threadId},model:'gpt-6.2-astra'}});}
  else if(m.method==='turn/steer')send({id:m.id,result:{turnId:'turn-'+process.pid}});
  else if(m.method==='turn/start'){send({id:m.id,result:{turn:{id:'turn-'+process.pid}}});
   if(mode==='once'){done('Finished');return;}

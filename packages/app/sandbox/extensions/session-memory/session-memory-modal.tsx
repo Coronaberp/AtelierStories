@@ -1,3 +1,5 @@
+import { HoldToConfirm } from "../../../src/components/ui/hold-to-confirm";
+import { ModalHeader, ModalSurface } from "../../../src/components/ui/modal-surface";
 import { Checkbox } from "../../../src/components/ui/checkbox";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AlertCircle, Brain, Check, FileText, Layers3, Loader2, Pencil, Pin, RefreshCw, Save, Settings2, Trash2, X } from "lucide-react";
@@ -14,7 +16,7 @@ import { MemorySelect } from "./memory-select";
 import { displayPersonaText, updatePersonaDisplayText } from "../../../src/lib/persona-profile";
 
 const DEFAULT_CONTEXT_MODEL = "google/gemini-2.5-flash-lite";
-// The zero-cost play model (see @yumina/shared YUMINA_MODELS "Yumina Free").
+// The zero-cost play model (see @yumina/shared YUMINA_MODELS "AtelierStories Free").
 // Kept as a literal: the sandbox bundle avoids importing the full registry here.
 const FREE_CONTEXT_MODEL = "openrouter/free";
 const DEFAULT_SUMMARY_TRIGGER_TOKENS = 32_000;
@@ -1058,19 +1060,19 @@ export function SessionMemoryModal({ open, onClose, initialTab = 'systems' }: Se
           aria-modal="true"
           aria-label={tt("Memory", "记忆")}
         >
-        <div className="yumina-memory-backdrop" />
-        <div
+        <div data-vn-dialog-backdrop="" className="yumina-memory-backdrop" />
+        <ModalSurface data-modal-tool=""
           onClick={(e) => e.stopPropagation()}
           className="yumina-memory-surface"
         >
-          <div className="yumina-memory-header">
+          <ModalHeader asChild><div data-vn-dialog-header="" className="yumina-memory-header">
             <div className="yumina-memory-heading">
               <Brain />
-              <h2>
+              <h2 data-vn-dialog-title="">
                 {tt("Memory", "记忆")}
               </h2>
             </div>
-            <button
+            <button data-vn-dialog-close=""
               onClick={onClose}
               className="yumina-memory-close"
               aria-label={tt("Close memory", "关闭记忆")}
@@ -1078,7 +1080,7 @@ export function SessionMemoryModal({ open, onClose, initialTab = 'systems' }: Se
             >
               <X />
             </button>
-          </div>
+          </div></ModalHeader>
 
           {api.memorySummaryEnabled && <div className="yumina-memory-tabs">
             <div className={api.memorySummaryEnabled ? "grid grid-cols-3 gap-1 sm:grid-cols-5" : "grid grid-cols-1 gap-1"}>
@@ -1612,23 +1614,23 @@ export function SessionMemoryModal({ open, onClose, initialTab = 'systems' }: Se
 
           {contextTab !== "storyhaven" && contextTab !== "systems" && <div className="yumina-memory-footer">
             {contextTab === "memory" ? (
-              <button
+              <HoldToConfirm language={api.language} intent="clear"
                 onClick={handleClear}
                 disabled={saving || regenerating || compacting}
                 className="flex items-center gap-1.5 rounded-lg border border-red-300/15 bg-red-500/8 px-3 py-2 text-xs font-semibold text-red-200/75 transition-colors hover:bg-red-500/12 disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {tt("Clear", "清空")}
-              </button>
+              </HoldToConfirm>
             ) : contextTab === "localdev" ? (
-              <button
+              <HoldToConfirm language={api.language} intent="clear"
                 onClick={handleClearSummary}
                 disabled={saving || regenerating || compacting || summaryJobActive}
                 className="flex items-center gap-1.5 rounded-lg border border-red-300/15 bg-red-500/8 px-3 py-2 text-xs font-semibold text-red-200/75 transition-colors hover:bg-red-500/12 disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {tt("Clear", "清空")}
-              </button>
+              </HoldToConfirm>
             ) : <div />}
             <div className="flex items-center gap-2">
               {contextTab === "localdev" && !editingSummary && (
@@ -1737,7 +1739,7 @@ export function SessionMemoryModal({ open, onClose, initialTab = 'systems' }: Se
               )}
             </div>
           </div>}
-        </div>
+        </ModalSurface>
         </div>
       </SandboxPlatformOverlay>
       <ModelPickerModal

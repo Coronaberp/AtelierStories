@@ -385,7 +385,7 @@ const msgs = api.messages || [];
 ```
 
 - The Root Component `MyWorld()` is the entry for the world's UI. `<Chat renderBubble={...} />` keeps the platform in charge of the message list, input box, and scrolling — you only take over how each bubble looks
-- `useYumina()` — gets the Yumina API so you can read variables
+- `useYumina()` — gets the AtelierStories API so you can read variables
 - `msg.messageIndex` — the current bubble's index in the message list. The quest panel only shows below the last message, so you don't get a duplicate panel on every message
 - `msg.contentHtml` — the HTML the platform already rendered from Markdown, can be used directly with `dangerouslySetInnerHTML`
 
@@ -552,7 +552,7 @@ Download this JSON and import it to experience the full quest tracking system:
 <a href="/recipe-6-demo.json" download>recipe-6-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. A new world is created with all variables, behaviors, and Root Component pre-configured

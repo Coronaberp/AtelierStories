@@ -1,6 +1,6 @@
 {
-  "name": "Yumina",
-  "short_name": "Yumina",
+  "name": "AtelierStories",
+  "short_name": "AtelierStories",
   "description": "Play and create AI-powered interactive worlds. Open-source platform for AI-native games, interactive fiction, and roleplay.",
   "start_url": "/",
   "scope": "/",
@@ -11,12 +11,12 @@
   "theme_color": "#141312",
   "icons": [
     {
-      "src": "/favicon-192.png",
+      "src": "/atelierstories-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/favicon-512.png",
+      "src": "/atelierstories-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

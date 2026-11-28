@@ -32,7 +32,7 @@ Player clicks the "Forest" button on the map
   → Root Component detects current_location changed → "Forest" button becomes highlighted on the map
 ```
 
-**What is crossfade?** Crossfade is an audio transition technique — the old track gradually fades out while the new track gradually fades in, with both playing simultaneously for a brief overlap. The effect is like a movie scene transition: the music never cuts out and restarts abruptly, but instead flows smoothly from one piece to the next. In Yumina, the "Play Music" behavior action supports a `crossfade` operation — you just specify the new track ID and the fade duration.
+**What is crossfade?** Crossfade is an audio transition technique — the old track gradually fades out while the new track gradually fades in, with both playing simultaneously for a brief overlap. The effect is like a movie scene transition: the music never cuts out and restarts abruptly, but instead flows smoothly from one piece to the next. In AtelierStories, the "Play Music" behavior action supports a `crossfade` operation — you just specify the new track ID and the fade duration.
 
 ---
 
@@ -514,7 +514,7 @@ Download this JSON and import it as a new world to see everything in action:
 <a href="/recipe-12-demo.json" download>recipe-12-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. A new world is created with all variables, entries, behaviors, and the Root Component pre-configured

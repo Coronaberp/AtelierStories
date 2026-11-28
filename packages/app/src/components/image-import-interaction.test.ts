@@ -48,6 +48,23 @@ async function mounted(props: Record<string, unknown>, run: (h: Harness) => Prom
   }
 }
 const file = () => new File(["original bytes"], "group.png", { type: "image/png" });
+test("stills are cropped then converted, while GIFs upload their converted WebP immediately", async () => {
+  const batches: File[][] = [];
+  const convert = async (source: File | string) => ({ file: new File(["webp"], "converted.webp", { type: "image/webp" }), skipCrop: typeof source !== "string" && source.type === "image/gif" });
+  await mounted({ crop: "freeform", testPrepare: convert, onImport: (files: File[]) => { batches.push(files); } }, async h => {
+    await h.select([file()]);
+    assert.equal(batches.length, 0);
+    await h.click("Confirm crop");
+    assert.equal(batches[0]![0]!.type, "image/webp");
+    assert.equal(h.prepared(), 2);
+  });
+  await mounted({ crop: "freeform", testPrepare: convert, onImport: (files: File[]) => { batches.push(files); } }, async h => {
+    await h.select([new File(["gif"], "animated.gif", { type: "image/gif" })]);
+    assert.equal(batches[1]![0]!.type, "image/webp");
+    assert.equal(h.prepared(), 1);
+    assert.equal(h.closed(), 1);
+  });
+});
 test("native source previews original bytes and requires exactly one explicit confirmation", async () => {
   const original = file(); let files: File[] = [], calls = 0;
   await mounted({ title: "Page banner", description: "16:5 recommended", crop: "none", preserveOriginal: true, maxBytes: Infinity, onImport: (value: File[]) => { files = value; calls++; } }, async h => {
@@ -126,13 +143,13 @@ test("managed destination failure retries the same prepared cropped batch withou
   } }, async h => {
     await h.select([file(), new File(["second original"], "second.png", { type: "image/png" })]);
     await h.click("Confirm crop"); await h.click("Confirm crop");
-    assert.equal(received.length, 1); assert.equal(h.prepared(), 2); assert.equal(h.closed(), 0);
+    assert.equal(received.length, 1); assert.equal(h.prepared(), 4); assert.equal(h.closed(), 0);
     assert.match(document.querySelector('[role="alert"]')!.textContent!, /Second destination upload failed/);
     assert.equal(document.querySelectorAll("img").length, 2, "failed prepared images remain available for retry");
     await h.click("Use images");
     assert.equal(received.length, 2); assert.equal(received[1], received[0]);
     assert.equal(received[1]![0], received[0]![0]); assert.equal(received[1]![1], received[0]![1]);
     assert.equal(contexts[0]!.signal, contexts[1]!.signal, "retry keeps the active operation cancellation signal");
-    assert.equal(h.prepared(), 2); assert.equal(h.closed(), 1);
+    assert.equal(h.prepared(), 4); assert.equal(h.closed(), 1);
   });
 });

@@ -48,7 +48,7 @@ export function classifyGenerationFailure(raw: string): ClassifiedFailure {
     return {
       code: FAILURE_CODE.FREE_POOL_EXHAUSTED,
       message:
-        "Yumina Free has hit its daily limit upstream. Switch to another model to keep playing — your story is saved.",
+        "AtelierStories Free has hit its daily limit upstream. Switch to another model to keep playing — your story is saved.",
     };
   }
 

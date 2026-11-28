@@ -35,7 +35,7 @@ export function prefixAt<T extends TranscriptMessage>(
   return rows.slice(0, index);
 }
 
-/** Yumina continuation adapters share one logical exchange with the source core. */
+/** AtelierStories continuation adapters share one logical exchange with the source core. */
 export function logicalTranscript(
   rows: TranscriptMessage[],
 ): TranscriptMessage[] {

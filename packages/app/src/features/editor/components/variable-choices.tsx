@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useState } from "react";
 import type { Variable } from "@yumina/engine";
 import { listToChoices } from "../lib/variable-data";
@@ -16,7 +17,7 @@ export function VariableChoices({variable,onChange}: {variable:Variable;onChange
     <ul className="max-h-56 space-y-2 overflow-y-auto">
       {options.map((option,index)=><li key={index} className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 break-words text-sm">{option || "(empty text)"}</span>
-        <button type="button" aria-label={`Remove option ${option || "empty text"}`} className={buttonClass} onClick={()=>onChange({enumValues:options.filter((_,i)=>i!==index)})}>Remove</button>
+        <EditorDeleteControl type="button" aria-label={`Remove option ${option || "empty text"}`} className={buttonClass} onClick={()=>onChange({enumValues:options.filter((_,i)=>i!==index)})}>Remove</EditorDeleteControl>
       </li>)}
     </ul>
     <div className="flex flex-wrap gap-2">

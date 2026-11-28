@@ -36,5 +36,5 @@ export async function prepareImportedImage(source: ImageSource, signal: AbortSig
   const originalExtension = name.split(".").pop()?.toLowerCase() ?? "";
   const extension = types[originalExtension] === mime ? originalExtension : extensions[mime];
   return { file: new File([blob], `${stem}.${extension}`, { type: mime }),
-    skipCrop: mime === "image/gif" || response.headers.get("x-image-animated") === "true" };
+    skipCrop: mime === "image/gif" || response.headers.get("x-image-skip-crop") === "true" || response.headers.get("x-image-animated") === "true" };
 }

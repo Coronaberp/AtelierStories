@@ -8,6 +8,14 @@ import { fileURLToPath } from "node:url";
 import type { StateGuardSettings } from "@yumina/shared";
 import type { StateGuardSettingsProps } from "../../../sandbox/extensions/state-update-guard/settings";
 
+const appRoot = fileURLToPath(new URL("../../..", import.meta.url));
+function pickerHarness() {
+  return createServer({ root: appRoot, configFile: false, envFile: false,
+    resolve: { alias: { "@": `${appRoot}/src`, "@yumina/shared": `${appRoot}/../shared/src/index.ts` } },
+    appType: "custom", logLevel: "silent", server: { middlewareMode: true, watch: null }, esbuild: { jsx: "automatic" },
+  });
+}
+
 test("guard picker callback saves independently, blocks overlapping writes, and ignores a prior chat's save", async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: "http://localhost" });
   const globals = { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
@@ -17,9 +25,7 @@ test("guard picker callback saves independently, blocks overlapping writes, and 
   const originals = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
   const root = createRoot(document.getElementById("root")!);
-  const vite = await createServer({ root: fileURLToPath(new URL("../../..", import.meta.url)), configFile: false, envFile: false,
-    resolve: { alias: { "@": fileURLToPath(new URL("../..", import.meta.url)) } },
-    appType: "custom", logLevel: "silent", server: { middlewareMode: true, watch: null }, esbuild: { jsx: "automatic" } });
+  const vite = await pickerHarness();
   const { StateGuardSettingsPanel } = await vite.ssrLoadModule("/sandbox/extensions/state-update-guard/settings.tsx");
   const patches: Partial<StateGuardSettings>[] = [];
   let stored: StateGuardSettings = { enabled: true, model: null };
@@ -88,9 +94,7 @@ test("guard renders a supplied model trigger, saves its selection, and hides it 
   const originals = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
   const root = createRoot(document.getElementById("root")!);
-  const vite = await createServer({ root: fileURLToPath(new URL("../../..", import.meta.url)), configFile: false, envFile: false,
-    resolve: { alias: { "@": fileURLToPath(new URL("../..", import.meta.url)) } },
-    appType: "custom", logLevel: "silent", server: { middlewareMode: true, watch: null }, esbuild: { jsx: "automatic" } });
+  const vite = await pickerHarness();
   const { StateGuardSettingsPanel } = await vite.ssrLoadModule("/sandbox/extensions/state-update-guard/settings.tsx");
   let stored: StateGuardSettings = { enabled: true, model: null };
   const patches: Partial<StateGuardSettings>[] = [];

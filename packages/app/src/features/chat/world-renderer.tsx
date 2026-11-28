@@ -4,6 +4,8 @@ import { YouTubeMusicPlayer } from "../music-dj/youtube-player";
 import { useMusicDj } from "../music-dj/use-music-dj";
 import { upgradeCompatibleVnFiles } from "./vn-compatible-files";
 import { vnCompatibilitySources } from "./vn-compatibility-sources";
+import { PublishedCardShowcase } from "@/components/card-showcase";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { swipeStateSnapshot } from "./turn-swipes";
 import { canSelectStoryOpening } from "@/lib/can-select-story-opening";
 import { useUserProfileStore } from "@/stores/user-profile";
@@ -38,7 +40,8 @@ import { GameRoomConnection } from "./game-room-connection";
 import { slimMessages } from "./slim-messages";
 import { scopeStorageKey, writeWorldStorage } from "./world-storage";
 import { createSideCallStreamReader } from "./side-call-stream";
-import { visibleSessionVariables } from "./visible-variables";
+import { getStoryStatus } from "./story-status";
+import { visibleSessionVariables, visibleSessionStats } from "./visible-variables";
 import { isCompiledValid, type CompiledRoot } from "@/features/studio/lib/compiled-format";
 import { absoluteImageUrl } from "@/lib/asset-url";
 import type { YuminaAPI } from "@/features/studio/lib/custom-component-renderer";
@@ -199,6 +202,9 @@ export function WorldRenderer({
   loreUiBindings,
   worldbooks,
 }: WorldRendererProps) {
+  const threadDescription = useChatStore(s => s.session?.id === sessionId ? s.session.name?.trim() || s.session.world?.description || "" : "");
+  const overviewWorld = useChatStore(s => s.session?.id === sessionId ? s.session.world : null);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const selectedModel = useConfigStore((s) => s.selectedModel);
   const contextTokens = useChatStore((s) => {
@@ -209,7 +215,7 @@ export function WorldRenderer({
     }
     return null;
   });
-  useEffect(() => { setModelPickerOpen(false); }, [sessionId, isActive]);
+  useEffect(() => { setModelPickerOpen(false); setOverviewOpen(false); }, [sessionId, isActive]);
   const modelFallback = useChatStore((s) => s.modelFallback?.sessionId === sessionId ? s.modelFallback : null);
   const files = useMemo(() => {
     const adapted = adaptOncinGalleryFiles(worldId, incomingFiles);
@@ -323,6 +329,8 @@ export function WorldRenderer({
       };
 
       switch (method) {
+        case "getStoryStatus":
+        case "getVisibleStats":
         case "getVisibleVariables": {
           const sid = sessionIdRef.current;
           if (mode !== "session" || !sid || !capabilities.canUseSessionApis || (currentApi as YuminaAPI & { readOnly?: boolean }).readOnly) return Promise.resolve({});
@@ -333,7 +341,18 @@ export function WorldRenderer({
             if (!response.ok) throw new Error("Current stats could not be loaded");
             const { data } = await response.json();
             if (data?.id !== sid || sessionIdRef.current !== sid) return {};
-            return visibleSessionVariables(data);
+            if (method === "getStoryStatus") {
+              const status = await getStoryStatus(data, async (beforeId) => {
+                const response = await fetch(`${apiBase}/api/sessions/${encodeURIComponent(sid)}/character-encounters?beforeMessageId=${encodeURIComponent(beforeId)}`, {
+                  credentials: "include", cache: "no-store", signal: AbortSignal.timeout(8_000),
+                });
+                if (!response.ok) return [];
+                const { data } = await response.json();
+                return Array.isArray(data?.characterIds) ? data.characterIds : [];
+              });
+              return sessionIdRef.current === sid ? status : null;
+            }
+            return method === "getVisibleStats" ? visibleSessionStats(data) : visibleSessionVariables(data);
           })();
         }
         case "social.get": case "social.action": case "social.generate": {
@@ -778,13 +797,13 @@ export function WorldRenderer({
           const sid = sessionIdRef.current;
           if (!sid) return;
           if (isPendingMessageId(args[0])) return;
-          import("@/stores/chat").then(m => m.useChatStore.getState().regenerateMessage(args[0] as string));
+          import("@/stores/chat").then(m => m.useChatStore.getState().regenerateMessage(args[0] as string, undefined, undefined, typeof args[1] === "string" ? args[1] : undefined));
           return;
         }
         case "continueLastMessage": {
           const sid = sessionIdRef.current;
           if (!sid) return;
-          import("@/stores/chat").then(m => m.useChatStore.getState().continueLastMessage());
+          import("@/stores/chat").then(m => m.useChatStore.getState().continueLastMessage(undefined, undefined, typeof args[0] === "string" ? args[0] : undefined));
           return;
         }
         case "generateChoices": {
@@ -861,6 +880,9 @@ export function WorldRenderer({
           return import("@/stores/chat").then(m => m.useChatStore.getState().deleteCheckpoint(args[0] as string));
         }
         // ── Model picker ──
+        case "openCardOverview":
+          if (mode === "session" && isActive && sessionIdRef.current) setOverviewOpen(true);
+          return;
         case "openModelPicker":
           setModelPickerOpen(true);
           return;
@@ -1949,6 +1971,7 @@ export function WorldRenderer({
     const data: SessionChannelData = {
       worldId,
       worldName: api.worldName,
+      threadDescription,
       worldCover: api.worldCover ?? null,
       sessionId: isOncinGalleryWorld(worldId) ? oncinGallerySessionKey(sessionId,mediaShareId) : sessionId,
       personaSelectable: api.personaSelectable === true,
@@ -1975,7 +1998,7 @@ export function WorldRenderer({
       worldbooks: worldbooks ?? [],
     };
     pushIfChanged("session", data);
-  }, [worldId, sessionId, mediaShareId, api.worldName, api.worldCover, api.personaSelectable, api.currentUser, user, entries, loreUiBindings, worldbooks]);
+  }, [worldId, sessionId, mediaShareId, threadDescription, api.worldName, api.worldCover, api.personaSelectable, api.currentUser, user, entries, loreUiBindings, worldbooks]);
 
   // Push UI channel. Intentionally left without a dependency array: it carries
   // ~15 small fields (pendingChoices, model picker, checkpoints, volumes, …),
@@ -2052,7 +2075,7 @@ export function WorldRenderer({
         sandbox="allow-scripts allow-pointer-lock"
         allow="autoplay; fullscreen; pointer-lock"
         referrerPolicy="no-referrer"
-        title="Yumina Sandbox"
+        title="AtelierStories Sandbox"
         style={{
           border: "none",
           width: "100%",
@@ -2066,6 +2089,13 @@ export function WorldRenderer({
         }}
       />
       {musicDj.youtubePlayer && <YouTubeMusicPlayer {...musicDj.youtubePlayer} suspended={modelPickerOpen} onPause={() => musicDj.command("pause")} onResume={() => musicDj.command("resume")} onSkip={() => musicDj.command("skip")} onSelection={musicDj.playSelection} />}
+      {isActive && overviewWorld && overviewOpen && <Dialog open onOpenChange={setOverviewOpen}>
+        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] max-w-2xl overflow-y-auto p-0">
+          <DialogTitle className="px-5 pt-5 text-sm text-muted-foreground">Overview</DialogTitle>
+          <PublishedCardShowcase worldId={overviewWorld.id} showcase={overviewWorld.schema?.cardShowcase}
+            name={overviewWorld.name} description={overviewWorld.description || ""} cover={overviewWorld.thumbnailUrl} showFallback />
+        </DialogContent>
+      </Dialog>}
       {isActive && modelPickerOpen && (
         <ModelBrowser
           open

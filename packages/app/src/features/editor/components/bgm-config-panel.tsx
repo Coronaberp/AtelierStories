@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Select } from "@/components/ui/select";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,6 @@ import { ConditionEditor } from "./condition-editor";
 import { StyledCheckbox } from "./styled-checkbox";
 import { NumberInput } from "@/components/ui/number-input";
 import type { BGMTriggerType } from "@yumina/engine";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 
 const TRIGGER_TYPE_OPTIONS: { value: BGMTriggerType; labelKey: string }[] = [
   { value: "variable", labelKey: "audio.triggerTypes.variable" },
@@ -194,14 +194,12 @@ export function BgmConfigPanel() {
                       }
                       className="bg-transparent text-[14px] font-bold text-primary focus:outline-none focus:border-b focus:border-primary/50 px-1 w-64"
                     />
-                    <TwoTapDeleteButton
-                      onConfirm={() => removeConditionalBGM(rule.id)}
+                    <EditorDeleteControl
+                      onClick={() => removeConditionalBGM(rule.id)}
                       className="text-muted-foreground hover:text-destructive transition-colors"
-                      armedClassName="rounded-md p-1 bg-destructive text-destructive-foreground"
-                      armedTitle={t("twoTapConfirm")}
                     >
                       <Trash2 className="h-4 w-4" />
-                    </TwoTapDeleteButton>
+                    </EditorDeleteControl>
                   </div>
 
                   <div className="space-y-5">
@@ -500,12 +498,12 @@ function KeywordInput({
             className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary"
           >
             {kw}
-            <button
+            <EditorDeleteControl
               onClick={() => removeKeyword(kw)}
               className="text-primary/60 hover:text-primary"
             >
               <X className="h-3 w-3" />
-            </button>
+            </EditorDeleteControl>
           </span>
         ))}
       </div>

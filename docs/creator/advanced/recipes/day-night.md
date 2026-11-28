@@ -525,7 +525,7 @@ Download this JSON and import it as a new world to see everything in action:
 <a href="/recipe-9-demo.json" download>recipe-9-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. A new world is created with all variables, entries, behaviors, and the Root Component pre-configured

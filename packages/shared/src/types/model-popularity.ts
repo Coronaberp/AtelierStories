@@ -1,7 +1,7 @@
 /** A complete, atomically published pair of usage sources. No raw platform usage. */
 export interface ModelPopularitySnapshot {
   updatedAt: string;
-  /** Exact local Yumina usage window; external pages expose only a reporting date. */
+  /** Exact local AtelierStories usage window; external pages expose only a reporting date. */
   windowStart: string;
   windowEnd: string;
   /** Date on OpenRouter's public monthly app tables, without a precise cutoff time. */

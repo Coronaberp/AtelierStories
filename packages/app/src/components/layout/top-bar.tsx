@@ -20,12 +20,12 @@ import {
   DmMessageIcon,
   NotificationBell,
   PartnerDashboardLink,
-  useHubSearch,
   useIsWorldPreviewOpen,
 } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
 import { getLandingRoute, getProfileRoute } from "@/edition/routes";
 import { useLibrarySearchStore } from "@/stores/library-search";
+import { useDiscoverySearchStore } from "@/stores/discovery-search";
 import { useUserProfileStore } from "@/stores/user-profile";
 import { useUiStore } from "@/stores/ui";
 import { useCreatePageStore } from "@/stores/create-page";
@@ -197,7 +197,8 @@ export function TopBarAccountControls() {
 
 export function TopBar() {
   const { t } = useTranslation();
-  const { query: hubQuery, setQuery: setHubQuery } = useHubSearch();
+  const hubQuery = useDiscoverySearchStore((state) => state.query);
+  const setHubQuery = useDiscoverySearchStore((state) => state.setQuery);
   const libraryQuery = useLibrarySearchStore((s) => s.query);
   const setLibraryQuery = useLibrarySearchStore((s) => s.setQuery);
   const isWorldPreviewOpen = useIsWorldPreviewOpen();

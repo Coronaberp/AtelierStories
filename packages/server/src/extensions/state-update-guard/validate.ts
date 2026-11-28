@@ -38,7 +38,7 @@ function hasCompleteNoUpdateReview(raw: string, ids: string[]): boolean {
 
 export class StateGuardError extends Error {
   constructor(public readonly code: string) {
-    super(`State update check failed (${code}). Your previous story state is saved. This reply was not charged Yumina mushies. Please retry.`);
+    super(`State update check failed (${code}). Your previous story state is saved. This reply was not charged AtelierStories mushies. Please retry.`);
     this.name = "StateGuardError";
   }
 }
@@ -123,10 +123,11 @@ export async function guardTurnOutput(ctx: TurnOutputContext): Promise<Validated
         let correctionMessages: import("../../lib/llm/types.js").ChatMessage[] = [
           { role: "system", content: CORRECTION_INSTRUCTIONS }, { role: "user", content: data },
         ];
-        correctionMessages = anonymizePlayerPrompt(correctionMessages, ctx.playerNames ?? [], ctx.characterNames ?? []);
+        const protectedIdentifiers = ctx.world.variables.map(variable => variable.id);
+        correctionMessages = anonymizePlayerPrompt(correctionMessages, ctx.playerNames ?? [], ctx.characterNames ?? [], protectedIdentifiers);
         if (correction.contentRouting) {
           const { prepareContentRoutedRequest } = await import("../../lib/story-content-routing.js");
-          const routed = await prepareContentRoutedRequest({ ...correction.contentRouting, playerNames: ctx.playerNames, characterNames: ctx.characterNames, selected: { resolved: correction.contentRouting.resolved, model: correction.model }, messages: correctionMessages, maxContext: correction.maxContext, maxTokens: 4096 });
+          const routed = await prepareContentRoutedRequest({ ...correction.contentRouting, playerNames: ctx.playerNames, characterNames: ctx.characterNames, protectedIdentifiers, selected: { resolved: correction.contentRouting.resolved, model: correction.model }, messages: correctionMessages, maxContext: correction.maxContext, maxTokens: 4096 });
           correction = { ...correction, provider: routed.resolved.provider, model: routed.model, apiKeyTier: routed.resolved.apiKeyTier, maxContext: routed.maxContext ?? correction.maxContext };
           correctionMessages = routed.messages;
         }
@@ -144,12 +145,10 @@ export async function guardTurnOutput(ctx: TurnOutputContext): Promise<Validated
           try {
             for await (const chunk of correction.provider.generateStream({
               model: correction.model, singleAttempt: true,
-              // DeepSeek V4's low effort still enables native thinking. Give
-              // bounded state repair its supported opt-out; retain low effort
-              // for other models, including those that require thinking.
-              ...(/^custom\/(?:deepseek\/)?deepseek-v4(?:[.-]|$)/i.test(correction.model)
-                ? { disableReasoning: true }
-                : { reasoningEffortOverride: "low" as const }),
+              // Corrections always use low effort, independently of the Story
+              // profile and gateway defaults. Omitting effort is not an opt-out
+              // on custom gateways, including DeepSeek-compatible providers.
+              reasoningEffortOverride: "low",
               ...(formatAttempt === 0 && { responseFormat: { type: "json_object" as const } }),
               maxTokens: 4096, signal: controller.signal,
               // Story-provider transport/cache overrides may not suit another model.
@@ -219,7 +218,7 @@ export async function guardTurnOutput(ctx: TurnOutputContext): Promise<Validated
     }
     // Only the complete replacement command batch changes; frozen narration and
     // original audio remain unchanged, even if the model ignored the instruction.
-    candidate = { ...corrected, repaired: corrected.repaired || normalized.repaired || omittedReadOnly, cleanText: candidate.cleanText, audioEffects: candidate.audioEffects, speaker: candidate.speaker };
+    candidate = { ...corrected, repaired: corrected.repaired || normalized.repaired || omittedReadOnly, cleanText: candidate.cleanText, audioEffects: candidate.audioEffects, speaker: candidate.speaker, choices: candidate.choices };
     audit.correctedBatch = output;
   }
   if (ctx.signal.aborted) fail("cancelled");

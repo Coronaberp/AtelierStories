@@ -18,7 +18,7 @@ async function harness() {
   const root = createRoot(document.getElementById("root")!);
   const appRoot = fileURLToPath(new URL("../../..", import.meta.url));
   const vite = await createServer({ root: appRoot, configFile: false, envFile: false, appType: "custom", logLevel: "silent",
-    resolve: { alias: { "@": `${appRoot}/src` } },
+    resolve: { alias: { "@": `${appRoot}/src`, "@yumina/shared": `${appRoot}/../shared/src/index.ts` } },
     server: { middlewareMode: true, watch: null }, esbuild: { jsx: "automatic" },
     // Only replace the iframe-to-host portal transport. The actual guard, history,
     // Memory model picker, provider buttons and sandbox context run unchanged.
@@ -108,12 +108,12 @@ test("guard backdrop and real Memory picker isolate correction provider from the
     await render(false); await render(); closed = 0;
     await act(async () => guard().querySelector<HTMLButtonElement>('[data-hint-anchor="model"]')!.click());
     assert.ok(picker());
-    assert.equal(button("Yumina API", picker()!).getAttribute("aria-pressed"), "true", "Memory default uses official routing even for a BYOK story");
+    assert.equal(button("AtelierStories API", picker()!).getAttribute("aria-pressed"), "true", "Memory default uses official routing even for a BYOK story");
     assert.equal(picker()!.querySelector('[aria-label="Pin model"]'), null, "extension browsing cannot mutate globally scoped story pins");
-    await act(async () => button("Yumina API", picker()!).click());
+    await act(async () => button("AtelierStories API", picker()!).click());
     assert.equal(globalWrites, 0, "switching correction tabs never switches the story provider");
     assert.equal(settingsWrites.length, 0, "browsing a provider tab is not a saved selection");
-    assert.equal(button("Yumina API", picker()!).getAttribute("aria-pressed"), "true");
+    assert.equal(button("AtelierStories API", picker()!).getAttribute("aria-pressed"), "true");
     await act(async () => button("Private API Key", picker()!).click());
     assert.ok(catalogRequests.includes("private"), "BYOK catalog remains available independently");
     assert.equal(button("Private API Key", picker()!).getAttribute("aria-pressed"), "true");
@@ -122,8 +122,8 @@ test("guard backdrop and real Memory picker isolate correction provider from the
     assert.equal(closed, 0, "closing nested picker does not dismiss guard");
     assert.ok(guard());
     await act(async () => guard().querySelector<HTMLButtonElement>('[data-hint-anchor="model"]')!.click());
-    await act(async () => button("Yumina API", picker()!).click());
-    const official = [...picker()!.querySelectorAll<HTMLButtonElement>("button")].find((item) => !item.disabled && item.textContent?.includes("Yumina Free"));
+    await act(async () => button("AtelierStories API", picker()!).click());
+    const official = [...picker()!.querySelectorAll<HTMLButtonElement>("button")].find((item) => !item.disabled && item.textContent?.includes("AtelierStories Free"));
     assert.ok(official, "official free model is selectable alongside BYOK models");
     await act(async () => official.click());
     assert.equal(picker(), null);
@@ -133,7 +133,7 @@ test("guard backdrop and real Memory picker isolate correction provider from the
     assert.deepEqual(settingsWrites, [{ model: "official::openrouter/free" }]);
     // Reopen from an official override, then explicitly select a private model.
     await act(async () => guard().querySelector<HTMLButtonElement>('[data-hint-anchor="model"]')!.click());
-    assert.equal(button("Yumina API", picker()!).getAttribute("aria-pressed"), "true");
+    assert.equal(button("AtelierStories API", picker()!).getAttribute("aria-pressed"), "true");
     await act(async () => button("Private API Key", picker()!).click());
     const privateModel = [...picker()!.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.includes("Private story"));
     assert.ok(privateModel);

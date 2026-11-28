@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -442,12 +443,12 @@ function FolderGroup({
         >
           <Pencil className="h-3 w-3" />
         </button>
-        <button
+        <HoldToConfirm
           onClick={() => onDeleteFolder(folder.id)}
           className="rounded p-1 text-muted-foreground hover:text-destructive"
         >
           <Trash2 className="h-3 w-3" />
-        </button>
+        </HoldToConfirm>
       </div>
 
       {!collapsed && (
@@ -601,12 +602,12 @@ function PromptRow({
       >
         <Pencil className="h-3 w-3" />
       </button>
-      <button
+      <HoldToConfirm
         onClick={() => onDelete(prompt.id)}
         className="touch-reveal shrink-0 rounded p-0.5 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive active:text-destructive [@media(hover:none)]:p-2 [@media(hover:none)]:-m-1.5"
       >
         <Trash2 className="h-3 w-3" />
-      </button>
+      </HoldToConfirm>
     </div>
   );
 }

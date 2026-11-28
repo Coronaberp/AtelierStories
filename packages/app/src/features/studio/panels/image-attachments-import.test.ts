@@ -69,7 +69,7 @@ test("Studio image paste waits for shared confirmation, keeps documents separate
     await paste([image]);
     assert.ok(document.querySelector("[data-image-import]"), "Studio image paste must use shared import confirmation");
     assert.equal(studio.getState().chatAttachments.length, 0);
-    assert.equal(importer!.preserveOriginal, true); assert.equal(importer!.crop, "none"); assert.equal(importer!.maxFiles, 5);
+    assert.equal(importer!.preserveOriginal, true); assert.equal(importer!.crop, undefined); assert.equal(importer!.maxFiles, 5);
     const oldConfirm = importer!.onImport;
     await React.act(async () => importer!.onImport([image], context()));
     assert.equal(studio.getState().chatAttachments.length, 1);

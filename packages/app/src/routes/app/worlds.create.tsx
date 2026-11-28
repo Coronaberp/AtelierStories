@@ -1,3 +1,5 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Suspense, useState, useRef, useCallback, useLayoutEffect } from "react";
 import {
@@ -42,7 +44,7 @@ const CREATE_OPTIONS = [
     template: null,
     titleKey: "templates.importWorld",
     descKey: "templates.importWorldDesc",
-    artwork: "/create/import-existing.webp",
+    artwork: "/atelier/anime-import.webp",
     accent: "#72E6C8",
   },
   {
@@ -50,7 +52,7 @@ const CREATE_OPTIONS = [
     template: "world-simulation",
     titleKey: "templates.worldSimulation",
     descKey: "templates.worldSimulationDesc",
-    artwork: "/create/world-simulation.webp",
+    artwork: "/atelier/anime-world.webp",
     accent: "#61C7F3",
   },
   {
@@ -58,7 +60,7 @@ const CREATE_OPTIONS = [
     template: "character-chat",
     titleKey: "templates.characterChat",
     descKey: "templates.characterChatDesc",
-    artwork: "/create/character-chat.webp",
+    artwork: "/atelier/anime-chat.webp",
     accent: "#B661F3",
   },
   {
@@ -66,7 +68,7 @@ const CREATE_OPTIONS = [
     template: null,
     titleKey: "templates.imageGeneration",
     descKey: "templates.imageGenerationDesc",
-    artwork: "/create/image-generation.webp",
+    artwork: "/atelier/anime-generate.webp",
     accent: "#76D8EA",
   },
   {
@@ -74,7 +76,7 @@ const CREATE_OPTIONS = [
     template: null,
     titleKey: "templates.blank",
     descKey: "templates.blankDesc",
-    artwork: "/create/blank-project.webp",
+    artwork: "/atelier/anime-blank.webp",
     accent: "#F2D479",
   },
 ] as const;
@@ -178,16 +180,15 @@ function TemplatePicker({
               <button
                 key={option.id}
                 onClick={() => handleClick(option)}
-                className="group relative grid min-h-0 cursor-pointer grid-cols-[1fr_auto] items-center overflow-hidden rounded-lg border border-white/20 bg-black/20 px-4 py-[clamp(0.5rem,1.25vh,1.25rem)] text-left shadow-[0_10px_24px_rgba(0,0,0,0.14)] transition-transform duration-200 hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-white/45 animate-[fadeInUp_0.5s_ease-out_both]"
+                className="create-mobile-card group relative grid min-h-0 cursor-pointer grid-cols-[1fr_auto] items-center overflow-hidden rounded-lg border border-border bg-card px-4 py-[clamp(0.5rem,1.25vh,1.25rem)] text-left transition-colors duration-200 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 style={
                   {
                     animationDelay: `${index * 100}ms`,
-                    backgroundImage: `linear-gradient(90deg, rgba(4,10,10,0.46) 0%, rgba(4,10,10,0.4) 34%, rgba(4,9,12,0.46) 64%, rgba(3,6,9,0.58) 100%), linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.14)), url(${option.artwork})`,
-                    backgroundSize: "100% 100%",
-                    backgroundPosition: "center",
                   } as React.CSSProperties
                 }
               >
+                <img src={option.artwork} alt="" className="create-option-art" decoding="async" />
+                <span className="create-option-shade" aria-hidden="true" />
                 <span className="relative z-10 block translate-x-8 text-base font-extrabold leading-tight text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.55)]">
                   {t(option.titleKey)}
                 </span>
@@ -211,13 +212,10 @@ function TemplatePicker({
                   } as React.CSSProperties
                 }
               >
-                <div
-                  className="absolute inset-y-0 -right-8 left-0 bg-cover bg-right bg-no-repeat transition-transform duration-500 group-hover:scale-[1.04]"
-                  style={{ backgroundImage: `url(${option.artwork})` }}
-                />
-                <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,10,12,0.9)_0%,rgba(8,10,12,0.78)_42%,rgba(8,10,12,0.46)_72%,rgba(8,10,12,0.3)_100%),linear-gradient(180deg,rgba(255,255,255,0.05),rgba(0,0,0,0.28))]" />
+                <img src={option.artwork} alt="" className="create-option-art" decoding="async" />
+                <div className="create-option-shade" aria-hidden="true" />
 
-                <div className="relative z-10 flex max-w-[68%] flex-1 flex-col">
+                <div className="relative z-10 flex max-w-[55%] flex-1 flex-col">
                   <h3 className="create-card-title mb-1.5 text-lg font-bold text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)] lg:text-xl">
                     {t(option.titleKey)}
                   </h3>
@@ -295,17 +293,11 @@ function ModeSelectionDialog({
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
-    >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg mx-4 rounded-2xl border border-border bg-popover p-6 shadow-2xl animate-[fadeInUp_0.3s_ease-out_both]">
-        <h2 className="text-xl font-bold text-foreground mb-1">
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={t("quickCreate.modeDialogTitle")} overlayClassName="z-50" className="max-w-lg p-6 gap-0 z-50">
+        <ModalHeader asChild><h2 className="text-xl font-bold text-foreground mb-1">
           {t("quickCreate.modeDialogTitle")}
-        </h2>
+        </h2></ModalHeader>
         <p className="text-sm text-muted-foreground mb-6">
           {t("quickCreate.modeDialogSubtitle")}
         </p>
@@ -337,8 +329,8 @@ function ModeSelectionDialog({
             </span>
           </button>
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }
 
@@ -492,7 +484,7 @@ function WorldCreatePage() {
       // The editor that appears next is the confirmation; no pill needed.
     } catch (err) {
       // Show WHY it failed, not just a contentless "import failed" — e.g. a
-      // Yumina bundle or UI-package (what the editor's export / AI assistant
+      // AtelierStories bundle or UI-package (what the editor's export / AI assistant
       // produce) is deliberately rejected here and tells the user which import
       // flow to use instead. This is validation on the file the user just
       // picked, so it lives inline on the picker rather than in a pill.

@@ -7,10 +7,6 @@ export const SESSION_MEMORY_MODAL_STYLES = `
   --memory-border: #b69a6966;
   --color-white: var(--memory-cream);
   --color-primary: var(--memory-gold);
-  --text-xs: 16px;
-  --text-xs--line-height: 1.5;
-  --text-sm: 18px;
-  --text-sm--line-height: 1.5;
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -32,14 +28,14 @@ export const SESSION_MEMORY_MODAL_STYLES = `
   width: min(620px, 100%);
   min-width: 0;
   max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  padding: 40px;
+  padding: 0;
   overflow: hidden;
   background: linear-gradient(135deg, #30261c, #231c16);
   border: 1px solid var(--memory-border);
   border-radius: 8px;
   box-shadow: 0 16px 60px #0005;
 }
-.yumina-memory-header { flex: none; padding: 0 40px 24px 0; }
+.yumina-memory-header { display:flex; align-items:center; justify-content:space-between; flex:none; }
 .yumina-memory-heading { display: flex; align-items: center; gap: 12px; }
 .yumina-memory-heading > svg { width: 24px; height: 24px; flex: none; color: var(--memory-gold); stroke-width: 1.3; }
 .yumina-memory-heading h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 28px; font-weight: 400; line-height: 1.4; }
@@ -47,58 +43,7 @@ export const SESSION_MEMORY_MODAL_STYLES = `
 .yumina-memory-tabs > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .yumina-memory-content { min-height: 0; min-width: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b69a6966 transparent; }
 .yumina-memory-footer { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 24px; }
-.yumina-memory-surface button:not([role="checkbox"]):not([role="switch"]) {
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--memory-border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--memory-gold);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
-  cursor: pointer;
-  white-space: normal;
-}
-.yumina-memory-surface button:not([role="checkbox"]):not([role="switch"]):hover:not(:disabled) { background: #ccaa671c; color: #f6e6c3; }
-.yumina-memory-surface button[aria-pressed="true"], .yumina-memory-surface button[aria-selected="true"], .yumina-memory-surface button[class~="bg-primary"] { background: #ccaa6722; color: var(--memory-cream); }
-.yumina-memory-surface button:disabled { opacity: .5; cursor: default; }
-.yumina-memory-surface button[class*="text-red-"], .yumina-memory-surface [class*="text-red-"] { color: #efb8a6; }
-.yumina-memory-surface input:not([type="checkbox"]), .yumina-memory-surface select, .yumina-memory-surface textarea {
-  min-width: 0;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--memory-border);
-  border-radius: 4px;
-  background: #1b1510;
-  color: var(--memory-cream);
-  font-family: inherit;
-  font-size: 16px;
-  line-height: 1.5;
-}
-.yumina-memory-surface textarea { resize: vertical; }
-.yumina-memory-surface input::placeholder, .yumina-memory-surface textarea::placeholder { color: #bfb097; opacity: .7; }
-.yumina-memory-surface :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--memory-gold); outline-offset: 3px; box-shadow: none; }
-.yumina-memory-content summary { min-height: 44px; padding-block: 10px; color: var(--memory-gold); }
-.yumina-memory-content [class~="border"]:not([class*="border-red-"]) { border-color: #b69a694d; border-radius: 4px; }
-.yumina-memory-surface [class~="text-[10px]"] { font-size: 12px; line-height: 1.5; }
-.yumina-memory-surface [class~="text-[11px]"] { font-size: 13px; line-height: 1.5; }
-.yumina-memory-surface .yumina-memory-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #c7b58f;
-}
-.yumina-memory-close svg { width: 36px; height: 36px; stroke-width: 1.1; }
+.yumina-memory-content, .yumina-memory-tabs, .yumina-memory-footer { padding: 12px 18px; }
 .yumina-memory-select { min-width: 0; }
 .yumina-memory-surface .yumina-memory-select-trigger {
   display: flex;
@@ -136,18 +81,27 @@ export const SESSION_MEMORY_MODAL_STYLES = `
 .yumina-memory-select-option[data-highlighted], .yumina-memory-select-option[data-state="checked"] { background: #ccaa6722; color: #f6e6c3; }
 .yumina-memory-select-option[data-disabled] { opacity: .4; cursor: default; }
 .yumina-memory-select-option svg { width: 16px; height: 16px; color: var(--memory-gold); }
-@media (max-width: 600px) {
-  .yumina-memory-surface { padding: 28px 20px; }
-  .yumina-memory-heading h2 { font-size: 24px; }
-  .yumina-memory-heading > svg { display: none; }
-  .yumina-memory-header { padding-right: 28px; }
-  .yumina-memory-content { overflow-wrap: anywhere; }
-}
-@media (max-height: 600px) {
-  .yumina-memory-dialog { padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(16px + env(safe-area-inset-bottom, 0px)); }
-  .yumina-memory-surface { max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding: 24px 20px; }
-  .yumina-memory-header { padding-bottom: 16px; }
-  .yumina-memory-heading h2 { font-size: 24px; }
-  .yumina-memory-tabs { padding-bottom: 12px; }
-}
+.yumina-memory-content { overflow-wrap: anywhere; }
+
+.memory-journal{display:grid;gap:12px;color:var(--color-foreground,#f0e5d4);min-width:0}
+.memory-journal [role=tablist]{display:flex;flex-wrap:nowrap;align-items:stretch;gap:12px;overflow-x:auto;padding:0;border-bottom:1px solid var(--color-border,#40382c);scrollbar-width:thin}
+.memory-journal [role=tablist] button{flex:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--color-muted-foreground,#c4b8a5);font-size:13px;padding:0 3px;min-height:44px;white-space:nowrap}
+.memory-journal [role=tablist] button[aria-selected=true]{border-bottom-color:var(--color-primary);color:var(--color-primary);font-weight:700}
+.memory-journal .memory-empty{display:flex;align-items:center;gap:16px;min-height:114px;padding:20px 8px}
+.memory-empty svg{flex:none;color:var(--color-primary)}
+.memory-empty h3{margin:0;font-size:18px;font-weight:600}
+.memory-empty p,.memory-health p,.memory-count{margin:3px 0;color:var(--color-muted-foreground,#c4b8a5);font-size:13px}
+.memory-journal .memory-settings{border-block:1px solid var(--color-border,#40382c);padding:0 2px}
+.memory-settings>summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px}
+.memory-settings>summary::after{content:"";margin-left:auto;width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.memory-settings[open]>summary::after{transform:rotate(225deg)}
+.memory-settings[open]{padding-bottom:12px}
+.memory-health{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.memory-health button{min-height:40px}
+.memory-journal .memory-filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+.memory-journal .memory-filters :is(input,button){height:44px;font-size:13px;border:1px solid var(--color-border,#40382c);border-radius:7px;background:var(--color-background,#141312)}
+.memory-journal :focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px}
+@media(max-width:640px){.memory-journal .memory-filters{grid-template-columns:1fr 1fr}.memory-filters input{grid-column:1/-1}.memory-journal [role=tablist]{gap:9px}.memory-health button{min-height:44px}}
+.memory-tab-short{display:none}
+@media(max-width:480px){.memory-journal [role=tablist]{justify-content:space-between;gap:2px}.memory-tab-full{display:none}.memory-tab-short{display:inline}.memory-journal [role=tablist] button{padding-inline:5px}}
 `;

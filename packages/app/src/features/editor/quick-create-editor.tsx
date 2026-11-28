@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { ImageImportDialog, type ImageImportContext } from "@/components/image-import-dialog";
 import { useSession } from "@/lib/auth-client";
 import { confirmAction } from "@/components/ui/global-confirm-dialog";
@@ -73,6 +74,7 @@ import {
 import { BundleCreator, BundleImporter, ImportBundleModal, WorldPublishModal } from "@/edition/slots";
 import { getEditionInfo, useEdition } from "@/edition/edition";
 import { ExportCardMenu } from "./export-card-menu";
+import { LocalPublicationControl } from "./local-publication-control";
 import { UpdateNotifyDialog } from "./update-notify-dialog";
 import { ReviewStateControl } from "./review-state-control";
 import { GuestEditorReadOnly } from "./components/guest-editor-readonly";
@@ -87,7 +89,6 @@ import {
   getGenderFromContent,
   setGenderInContent,
 } from "./lib/gender-line";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 import {
   classifyFiles,
   setUserRoot,
@@ -364,7 +365,7 @@ export function QuickCreateEditor({
       if (id) saveEditorMode(id, "simple");
       // Only prompt "notify players" when the card is actually live —
       // worldIsPublished is optimistically true during pending_review.
-      if (useEditorStore.getState().worldStatus === "published") {
+      if (getEditionInfo().features.publishing && useEditorStore.getState().worldStatus === "published") {
         setShowUpdateNotify(true);
       }
     }
@@ -436,7 +437,7 @@ export function QuickCreateEditor({
             if (ok) {
               const wid = useEditorStore.getState().serverWorldId;
               if (wid) saveEditorMode(wid, "simple");
-              if (useEditorStore.getState().worldStatus === "published") {
+              if (getEditionInfo().features.publishing && useEditorStore.getState().worldStatus === "published") {
                 setShowUpdateNotify(true);
               }
             }
@@ -505,7 +506,10 @@ export function QuickCreateEditor({
               />
             )}
             {!canPublishHere && (
-              <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="sm" disabled={saving} />
+              <>
+                <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="sm" disabled={saving} />
+                <LocalPublicationControl size="sm" />
+              </>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -666,7 +670,10 @@ export function QuickCreateEditor({
               <ReviewStateControl onPublish={handlePublishClick} size="md" disabled={saving} />
             )}
             {!canPublishHere && (
-              <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="md" disabled={saving} />
+              <>
+                <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="md" disabled={saving} />
+                <LocalPublicationControl />
+              </>
             )}
           </div>
         </div>
@@ -919,7 +926,7 @@ function CoverSection() {
           <FieldError id="simple-cover-error" message={error} />
         </div>
       </div>
-      {imageImport && <ImageImportDialog title="Upload portrait card cover" crop="none" preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={handleUpload} onClose={() => media.retire()} />}
+      {imageImport && <ImageImportDialog title="Upload portrait card cover" preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={handleUpload} onClose={() => media.retire()} />}
     </Card>
   );
 }
@@ -1114,14 +1121,13 @@ function CharacterForm({
           />
         </div>
         {showDelete && (
-          <TwoTapDeleteButton
-            onConfirm={() => onDelete?.()}
+          <EditorDeleteControl
+            onClick={() => onDelete?.()}
             className="shrink-0 rounded-lg p-2 text-muted-foreground/30 transition-colors hover:bg-destructive/10 hover:text-destructive"
             title={t("simple.character.delete")}
-            armedTitle={t("twoTapConfirm")}
           >
             <Trash2 className="h-3.5 w-3.5" />
-          </TwoTapDeleteButton>
+          </EditorDeleteControl>
         )}
       </div>
 
@@ -1414,7 +1420,6 @@ function GreetingSection({ archetype }: { archetype: "chat" | "world" }) {
   );
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Greetings can vanish under us (delete, variant switch, import) — never
   // index past the end.
@@ -1452,17 +1457,13 @@ function GreetingSection({ archetype }: { archetype: "chat" | "world" }) {
     if (!createGreeting()) return;
     // greetings.length is pre-add, which equals the new entry's index.
     setActiveIndex(greetings.length);
-    setConfirmDelete(false);
+
   }
 
   function handleDelete() {
     if (!active) return;
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
     removeEntry(active.id);
-    setConfirmDelete(false);
+
     if (clampedIndex >= greetings.length - 1) setActiveIndex(Math.max(0, clampedIndex - 1));
   }
 
@@ -1476,7 +1477,7 @@ function GreetingSection({ archetype }: { archetype: "chat" | "world" }) {
     ids.splice(to, 0, moved!);
     reorderEntries(ids);
     setActiveIndex(to);
-    setConfirmDelete(false);
+
   }
 
   const isChat = archetype === "chat";
@@ -1504,7 +1505,7 @@ function GreetingSection({ archetype }: { archetype: "chat" | "world" }) {
             key={greetings[i]?.id ?? "placeholder"}
             onClick={() => {
               setActiveIndex(i);
-              setConfirmDelete(false);
+
             }}
             className={cn(
               "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
@@ -1576,21 +1577,16 @@ function GreetingSection({ archetype }: { archetype: "chat" | "world" }) {
             {t("simple.greeting.moveDown")}
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
-          <button
+          <EditorDeleteControl
             onClick={handleDelete}
-            onBlur={() => setConfirmDelete(false)}
             className={cn(
               "ml-auto flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors",
-              confirmDelete
-                ? "border-red-400/40 bg-red-500/10 text-red-300"
-                : "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
+              "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
             )}
           >
             <Trash2 className="h-3.5 w-3.5" />
-            {confirmDelete
-              ? t("simple.greeting.deleteConfirm")
-              : t("simple.greeting.delete", { n: clampedIndex + 1 })}
-          </button>
+            {t("simple.greeting.delete", { n: clampedIndex + 1 })}
+          </EditorDeleteControl>
         </div>
       )}
 
@@ -1853,15 +1849,13 @@ function MoreDisclosure({ onOpenFullEditor }: { onOpenFullEditor: () => void }) 
             {galleryImages.map((url, i) => (
               <div key={i} className="group relative aspect-video overflow-hidden rounded-lg border border-border bg-card">
                 <img src={url} alt="" className="h-full w-full object-cover" />
-                <TwoTapDeleteButton
-                  onConfirm={() => handleGalleryRemove(i)}
+                <EditorDeleteControl
+                  onClick={() => handleGalleryRemove(i)}
                   disabled={removingIdx === i}
                   className="touch-reveal absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-red-600 active:bg-red-600 group-hover:opacity-100 disabled:opacity-50 [@media(hover:none)]:h-9 [@media(hover:none)]:w-9"
-                  armedClassName="opacity-100 bg-red-600"
-                  armedTitle={t("twoTapConfirm")}
                 >
                   {removingIdx === i ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
-                </TwoTapDeleteButton>
+                </EditorDeleteControl>
               </div>
             ))}
             <button
@@ -1872,7 +1866,7 @@ function MoreDisclosure({ onOpenFullEditor }: { onOpenFullEditor: () => void }) 
               {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5 text-muted-foreground/40" />}
             </button>
           </div>
-          {imageImport && <ImageImportDialog title="Upload gallery image" crop="none" preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={handleGalleryUpload} onClose={() => media.retire()} />}
+          {imageImport && <ImageImportDialog title="Upload gallery image" preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={handleGalleryUpload} onClose={() => media.retire()} />}
           <FieldError id="simple-gallery-error" message={galleryError} />
         </div>
 
@@ -2011,14 +2005,13 @@ function SettingEntryCard({
             </p>
           )}
           <div className="flex justify-end">
-            <TwoTapDeleteButton
-              onConfirm={onRemove}
+            <EditorDeleteControl
+              onClick={onRemove}
               className="rounded-lg p-1.5 text-muted-foreground/30 transition-colors hover:bg-destructive/10 hover:text-destructive"
               title={t("simple.settings.deleteEntry")}
-              armedTitle={t("twoTapConfirm")}
             >
               <Trash2 className="h-3.5 w-3.5" />
-            </TwoTapDeleteButton>
+            </EditorDeleteControl>
           </div>
         </div>
       )}
@@ -2255,7 +2248,7 @@ function FileEditorCard({
             type="button"
             onClick={async (e) => {
               e.stopPropagation();
-              if ((await confirmAction(t("simple.more.visual.confirmDelete", { name: filename })))) onDelete();
+              if ((await confirmAction(t("simple.more.visual.confirmDelete", { name: filename }), { tone: "destructive" }))) onDelete();
             }}
             className="shrink-0 rounded-md p-1 text-muted-foreground/30 hover:bg-destructive/10 hover:text-destructive"
             title={t("simple.character.delete")}
@@ -2324,7 +2317,7 @@ function BundleGroupCard({
           type="button"
           onClick={async (e) => {
             e.stopPropagation();
-            if ((await confirmAction(t("simple.more.visual.confirmUninstall", { name: display })))) onUninstall();
+            if ((await confirmAction(t("simple.more.visual.confirmUninstall", { name: display }), { tone: "destructive" }))) onUninstall();
           }}
           className="shrink-0 rounded-md p-1 text-muted-foreground/30 hover:bg-destructive/10 hover:text-destructive"
           title={t("simple.more.visual.uninstall")}
@@ -2582,7 +2575,6 @@ function SimpleBgmCard() {
             />
             <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
               <Checkbox
-
                 checked={primary.loop ?? true}
                 onCheckedChange={(checked) => updateAudioTrack(primary.id, { loop: (checked === true) })}
                 className="h-3.5 w-3.5 rounded border-border bg-card text-emerald-400 focus:ring-emerald-400/30"
@@ -2598,8 +2590,8 @@ function SimpleBgmCard() {
             >
               {t("simple.more.bgm.replace")}
             </button>
-            <TwoTapDeleteButton
-              onConfirm={() => {
+            <EditorDeleteControl
+              onClick={() => {
                 // Clean up the playlist entry too — otherwise the runtime
                 // tries to start a playlist that points at a deleted track.
                 const pl = useEditorStore.getState().worldDraft.bgmPlaylist;
@@ -2616,10 +2608,9 @@ function SimpleBgmCard() {
               }}
               className="shrink-0 rounded-md p-1.5 text-muted-foreground/40 hover:bg-destructive/10 hover:text-destructive"
               title={t("simple.more.bgm.remove")}
-              armedTitle={t("twoTapConfirm")}
             >
               <Trash2 className="h-3.5 w-3.5" />
-            </TwoTapDeleteButton>
+            </EditorDeleteControl>
           </div>
           {primary.url && (
             <audio
@@ -2686,13 +2677,13 @@ function Card({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-sm transition-all",
+        "quick-editor-card relative overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-sm transition-all",
         a.ring
       )}
     >
       <div
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b to-transparent opacity-60",
+          "quick-editor-card-glow pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b to-transparent opacity-60",
           a.glow
         )}
       />
@@ -2789,7 +2780,7 @@ function mountedDialogs(
       {importingBundle && (
         <BundleImporter bundle={importingBundle} onClose={() => setImportingBundle(null)} />
       )}
-      {showUpdateNotify && serverWorldId && (
+      {getEditionInfo().features.publishing && showUpdateNotify && serverWorldId && (
         <UpdateNotifyDialog
           worldId={serverWorldId}
           worldName={worldName || "Untitled World"}

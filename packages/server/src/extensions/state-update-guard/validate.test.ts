@@ -35,7 +35,7 @@ function fixture(raw = "The stranger waits.", chunks: StreamChunk[] = [{ type: "
 }
 const errorCode = (code: string) => (error: unknown) => error instanceof StateGuardError && error.code === code;
 
-function deepSeekFixture(endpoint: string, stream: boolean, model = "custom/deepseek-v4.1-flash-1017") {
+function deepSeekFixture(endpoint: string, stream: boolean, model = "custom/deepseek-v4.1-flash-eco") {
   const f = fixture("[SCENE:classroom]\nThe teacher waits at the classroom door.");
   f.ctx.world.variables.push({ id: "background-id", name: "currentBg", type: "string", defaultValue: "courtyard" });
   f.ctx.state = new GameStateManager(f.ctx.world).getSnapshot();
@@ -55,9 +55,9 @@ function correctionResponse(output: string, stream: boolean): Response {
     : Response.json({ choices: [{ message: { content: output }, finish_reason: "stop" }], usage });
 }
 
-for (const endpoint of ["https://api.deepseek.com/v1", "https://api.cheaperinference.com/v1"]) {
+for (const endpoint of ["https://api.deepseek.com/v1", "https://api.cheaperinference.com/v1", "https://amr-link.open-design.ai/v1"]) {
   for (const stream of [true, false]) {
-    test(`DeepSeek V4 state repair disables native thinking and accepts a frozen scene batch (${new URL(endpoint).hostname}, ${stream ? "streamed" : "buffered"})`, async t => {
+    test(`DeepSeek V4 state repair forces low thinking and accepts a frozen scene batch (${new URL(endpoint).hostname}, ${stream ? "streamed" : "buffered"})`, async t => {
       const bodies: Record<string, any>[] = [];
       const output = JSON.stringify({ narrative: "", status: "updated", stateChanges: [{ variableId: "background-id", operation: "set", value: "classroom" }] });
       t.mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
@@ -68,8 +68,8 @@ for (const endpoint of ["https://api.deepseek.com/v1", "https://api.cheaperinfer
       const before = structuredClone(f.ctx.state);
       const result = await guardTurnOutput(f.ctx);
       assert.equal(bodies.length, 1);
-      assert.deepEqual(bodies[0]!.thinking, { type: "disabled" });
-      assert.equal("reasoning_effort" in bodies[0]!, false);
+      assert.deepEqual(bodies[0]!.thinking, { type: "enabled" });
+      assert.equal(bodies[0]!.reasoning_effort, "low");
       assert.equal(bodies[0]!.max_tokens, 4096);
       assert.deepEqual(bodies[0]!.response_format, { type: "json_object" });
       assert.equal(bodies[0]!.stream, stream);
@@ -85,14 +85,15 @@ for (const endpoint of ["https://api.deepseek.com/v1", "https://api.cheaperinfer
   }
 }
 
-test("vendor-prefixed custom DeepSeek V4 repairs use the supported native opt-out", async t => {
+test("vendor-prefixed custom DeepSeek V4 repairs force low reasoning", async t => {
   let body: Record<string, any> | undefined;
   t.mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
     body = JSON.parse(String(init?.body));
     return correctionResponse(JSON.stringify({ narrative: "", status: "updated", stateChanges: [{ variableId: "background-id", operation: "set", value: "classroom" }] }), true);
   });
   const result = await guardTurnOutput(deepSeekFixture("https://api.cheaperinference.com/v1", true, "custom/deepseek/deepseek-v4.1-flash-1017").ctx);
-  assert.deepEqual(body?.thinking, { type: "disabled" });
+  assert.deepEqual(body?.thinking, { type: "enabled" });
+  assert.equal(body?.reasoning_effort, "low");
   assert.equal(body?.model, "deepseek/deepseek-v4.1-flash-1017");
   assert.equal(result.audit?.outcome, "valid-updates");
 });
@@ -102,7 +103,7 @@ for (const [label, output, diagnostic] of [
   ["missing state acknowledgement", "Still only prose.", "missing_receipt"],
   ["no-op without variable review", '{"narrative":"","status":"none","stateChanges":[]}', "missing_no_update_review"],
 ]) {
-  test(`DeepSeek native opt-out still rejects ${label}`, async t => {
+  test(`DeepSeek low reasoning still rejects ${label}`, async t => {
     let body: Record<string, any> | undefined;
     t.mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
       body = JSON.parse(String(init?.body));
@@ -111,7 +112,8 @@ for (const [label, output, diagnostic] of [
     const f = deepSeekFixture("https://api.cheaperinference.com/v1", true);
     const before = structuredClone(f.ctx.state);
     await assert.rejects(guardTurnOutput(f.ctx), errorCode("invalid_correction"));
-    assert.deepEqual(body?.thinking, { type: "disabled" });
+    assert.deepEqual(body?.thinking, { type: "enabled" });
+  assert.equal(body?.reasoning_effort, "low");
     assert.ok(f.ctx.audit.diagnostics.includes(diagnostic!));
     assert.deepEqual(f.ctx.state, before);
     assert.equal(f.usages.length, 1);
@@ -1035,4 +1037,55 @@ test("retaining a question in correction history never forces consent or install
   assert.deepEqual(result.parsed.effects, []);
   assert.equal(f.ctx.state.variables["device-choice"], "undecided");
   assert.equal(f.ctx.state.variables["device-installed"], false);
+});
+
+for (const status of ["none", "updated"] as const) {
+  test(`correction preserves frozen choices and ignores replacement choices (${status})`, async () => {
+    const raw = 'The stranger waits.\n<choices>["Stay", "Leave"]</choices>';
+    const output = JSON.stringify({ narrative: "Replacement story.", status, stateChanges: status === "updated" ? [{ variableId: "energy-id", operation: "subtract", value: 1 }] : [], review: JSON.parse(reviewedNone).review, choices: ["Wrong replacement"] });
+    const f = fixture(raw, [{ type: "text", content: output }, { type: "done", content: "", stopReason: "stop" }]);
+    const result = await guardTurnOutput(f.ctx);
+    assert.equal(result.parsed.cleanText.trim(), "The stranger waits.");
+    assert.deepEqual(result.parsed.choices, ["Stay", "Leave"]);
+    assert.equal(f.requests.length, 1);
+  });
+}
+
+test("player-name anonymization cannot corrupt correction IDs or complete no-update reviews", async () => {
+  const f = fixture('Player waits at the door.');
+  f.ctx.playerNames = ["Player"];
+  f.ctx.world.variables = [
+    { id: "player-hp", name: "Player HP", type: "number", defaultValue: 100 },
+    { id: "player-stamina", name: "Player stamina", type: "number", defaultValue: 100 },
+  ];
+  f.ctx.state = new GameStateManager(f.ctx.world).getSnapshot();
+  f.ctx.provider.generateStream = async function* (params) {
+    f.requests.push(params);
+    const packet = JSON.parse(params.messages[1]!.content as string);
+    assert.deepEqual(packet.variables.map((v: { id: string }) => v.id), ["player-hp", "player-stamina"]);
+    assert.deepEqual(Object.keys(packet.state), packet.writableVariableIds);
+    assert.equal(packet.draft, "{{user}} waits at the door.");
+    yield { type: "text", content: JSON.stringify({ narrative: "", status: "none", stateChanges: [], review: packet.writableVariableIds.map((variableId: string) => ({ variableId, reason: "The character waits without action or injury." })) }) };
+    yield { type: "done", content: "", stopReason: "stop" };
+  };
+  const result = await guardTurnOutput(f.ctx);
+  assert.equal(result.audit?.outcome, "explicit-none");
+  assert.deepEqual(result.parsed.effects, []);
+  assert.equal(result.parsed.cleanText, f.ctx.raw);
+});
+
+test("OpenDesign eco correction sends explicit low rather than inheriting high gateway defaults", async t => {
+  const bodies: Record<string, any>[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init?: RequestInit) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return correctionResponse(reviewedNone, false);
+  });
+  const f = fixture();
+  f.ctx.model = "custom/deepseek-v4.1-flash-eco";
+  f.ctx.stream = false;
+  const metadata = { reasoningEffort: "high" as const };
+  f.ctx.provider = createByokProvider("custom", "fixture-only", "https://amr-link.open-design.ai/v1", metadata);
+  assert.equal((await guardTurnOutput(f.ctx)).audit?.outcome, "explicit-none");
+  assert.equal(bodies[0]?.reasoning_effort, "low");
+  assert.equal(metadata.reasoningEffort, "high", "correction must not mutate saved Story settings");
 });

@@ -1,3 +1,6 @@
+import { ModalHeader } from "./ui/modal-surface";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { memo, useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -17,16 +20,13 @@ import { formatPlaytimeHours } from "@/lib/playtime";
 import { formatTimeAgo } from "@/lib/format-time";
 import type { LanguageVariant } from "@/lib/languages";
 import { LANGUAGE_SHORT, variantRowLabels } from "@/lib/languages";
-import {
-  SESSION_MODAL_BACKDROP_CLASS,
-  SESSION_MODAL_GROUP_CLASS,
-  SESSION_MODAL_SURFACE_CLASS,
-} from "@/components/session-modal-styles";
+import { SESSION_MODAL_GROUP_CLASS } from "@/components/session-modal-styles";
 import { useSession } from "@/lib/auth-client";
 import { getCachedSessions, setCachedSessions } from "@/lib/session-picker-cache";
 import { StoryPersonaPicker } from "@/features/personas/story-persona-picker";
 import type { PersonaSelection } from "@yumina/shared";
 import { usePersonasStore } from "@/stores/personas";
+import { syncCurrentSessionName } from "@/features/sessions/session-name-sync";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 
@@ -99,7 +99,12 @@ function SessionPickerModalImpl({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showVersionPicker, setShowVersionPicker] = useState(false);
   const [newSessionVersionId, setNewSessionVersionId] = useState<string>(world.id);
-  const [personaSelection, setPersonaSelection] = useState<PersonaSelection>({ kind: "account" });
+  const [chosenPersona, setChosenPersona] = useState<{ worldId: string; selection: PersonaSelection } | null>(null);
+  const pickerWorldId = showVersionPicker ? newSessionVersionId : world.id;
+  const personaSelection = chosenPersona?.worldId === pickerWorldId ? chosenPersona.selection : undefined;
+  const setPersonaSelection = useCallback((selection: PersonaSelection) => {
+    setChosenPersona({ worldId: pickerWorldId, selection });
+  }, [pickerWorldId]);
   const [showAllLanguages, setShowAllLanguages] = useState(false);
   const selectionBlocked = usePersonasStore((s) => s.savingSelection || s.selectionFailed);
   const selectionFailed = usePersonasStore((s) => s.selectionFailed);
@@ -158,26 +163,11 @@ function SessionPickerModalImpl({
       setShowVersionPicker(false);
       setNewSessionVersionId(world.id);
       setShowAllLanguages(false);
+      setChosenPersona(null);
     }
   }, [cacheKey, open, fetchSessions, userId, world.id]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handler = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (renamingId) {
-          setRenamingId(null);
-        } else if (showVersionPicker) {
-          setShowVersionPicker(false);
-        } else {
-          onClose();
-        }
-      }
-    };
-    document.addEventListener("keydown", handler);
-    contentRef.current?.focus();
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose, renamingId, showVersionPicker]);
+
 
   // All sessions shown — no filtering by variant
   const sessionOrdinalMap = new Map(
@@ -212,6 +202,7 @@ function SessionPickerModalImpl({
         body: JSON.stringify({ name: trimmed }),
       });
       if (!res.ok) throw new Error();
+      void syncCurrentSessionName(sessionId, trimmed || null).catch(() => {});
     } catch {
       await fetchSessions();
       feedback.error(t("feedback.renameFailed"), {
@@ -228,6 +219,7 @@ function SessionPickerModalImpl({
     const fail = () =>
       feedback.error(t("feedback.sessionDeleteFailed"), {
         label: t("common:action.retry"),
+        requireHold: true,
         onClick: () => void handleDelete(sessionId),
       });
     try {
@@ -239,7 +231,8 @@ function SessionPickerModalImpl({
         fail();
         return;
       }
-      // The row leaves the list — that is the confirmation.
+      feedback.deleted();
+
       setSessions((prev) => prev.filter((session) => session.id !== sessionId));
     } catch {
       fail();
@@ -270,23 +263,9 @@ function SessionPickerModalImpl({
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center">
-      <div
-        data-vn-dialog-backdrop=""
-        className={SESSION_MODAL_BACKDROP_CLASS}
-        onClick={onClose}
-      />
-
-      <div
-        ref={contentRef}
-        data-vn-dialog-surface="structured"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Session picker"
-        tabIndex={-1}
-        className={`${SESSION_MODAL_SURFACE_CLASS} max-w-[28rem]`}
-      >
-        <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pb-4 pt-5">
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label="Session picker" overlayClassName="z-[90]" className="flex flex-col gap-0 p-0 z-[90] max-w-[28rem]" ref={contentRef} tabIndex={-1} onEscapeKeyDown={event => { if (renamingId || showVersionPicker) { event.preventDefault(); if (renamingId) setRenamingId(null); else setShowVersionPicker(false); } }}>
+        <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pb-4 pt-5">
           <div>
             <h2 data-vn-dialog-title="" className="text-[0.95rem] font-semibold text-foreground">{world.name}</h2>
           </div>
@@ -301,9 +280,9 @@ function SessionPickerModalImpl({
               <X className="h-4 w-4" />
             </button>
           </div>
-        </div>
+        </div></ModalHeader>
 
-        <div className="mx-5 pb-4"><StoryPersonaPicker worldId={showVersionPicker ? newSessionVersionId : world.id} value={personaSelection} onChange={setPersonaSelection} disabled={!!creating} /></div>
+        <div className="mx-5 pb-4"><StoryPersonaPicker key={pickerWorldId} worldId={pickerWorldId} value={personaSelection} onChange={setPersonaSelection} disabled={!!creating} /></div>
         <div className="mx-5 h-px bg-white/[0.06]" />
 
         <div className="flex-1 overflow-y-auto px-3 py-3">
@@ -430,17 +409,14 @@ function SessionPickerModalImpl({
                         <span className="flex-1 text-xs text-destructive/80">
                           {t("header.deleteConfirm")}
                         </span>
-                        <button
+                        <HoldToConfirm
                           onClick={() => void handleDelete(session.id)}
                           disabled={isDeleting}
+                          aria-busy={isDeleting}
                           className="rounded-lg bg-destructive px-3 py-1 text-xs font-medium text-destructive-foreground transition-colors hover:bg-destructive/90 disabled:opacity-50"
                         >
-                          {isDeleting ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            t("header.yes")
-                          )}
-                        </button>
+                          {t("header.deleteSession")}
+                        </HoldToConfirm>
                         <button
                           onClick={() => setConfirmDeleteId(null)}
                           className="rounded-lg bg-white/[0.06] px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/[0.1]"
@@ -550,8 +526,8 @@ function SessionPickerModalImpl({
           </button>
           {selectionBlocked && <p role="status" className="mt-2 text-sm text-muted-foreground">{tProfile(selectionFailed ? "persona.session.creationBlocked" : "persona.session.waitSelection")}</p>}
         </div>
-      </div>
-    </div>,
+      </ModalPanel>
+    </ModalFrame>,
     document.body
   );
 }

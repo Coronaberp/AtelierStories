@@ -106,13 +106,22 @@ export function isPartialLeadingSpeakerTag(text: string): boolean {
  *  qualify. */
 type SpeakerFormatWorld = Pick<WorldDefinition, "entries" | "variables"> & Partial<Pick<WorldDefinition, "rootComponent">>;
 
+function usesClassicChat(world: SpeakerFormatWorld): boolean {
+  const root = world.rootComponent;
+  if (!root) return false;
+  if (root.interfaceId) return root.interfaceId === "classic";
+  const source = root.files["__user-root.tsx"] ?? root.files[root.entryFile] ?? "";
+  return !/className="vn"/.test(source) && /<Chat\b|React\.createElement\(Chat\s*[,)]/.test(source);
+}
+
 function usesVnSpeakerFormat(world: SpeakerFormatWorld): boolean {
   const root = world.rootComponent;
   const source = root?.files["__user-root.tsx"] ?? root?.files[root.entryFile] ?? "";
+  if (usesClassicChat(world)) return false;
   return root?.interfaceId === "vn" || /className="vn"/.test(source) || (world.entries ?? []).some(e => e.enabled !== false && /\[\s*(?:SPEAKER|Name)\s*:[^\]\n]+:[^\]\n]+\]/i.test(e.content || ""));
 }
 
-export const CHOICE_TEXT_FORMAT = 'Wrap choice actions in single asterisks, e.g. *Inspect the cup*, and dialogue in double quotes, e.g. "Can you explain?". A choice may combine an action and dialogue. Write the exact proposed player speech rather than an instruction to say it. Escape dialogue quotes inside the JSON strings. Whenever a choice names the player, use the literal token {{user}}, including in spoken self-introductions such as "My name is {{user}}." Use {{user}}\'s for a possessive. Never invent or substitute a personal name for the player; preserve NPC names. The interface substitutes the selected persona name locally. {{user}} represents the complete selected name: never append fill-in placeholders such as [Surname] or [Your name]. Do not invent the player\'s education, rank, abilities, possessions or payment history; use the supplied persona and authoritative state.';
+export const CHOICE_TEXT_FORMAT = 'Write each choice as a ready-to-send player turn in the established voice, language and point of view of recent player messages. Default to first person for actions when no voice is established. Start with the distinguishing action or words so the compact choice preview is recognizable. Wrap choice actions in single asterisks, e.g. *I inspect the cup.*, and dialogue in double quotes, e.g. "Can you explain?". A choice may combine an action and dialogue. Write the exact proposed player speech rather than an instruction to say it. Escape dialogue quotes inside the JSON strings. Whenever a choice names the player, use the literal token {{user}}, including in spoken self-introductions such as "My name is {{user}}." Use {{user}}\'s for a possessive. Never invent or substitute a personal name for the player; preserve NPC names. The interface substitutes the selected persona name locally. {{user}} represents the complete selected name: never append fill-in placeholders such as [Surname] or [Your name]. Do not invent the player\'s education, rank, abilities, possessions or payment history; use the supplied persona and authoritative state.';
 const VN_CHOICE_FORMAT = 'For EVERY playable turn, generate 2–4 distinct, concrete actions or replies that the player can choose next. Include exactly one [CHOICES: ["Option one", "Option two"]] block after the story passages, using a valid JSON array of nonempty strings. Never omit choices, return an empty array, or use "..." as a generated option for an ongoing story; the interface adds its own custom-response button. Do not perform a choice or write its outcome before the player selects it. Omit choices only for an explicitly ended story. ' + CHOICE_TEXT_FORMAT;
 const VN_NPC_FORMAT = 'For an undefined NPC whose gender is established in the story, extend the marker to [SPEAKER:NPC:emotion:male:stable-id] or [SPEAKER:NPC:emotion:female:stable-id], for example [SPEAKER:NPC:normal:male:academy-clerk]. Reuse that hidden stable-id and gender across all passages and future turns for the same NPC. The visible label is always NPC; do not output NPC A/B/C. Never infer gender from a name alone. If gender or identity is unknown, keep [SPEAKER:NPC:emotion] without inventing metadata. Never add NPC gender metadata to a defined character or Narrator.';
 function vnSpriteFormat(world: SpeakerFormatWorld): string {
@@ -175,24 +184,26 @@ export function buildSpeakerFormatBlock(world: SpeakerFormatWorld, personaContro
       "</vn-format>",
     ].join("\n");
   }
-  if (!speakerTagEnabled(world)) return "";
+  if (!usesClassicChat(world) && !speakerTagEnabled(world)) return "";
   const names = (world.entries ?? []).filter(e => e.role === "character" && e.enabled !== false && displayCharacterName(e.name)).map(e => displayCharacterName(e.name));
   return [
     "<speaker-format>",
     `Characters: ${names.join(", ")}.`,
     "Begin EVERY reply with a speaker tag as the very first thing, before any prose:",
     "  [speaker: Name]",
-    "Name is exactly one of the names above — the speaker of the FIRST paragraph. For an undefined character, use NPC, including in later NPC: dialogue paragraphs.",
+    "Name is exactly one of the names above — the speaker of the FIRST paragraph. For an incidental speaker, use the same player-known role in the opening tag and dialogue paragraphs, such as Academy clerk or Boy in line. Keep that identifier until the player learns their name. For a genuinely unidentified voice use NPC. Use Narrator for action, description and delivery cues.",
     `When the first paragraph is narration, write [speaker: ${NARRATOR_SPEAKER}].`,
     "The tag is stripped before the player sees the reply; never mention it in the text.",
     "Start a new paragraph whenever the speaker changes, separating paragraphs with a blank line.",
-    "Start each character's paragraph with Name: dialogue, using their exact name above and enclosing the spoken text in double quotes.",
+    "For a speaking character, use their established name as the paragraph label. For an unnamed speaker use a short role the player knows, such as Academy clerk. Write their actual words in double quotes. Convey delivery through the wording or an adjacent italic action when it matters. Never print a template placeholder such as {{char}} as a speaker label.",
     "Start each narration paragraph with Narrator: narration. The labels become section headers for the player.",
     "Do not put different characters' dialogue in the same paragraph.",
     'Always name the character in speech attribution. Never use "she says", "he says", or "they say", or pronouns with other speech verbs; use the exact character name.',
     "Actions and descriptions belong to Narrator, written in *italics* in their own narration paragraph, even when the action names a character.",
+    "For private in-character thoughts, enclose the thought in backticks in a separate paragraph. Keep all spoken words in double quotes under the speaker, even when a narration paragraph introduces the speech.",
     "Do not put action text or emphasis markers inside quoted dialogue. Quoted dialogue is plain spoken text.",
     "Use the bracketed speaker tag only once at the start of the reply; use plain Name: labels for later paragraphs.",
+    "When offering choices: " + CHOICE_TEXT_FORMAT,
     "</speaker-format>",
   ].join("\n");
 }

@@ -6,4 +6,6 @@ The lock is stored in `worlds.editing_locked`, independently of `allow_edit` (th
 
 The owner-only control is `PATCH /api/worlds/:id/editing-lock` with `{ "locked": true }` or `{ "locked": false }`. Mutations rejected by a lock return HTTP 403 with `code: "WORLD_EDIT_LOCKED"`. The editor and Studio routes display the locked state rather than opening authoring controls.
 
+Cards listed in `YUMINA_SHARED_WORLD_IDS` also have a viewer lock: other accounts can play and inspect the shared original, but cannot edit it. The library and card responses return the lock for the requesting account. With the ordinary lock off, the card's owner retains editor and Studio access. Owner identity is checked by account ID, not the editable display name; other administrators do not gain edit access. Making an allowed duplicate still creates a separate editable card.
+
 `YUMINA_LOCKED_WORLD_IDS` optionally specifies comma-separated operator locks. These override the owner control until the IDs are removed from the environment and the service restarts. This is useful for immediate protection during deployment. Ordinary owner controls persist in the database and survive restarts.

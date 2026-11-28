@@ -57,7 +57,7 @@ export type HubEventMap = {
     duration_ms: number;
     page_size: number;
   };
-  /** The /krew page mounted its game frame (krew.io running inside Yumina). */
+  /** The /krew page mounted its game frame (krew.io running inside AtelierStories). */
   krew_embed_loaded: { signed_in: boolean; has_path: boolean };
   /** How the page answered the krew frame's identity request. */
   krew_auth_handoff: {
@@ -337,7 +337,7 @@ export function maybeTrackSignupFromCreatedAt(
 // ── Reddit pixel engagement events (retargeting fuel) ───────────────
 // ActiveUser: fired at most once per device per 24h when an authenticated
 // profile loads. Feeds the "existing users" exclusion audience so paid
-// campaigns don't pay to reach people who already use Yumina — the pixel
+// campaigns don't pay to reach people who already use AtelierStories — the pixel
 // only exists since 2026-07-28, so a SignUp-based exclusion misses every
 // account older than that.
 const ACTIVE_USER_FIRED_KEY = "y_active_user_pixel_at";

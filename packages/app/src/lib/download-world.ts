@@ -103,7 +103,7 @@ async function makePlaceholderCoverPng(name: string): Promise<Uint8Array> {
 
   ctx.fillStyle = "rgba(255,255,255,0.5)";
   ctx.font = "500 14px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillText("Yumina", 32, H - 60);
+  ctx.fillText("AtelierStories", 32, H - 60);
 
   ctx.fillStyle = "#f5e9d0";
   ctx.font = "600 32px ui-serif, Georgia, serif";
@@ -154,7 +154,7 @@ export async function downloadWorldJSON(worldId: string, filename?: string): Pro
 }
 
 /**
- * Download a world as a PNG character card: cover image + Yumina world JSON
+ * Download a world as a PNG character card: cover image + AtelierStories world JSON
  * embedded as a base64 tEXt chunk under the `yumina` keyword. Falls back to
  * a generated placeholder image if the world has no cover or the cover fails
  * to load. The resulting PNG can be re-imported via the same parseImportedFile.

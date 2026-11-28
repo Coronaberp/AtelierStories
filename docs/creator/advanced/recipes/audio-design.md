@@ -2,13 +2,13 @@
 
 # Audio Design Guide
 
-> This isn't a single recipe — it's a collection of techniques for using Yumina's audio system to craft a complete soundscape: BGM that follows scene changes, keyword-triggered sound effects, looping ambient sounds, silky crossfades, and every way to control music from custom UI and AI narration.
+> This isn't a single recipe — it's a collection of techniques for using AtelierStories’ audio system to craft a complete soundscape: BGM that follows scene changes, keyword-triggered sound effects, looping ambient sounds, silky crossfades, and every way to control music from custom UI and AI narration.
 
 ---
 
 ## Overview
 
-Yumina's audio system has multiple entry points for controlling sound at different levels:
+AtelierStories’ audio system has multiple entry points for controlling sound at different levels:
 
 | Control Method | Where to Set It | Characteristics |
 |---------------|----------------|-----------------|

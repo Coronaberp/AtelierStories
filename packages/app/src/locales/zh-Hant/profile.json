@@ -124,12 +124,12 @@
     "recallMemoryDesc": "自動使用必要規則、目前狀態、最近對話及回覆預留空間之外的剩餘上下文。填寫數字可設定額外的回憶上限；選單 → 記憶中的個別對話上限優先。"
   },
   "aiProvider": {
-    "yuminaApi": "夢塢 API",
-    "powered": "由夢塢提供",
+    "yuminaApi": "AtelierStories API",
+    "powered": "由AtelierStories提供",
     "privateKey": "私有金鑰",
     "noLimits": "無限制，自行付費",
     "model": "模型",
-    "availableModels": "夢塢 API 上可用的模型",
+    "availableModels": "AtelierStories API 上可用的模型",
     "changeModel": "更換",
     "bestOverall": "綜合最佳",
     "fastCapable": "快速且強大",
@@ -270,7 +270,7 @@
     "privateApiMode": "私有 API 模式",
     "privateApiDesc": "無速率限制，無使用追蹤 — 直接向你的供應商計費",
     "confirmSwitchPrivate": "切換到私有金鑰？你需要自己的 API 金鑰，費用由你的供應商收取。",
-    "confirmSwitchOfficial": "切換到 Yumina API？使用量將從你的蘑菇幣餘額中扣除。",
+    "confirmSwitchOfficial": "切換到 AtelierStories API？使用量將從你的蘑菇幣餘額中扣除。",
     "tiers": {
       "budget": "經濟",
       "standard": "標準",
@@ -475,12 +475,12 @@
     "ollamaUrlLabel": "Ollama 伺服器 URL",
     "ollamaUrlKeepExisting": "（留空即保留現有 URL）",
     "ollamaUrlSaved": "已儲存 URL ({{label}})",
-    "ollamaHelpTitle": "線上 Yumina 需要能訪問到的 Ollama URL",
+    "ollamaHelpTitle": "線上 AtelierStories 需要能訪問到的 Ollama URL",
     "ollamaHelpStep1": "用公網 HTTPS 隧道或反向代理暴露你的 Ollama 服務，例如：",
     "ollamaHelpStep2": "把隧道的根 URL 填到這裡，不要加 /api/tags 或 /api/chat。",
-    "ollamaHelpStep3": "點選 Connect。Yumina 會自動請求 /api/tags，並在聊天時使用 /api/chat。",
+    "ollamaHelpStep3": "點選 Connect。AtelierStories 會自動請求 /api/tags，並在聊天時使用 /api/chat。",
     "ollamaHelpStep4": "請不要公開分享隧道 URL；不用時關閉隧道，或給隧道加訪問保護。",
-    "ollamaLocalhostWarning": "localhost 只在 Yumina 服務端和 Ollama 跑在同一臺機器時有效。在 yumina.io 上請改用公網隧道 URL。",
+    "ollamaLocalhostWarning": "localhost 只在 AtelierStories 服務端和 Ollama 跑在同一臺機器時有效。對於遠端 AtelierStories 服務端，請改用公網隧道 URL。",
     "cancel": "取消",
     "create": "建立",
     "save": "儲存",
@@ -885,7 +885,7 @@
     "partnerBadge": "合作部落客",
     "openDashboard": "檢視資料",
     "seeRewards": "邀請碼與獎勵",
-    "partnerTitle": "你是 Yumina 合作部落客",
+    "partnerTitle": "你是 AtelierStories 合作部落客",
     "partnerDesc": "你的邀請頁會顯示完整資料：有多少人用你的邀請碼註冊、其中多少人真正玩了起來，以及每天的趨勢。",
     "title": "推廣數據",
     "subtitle": "看看你邀請來的人轉換得怎麼樣",
@@ -1166,7 +1166,7 @@
       "ineligible": "僅活動期間註冊且符合條件的新賬戶可觸發獎勵。賬戶限制也可能影響資格。"
     },
     "welcomeSaved": "一次性歡迎禮：{{amount}} 個已存蘑菇，無到期日。",
-    "welcomeIntro": "好友邀請你加入 Yumina。領取前請查看歡迎禮詳情。",
+    "welcomeIntro": "好友邀請你加入 AtelierStories。領取前請查看歡迎禮詳情。",
     "welcomeOnce": "每個賬戶僅可領取一次，不是每月額度。",
     "signUp": "註冊並領取",
     "signIn": "我已有賬戶",
@@ -1199,7 +1199,7 @@
     "disable": "關閉",
     "copied": "已複製",
     "copyFailed": "複製不了，請手動選取文字",
-    "caveats": "玩的時候別關 Yumina 這個分頁，每一輪都靠它送到你的模型。本地模型記卡裡的數值比較弱，重度依賴數值的卡可能會跑偏。",
+    "caveats": "玩的時候別關 AtelierStories 這個分頁，每一輪都靠它送到你的模型。本地模型記卡裡的數值比較弱，重度依賴數值的卡可能會跑偏。",
     "detectingHint": "如果瀏覽器跳出視窗，問是否允許這個網站存取本地網路上的裝置，請點「允許」。",
     "deniedTitle": "瀏覽器擋住了這個網站存取你的電腦",
     "deniedBody": "點網址列最左邊的圖示，把「本地網路存取」改成允許，再點重新偵測。",
@@ -1239,8 +1239,8 @@
         }
       },
       "step2After": "看到 success 就下載好了。模型只需要下載一次。",
-      "step3Title": "允許 Yumina 連線到 Ollama",
-      "step3Why": "Ollama 預設不接受網頁的請求，要先告訴它 Yumina 是可以的。",
+      "step3Title": "允許 AtelierStories 連線到 Ollama",
+      "step3Why": "Ollama 預設不接受網頁的請求，要先告訴它 AtelierStories 是可以的。",
       "os": {
         "windows": "Windows",
         "mac": "Mac",
@@ -1262,15 +1262,15 @@
         },
         "tab": {
           "q": "玩的時候要注意什麼？",
-          "a": "電腦上這個 Yumina 分頁要一直開著，每一輪都靠它送到你的模型。關掉的話回覆出不來；重新開啟 Yumina 會自動連回去。"
+          "a": "電腦上這個 AtelierStories 分頁要一直開著，每一輪都靠它送到你的模型。關掉的話回覆出不來；重新開啟 AtelierStories 會自動連回去。"
         },
         "phone": {
           "q": "能用手機玩嗎？",
-          "a": "可以。電腦開著 Yumina 並開啟了這個功能，在電腦上選好本地模型，再用同一個帳號在手機上玩，生成還是在你的電腦上跑。"
+          "a": "可以。電腦開著 AtelierStories 並開啟了這個功能，在電腦上選好本地模型，再用同一個帳號在手機上玩，生成還是在你的電腦上跑。"
         },
         "privacy": {
           "q": "我的聊天內容會去哪裡？",
-          "a": "卡的設定和聊天記錄由 Yumina 整理好，經過你的瀏覽器交給你電腦上的模型生成。生成的回覆跟平常一樣，存在你的 Yumina 聊天記錄裡。"
+          "a": "卡的設定和聊天記錄由 AtelierStories 整理好，經過你的瀏覽器交給你電腦上的模型生成。生成的回覆跟平常一樣，存在你的 AtelierStories 聊天記錄裡。"
         },
         "quality": {
           "q": "效果和官方模型比起來如何？",
@@ -1326,7 +1326,7 @@
       "m": "分"
     },
     "share": "分享",
-    "shareText": "我在 Yumina 玩 AI 互動故事，超好玩！用我的連結註冊，送你 300 蘑菇：{{url}}",
+    "shareText": "我在 AtelierStories 玩 AI 互動故事，超好玩！用我的連結註冊，送你 300 蘑菇：{{url}}",
     "poster": {
       "codeLabel": "我的邀請碼",
       "button": "產生海報",
@@ -1447,7 +1447,7 @@
     },
     "full": {
       "whoTitle": "誰可以參加",
-      "who1": "所有已註冊的 Yumina 用戶都可以作為邀請人參加。",
+      "who1": "所有已註冊的 AtelierStories 用戶都可以作為邀請人參加。",
       "who2": "被邀請的好友必須是活動期間新註冊的帳號，並透過你的邀請連結、你分享的作品連結，或你的邀請碼註冊。",
       "who3": "已封禁的帳號不參與計算。",
       "ticketsTitle": "券怎麼算",
@@ -1475,8 +1475,8 @@
       "f3": "為自己的其他帳號付費遊玩是允許的，但必須是真實付款。",
       "termsTitle": "其他條款",
       "x1": "獎金可能需要你自行申報相關稅費。",
-      "x2": "如遇作弊、系統錯誤或不可抗力，Yumina 保留調整、暫停或提前結束活動的權利，並會提前公告。",
-      "x3": "對帳號資格和結果的認定，以 Yumina 的審核為準。如有疑問，可在社群公告下留言或聯絡客服。"
+      "x2": "如遇作弊、系統錯誤或不可抗力，AtelierStories 保留調整、暫停或提前結束活動的權利，並會提前公告。",
+      "x3": "對帳號資格和結果的認定，以 AtelierStories 的審核為準。如有疑問，可在社群公告下留言或聯絡客服。"
     },
     "stats": {
       "mine": "我的券",

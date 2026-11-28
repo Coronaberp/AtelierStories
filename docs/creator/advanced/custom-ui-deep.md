@@ -12,7 +12,7 @@ This guide teaches the craft of making your world look amazing. For the basics a
 
 ## Three ways a world can look
 
-Every world on Yumina falls into one of three visual styles. The decision you make here shapes everything else.
+Every world on AtelierStories falls into one of three visual styles. The decision you make here shapes everything else.
 
 ### Default chat (no custom UI needed)
 
@@ -172,7 +172,7 @@ This is the path most successful worlds take. You describe what you want, Studio
 
 ### Path 2: Use an external AI (Claude, Cursor, ChatGPT)
 
-If you prefer a different AI tool, or if you're building something complex that benefits from a longer conversation, you can use any AI that writes code. The key is giving it Yumina's technical context.
+If you prefer a different AI tool, or if you're building something complex that benefits from a longer conversation, you can use any AI that writes code. The key is giving it AtelierStories’ technical context.
 
 Tell the external AI:
 - Your code is TSX (React), running in a sandboxed iframe

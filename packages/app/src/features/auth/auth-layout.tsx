@@ -8,11 +8,11 @@ export function AuthLayout({
   wide?: boolean;
 }) {
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-background px-3 py-6 sm:px-4 sm:py-8">
+    <div className="atelier-auth relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-background px-3 py-6 sm:px-4 sm:py-8">
       <div data-immersive-bg className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 bg-background" />
         <img
-          src="/starry-night-bg.jpg"
+          src="/atelier/anime-landscape-banner-v2.webp"
           alt=""
           className="absolute inset-0 h-full w-full object-cover mix-blend-screen brightness-90 contrast-110 opacity-[0.55]"
           decoding="async"
@@ -36,6 +36,10 @@ export function AuthLayout({
             : "relative z-10 w-full max-w-[360px] shrink-0 sm:max-w-[390px]"
         }
       >
+        <div className="atelier-auth__brand" aria-label="AtelierStories">
+          <img src="/atelierstories-mark.svg" alt="" />
+          <span>AtelierStories</span>
+        </div>
         {children}
       </div>
     </div>

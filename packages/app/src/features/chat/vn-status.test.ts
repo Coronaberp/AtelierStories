@@ -19,12 +19,14 @@ test("Status replaces the menu sheet, displays confirmed live values, and Back r
   const container = dom.window.document.getElementById("root")!;
   const root = createRoot(container);
   const api = {
-    sessionId: "status-test", variables: { hp: 84, relationship: 0 }, entries: [], messages: [], checkpoints: [], worldName: "Academy",
+    sessionId: "status-test", variables: { hp: 84, relationship: 0 }, entries: [{ id: "sera", name: "Sera", role: "character" }],
+    messages: [] as Array<{ id: string; role: string; content: string }>, checkpoints: [], worldName: "Academy",
     greetingContent: "A quiet moment.", pendingChoices: [], isStreaming: false, readOnly: false,
     storage: { get: async () => null, set: async () => {} }, renderMarkdown: (s: string) => s, resolveAssetUrl: (s: string) => s,
   };
   const config = initialStatusConfig([{ id: "hp", name: "Health", type: "number", defaultValue: 100, max: 100 },
-    { id: "relationship", name: "Affection", type: "number", defaultValue: 0, min: -100, max: 100 }]);
+    { id: "relationship", name: "Sera", type: "number", defaultValue: 0, min: -100, max: 100 }]);
+  config.fields[1] = { ...config.fields[1]!, group: "relationships", format: "affinity", characterId: "sera" };
   const result = bundleAndCompile({ files: { ...files, "status-config.ts": writeStatusConfig(config) }, entryFile: "index.tsx" }, () => api);
   assert.equal(result.error, null, result.error ?? undefined);
   const render = async () => act(async () => root.render(createElement(result.Component!)));
@@ -46,14 +48,13 @@ test("Status replaces the menu sheet, displays confirmed live values, and Back r
     assert.match(container.querySelector(".vn-status-meter")!.textContent!, /84 \/ 100/);
     api.isStreaming = false; await render();
     assert.match(container.querySelector(".vn-status-meter")!.textContent!, /13 \/ 100/);
+    assert.equal(container.textContent?.includes("Relationships"), false);
+    api.messages = [{ id: "meeting", role: "assistant", content: "[NAME:Sera:normal]\nHello." }]; await render();
     await click("Relationships");
-    assert.equal(container.querySelectorAll(".vn-status-pips-meter i").length, 10);
-    assert.equal(container.querySelectorAll('.vn-status-pips-meter i[data-filled="true"]').length, 0);
-    assert.equal(container.querySelector(".vn-status-pips-center"), null);
     for (const value of [-60, -40, 0, 40]) {
       api.variables = { hp: 13, relationship: value }; await render();
-      assert.equal(container.querySelectorAll('.vn-status-pips-meter i[data-filled="true"]').length, Math.abs(value) / 10);
-      assert.equal(container.querySelector(".vn-status-pips-meter")!.getAttribute("data-negative"), String(value < 0));
+      const marker = container.querySelector<HTMLElement>(".classic-affinity-track em")!;
+      assert.equal(marker.style.left, (50 + value / 2) + "%");
     }
     const tabs = container.querySelector<HTMLElement>('.vn-status-tabs')!;
     Object.defineProperty(tabs, 'clientWidth', { configurable: true, value: 100 });

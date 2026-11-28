@@ -66,7 +66,7 @@ test("picker navigates nested folders, scopes uploads, and returns the selected 
     assert.ok(testGlobals.imageImportProps, "chat image upload must open the common image dialog first");
     assert.equal(uploads.length, 0);
     assert.equal(testGlobals.imageImportProps.maxBytes, 8 * 1024 * 1024);
-    assert.equal(testGlobals.imageImportProps.crop, "none");
+    assert.equal(testGlobals.imageImportProps.crop, undefined);
     assert.equal(testGlobals.imageImportProps.preserveOriginal, true);
     await click("Confirm image");
     assert.equal(uploads[0]?.[2], "night");

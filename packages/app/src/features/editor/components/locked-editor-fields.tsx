@@ -25,7 +25,9 @@ export function LockedEditorFields({ locked, children }: { locked: boolean; chil
     return () => observer.disconnect();
   }, [locked]);
   return (
-    <div ref={root} className="flex min-h-0 flex-1 flex-col" data-locked-editor={locked || undefined}
+    // Remount the fields when the owner unlocks a card. The lock guard sets
+    // native readOnly/disabled properties, which otherwise survive a rerender.
+    <div key={locked ? "locked" : "editable"} ref={root} className="flex min-h-0 flex-1 flex-col" data-locked-editor={locked || undefined}
       onPointerDownCapture={event => {
         if (locked && (event.target as HTMLElement).closest(fieldControl)) {
           event.preventDefault(); event.stopPropagation();

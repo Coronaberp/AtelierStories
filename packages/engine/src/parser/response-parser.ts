@@ -479,7 +479,7 @@ export class ResponseParser {
 
   /**
    * Extract <UpdateVariable> blocks containing JSON Patch operations.
-   * Converts each patch op into a Yumina Effect targeting a JSON variable.
+   * Converts each patch op into an AtelierStories Effect targeting a JSON variable.
    *
    * Supported ops:
    *   replace → set at dot-path

@@ -75,6 +75,7 @@
     "followFailed": "No se pudo actualizar el seguimiento"
   },
   "action": {
+    "deleted": "Eliminado",
     "save": "Guardar",
     "cancel": "Cancelar",
     "exit": "Salir",
@@ -107,14 +108,14 @@
   },
   "notifications": {
     "settings": "Ajustes de notificaciones",
-    "socialEventAnnouncement": "Se han actualizado las reglas del evento para compartir YUMINA. Abre el evento para ver los detalles.",
+    "socialEventAnnouncement": "Se han actualizado las reglas del evento para compartir AtelierStories. Abre el evento para ver los detalles.",
     "socialEventInitialApproved": "Tu publicación superó la revisión inicial. Se concedieron {{amount}} Mushies.",
     "socialEventNeedsChanges": "Tu participación necesita cambios. Ábrela para ver los comentarios.",
     "socialEventInitialRejected": "Tu participación no superó la revisión inicial.",
     "socialEventDisqualified": "Tu participación fue descalificada.",
-    "socialEventSettled": "Las recompensas del evento de YUMINA ya se han liquidado.",
-    "socialEventFinalDataReminder": "Ha comenzado la verificación oficial. No se requiere ninguna acción; YUMINA usará el enlace público enviado inicialmente.",
-    "socialEventRewardFailed": "Tu resultado está guardado, pero una recompensa sigue en proceso. YUMINA la reintentará de forma segura.",
+    "socialEventSettled": "Las recompensas del evento de AtelierStories ya se han liquidado.",
+    "socialEventFinalDataReminder": "Ha comenzado la verificación oficial. No se requiere ninguna acción; AtelierStories usará el enlace público enviado inicialmente.",
+    "socialEventRewardFailed": "Tu resultado está guardado, pero una recompensa sigue en proceso. AtelierStories la reintentará de forma segura.",
     "socialEventRewardRecovered": "La recompensa del evento que estaba retrasada ya se ha entregado.",
     "title": "Notificaciones",
     "centerTitle": "Mensajes",
@@ -446,9 +447,9 @@
     "resultLose": "Derrotado por {{name}}"
   },
   "installApp": {
-    "title": "Instalar Yumina",
-    "alreadyInstalled": "Yumina ya está instalada.",
-    "installed": "Yumina está lista en tu pantalla de inicio.",
+    "title": "Instalar AtelierStories",
+    "alreadyInstalled": "AtelierStories ya está instalada.",
+    "installed": "AtelierStories está lista en tu pantalla de inicio.",
     "dismissed": "Se canceló la instalación.",
     "iosInstructions": "En iOS, toca Compartir y luego «Añadir a pantalla de inicio».",
     "browserInstructions": "Usa el menú del navegador y elige «Instalar app» o «Añadir a pantalla de inicio»."
@@ -478,13 +479,13 @@
     "invited": "Invited ✓",
     "searchPlaceholder": "Search friends",
     "noMatches": "No friends match that search",
-    "emptyTeach": "Friends are people who follow each other on yumina. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
+    "emptyTeach": "Friends are people who follow each other on AtelierStories. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
   },
   "communityMuted": "No puedes publicar en la comunidad ni comentar hasta {{date}}.",
   "krew": {
     "title": "Krew.io",
     "loading": "Zarpando…",
-    "unavailable": "Krew.io aún no está disponible en Yumina.",
+    "unavailable": "Krew.io aún no está disponible en AtelierStories.",
     "unavailableHint": "Vuelve pronto.",
     "backToDiscover": "Volver a Descubrir",
     "frameTitle": "Juego Krew.io",

@@ -98,7 +98,7 @@ export function AgentTrace({ trace, worldId, cards }: {
         <span className="min-w-0 break-words">Agent activity <span className="opacity-60">({trace.items.length})</span></span>
         <ChevronDown className="h-3 w-3 shrink-0 transition-transform group-open:rotate-180" />
       </summary>
-      <p className="mb-2 pl-5 text-[10px]">{trace.model === "codex/gpt-6-luna" ? "Codex account · GPT-6 Luna · Max" : trace.model.replace(/^(custom|openrouter)\//, "")}</p>
+      <p className="mb-2 pl-5 text-[10px]">{trace.model === "codex/gpt-6.2-astra" ? "Codex account · GPT-6.2 Astra · Low" : trace.model.replace(/^(custom|openrouter)\//, "")}</p>
       {snapshotId && <button type="button" disabled={restoring} onClick={() => void undoRun()} className="mb-2 ml-5 inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-[11px] text-foreground hover:bg-muted disabled:opacity-50">
         {restoring ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcw className="h-3 w-3" />}
         {restoring ? "Undoing…" : "Undo this run"}

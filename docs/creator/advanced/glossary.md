@@ -2,7 +2,7 @@
 
 # Glossary
 
-A quick-reference guide to Yumina creator terminology, sorted alphabetically.
+A quick-reference guide to AtelierStories creator terminology, sorted alphabetically.
 
 ---
 
@@ -80,6 +80,6 @@ A quick-reference guide to Yumina creator terminology, sorted alphabetically.
 
 **Web Panel** — a component type that runs custom HTML/CSS/JS in an iframe sandbox. The most flexible wildcard component — can implement mini-maps, skill trees, or any custom UI.
 
-**World** — a complete, self-contained interactive experience in Yumina. The top-level container that packages characters, story, rules, components, audio, and everything else together.
+**World** — a complete, self-contained interactive experience in AtelierStories. The top-level container that packages characters, story, rules, components, audio, and everything else together.
 
 </div>

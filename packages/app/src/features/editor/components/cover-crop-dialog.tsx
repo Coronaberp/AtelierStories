@@ -1,3 +1,5 @@
+import { ModalHeader } from "../../../components/ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
@@ -193,23 +195,23 @@ export function CoverCropDialog({
   }, [setActiveCrop]);
 
   const dialog = (
-    <div className="fixed inset-0 z-[10000] flex items-stretch justify-center overflow-hidden bg-black/60 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+4.25rem)] backdrop-blur-sm md:left-[var(--desktop-sidebar-offset,0px)] md:items-center md:px-4 md:py-4">
-      <div className="flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl animate-in fade-in zoom-in-95 duration-200 md:h-auto md:max-h-[calc(100dvh-2rem)]">
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 sm:items-center sm:px-5">
+    <ModalFrame onDismiss={onCancel}>
+        <ModalPanel aria-label={variant === "banner" ? "Page banner framing" : t("extra.adjustCoverCrop")} overlayClassName="z-[10000]" className="flex h-full max-w-6xl flex-col overflow-hidden md:h-auto md:max-h-[calc(100dvh-2rem)] p-0 gap-0 z-[10000]">
+        <ModalHeader asChild><div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 sm:items-center sm:px-5">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">{variant === "banner" ? "Page banner framing" : t("extra.adjustCoverCrop")}</h3>
             <p className="mt-0.5 text-xs text-muted-foreground/60 max-sm:hidden">
               {variant === "banner" ? "Keep the full artwork, or crop a separate 16:5 page banner." : "Drag the crop box, then set separate framing for cards and gallery previews."}
             </p>
           </div>
-          <button
+          <button data-vn-dialog-close=""
             onClick={onCancel}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </div></ModalHeader>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3 sm:p-4">
           {variant === "banner" ? (
@@ -367,8 +369,8 @@ export function CoverCropDialog({
             {variant === "banner" ? "Save banner framing" : "Save crop"}
           </button>
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 
   return createPortal(dialog, document.body);

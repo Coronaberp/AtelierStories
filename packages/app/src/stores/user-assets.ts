@@ -242,10 +242,12 @@ export const useUserAssetStore = create<UserAssetState>((set, get) => ({
         }
         feedback.error(tr("library:toast.deleteAssetFailed", "Couldn't delete asset"), {
           label: tr("common:action.retry", "Retry"),
+          requireHold: true,
           onClick: () => void useUserAssetStore.getState().deleteAsset(assetId),
         });
         return false;
       }
+      feedback.deleted();
       set((s) => {
         const deleted = s.assets.find((a) => a.id === assetId);
         return {
@@ -261,6 +263,7 @@ export const useUserAssetStore = create<UserAssetState>((set, get) => ({
     } catch {
       feedback.error(tr("library:toast.deleteAssetFailed", "Couldn't delete asset"), {
         label: tr("common:action.retry", "Retry"),
+        requireHold: true,
         onClick: () => void useUserAssetStore.getState().deleteAsset(assetId),
       });
       return false;

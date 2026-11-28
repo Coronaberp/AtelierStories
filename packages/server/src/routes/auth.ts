@@ -361,7 +361,7 @@ authRoutes.post("/delete-user/cancel", async (c) => {
 });
 
 // Better Auth exposes a destructive GET callback for its stock email flow.
-// Yumina uses a safe landing page followed by an explicit POST, so do not let
+// AtelierStories uses a safe landing page followed by an explicit POST, so do not let
 // link scanners (or copied callback URLs) bypass that final confirmation.
 authRoutes.get("/delete-user/callback", (c) => {
   return c.json(

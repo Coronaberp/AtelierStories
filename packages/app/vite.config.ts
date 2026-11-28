@@ -8,6 +8,7 @@ import { sandboxDocAsset } from "./vite-plugins/sandbox-doc-asset";
 // Shared by the main app and the self-contained local sandbox build.
 const shared = {
   resolve: {
+    dedupe: ["react", "react-dom"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@yumina/engine": path.resolve(__dirname, "../engine/src/index.ts"),

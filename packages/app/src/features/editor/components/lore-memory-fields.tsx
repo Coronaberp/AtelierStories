@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useEffect, useId, useRef, useState } from "react";
@@ -217,7 +218,7 @@ export function LoreMemoryFields({
               aria-label={tt("Relationship label", "关联描述")}
               className={`${fieldClass} col-start-1 row-start-2 sm:col-start-auto sm:row-start-auto`}
             />
-            <button
+            <HoldToConfirm
               type="button"
               onClick={() =>
                 change({ links: value?.links?.filter((_, i) => i !== index) })
@@ -226,7 +227,7 @@ export function LoreMemoryFields({
               className="col-start-2 row-start-1 rounded-lg px-2 text-muted-foreground hover:text-destructive focus-visible:ring-2 focus-visible:ring-primary sm:col-start-auto"
             >
               <Trash2 className="size-4" />
-            </button>
+            </HoldToConfirm>
           </div>
         ))}
         {!entries.length && (

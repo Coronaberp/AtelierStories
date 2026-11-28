@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, Flag, GitBranch, Plus, Search, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +11,6 @@ import { StyledCheckbox } from "./styled-checkbox";
 import { DebouncedInput, DebouncedTextarea } from "./debounced-field";
 import { NumberInput } from "@/components/ui/number-input";
 import { Select } from "@/components/ui/select";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 
 const inputClass = "w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground shadow-inner focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all";
 type Section = "routes" | "endings";
@@ -67,9 +67,9 @@ export function StoryStructurePanel({ section }: { section: Section }) {
               {isRoutes ? "Choose the active route from variable conditions." : "Disabled drafts never qualify until their fields are complete."}
             </p>
           </div>
-          <button type="button" onClick={addItem} disabled={locked} className="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_0_15px_hsl(var(--primary)/0.3)] transition-colors hover:bg-primary/90 disabled:opacity-50">
+          {items.length > 0 && <button type="button" onClick={addItem} disabled={locked} className="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_0_15px_hsl(var(--primary)/0.3)] transition-colors hover:bg-primary/90 disabled:opacity-50">
             <Plus className="h-3.5 w-3.5" />Add {singular}
-          </button>
+          </button>}
         </div>
       </header>
 
@@ -80,6 +80,13 @@ export function StoryStructurePanel({ section }: { section: Section }) {
 
       {issues.length > 0 && <div role="status" className="max-h-32 shrink-0 overflow-y-auto border-b border-amber-500/30 bg-amber-500/5 px-6 py-3 text-sm text-amber-200">{issues.map((issue, index) => <div key={`${issue.entityId}:${index}`}>{issue.message}</div>)}</div>}
 
+      {items.length === 0 ? (
+        <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-3 p-6">
+          <Icon aria-hidden="true" className="h-7 w-7 text-primary/70" />
+          <p className="text-base text-muted-foreground">No {section} yet</p>
+          <button type="button" disabled={locked} onClick={addItem} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Add {singular}</button>
+        </div>
+      ) : (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden @[640px]:flex-row">
         <aside className={cn("flex w-full min-h-0 flex-col border-b border-border bg-sidebar @[640px]:w-80 @[640px]:shrink-0 @[640px]:border-b-0 @[640px]:border-r", selected && "hidden @[640px]:flex")} aria-label={`${title} list`}>
           <div className="shrink-0 border-b border-border p-5">
@@ -89,11 +96,6 @@ export function StoryStructurePanel({ section }: { section: Section }) {
             </div>
           </div>
           <div className="flex min-h-0 flex-col gap-2 overflow-y-auto p-5">
-            {items.length === 0 && <div className="rounded-xl border border-dashed border-border px-4 py-12 text-center">
-              <Icon className="mx-auto h-8 w-8 text-muted-foreground/20" />
-              <p className="mt-2 text-sm text-muted-foreground">No {section} yet</p>
-              <p className="mt-1.5 text-xs text-muted-foreground/60">Add a {singular} to start shaping your story.</p>
-            </div>}
             {filtered.map(item => <button type="button" key={item.id} data-story-item={item.id} aria-pressed={selected?.id === item.id} onClick={() => setSelectedId(item.id)} className={cn("flex shrink-0 items-center gap-3 rounded-xl border p-3.5 text-left transition-all", selected?.id === item.id ? "border-primary/30 bg-primary/[0.06] shadow-[0_0_15px_hsl(var(--primary)/0.08)]" : "border-transparent hover:bg-accent/50")}>
               <Icon className="h-4 w-4 shrink-0 text-primary/80" />
               <div className="min-w-0 flex-1">
@@ -113,13 +115,14 @@ export function StoryStructurePanel({ section }: { section: Section }) {
             <article key={selected.id} data-story-detail={selected.id} className="mx-auto max-w-3xl space-y-6">
               <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-foreground">Edit {singular}</h2>
-                <TwoTapDeleteButton onConfirm={() => deleteItem(selected.id)} disabled={locked} title="Delete" className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10" armedChildren={<><Trash2 className="h-4 w-4" />{t("twoTapConfirm")}</>}><Trash2 className="h-4 w-4" />Delete</TwoTapDeleteButton>
+                <EditorDeleteControl onClick={() => deleteItem(selected.id)} disabled={locked} title="Delete" className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"><Trash2 className="h-4 w-4" />Delete</EditorDeleteControl>
               </div>
               {isRoutes ? <RoutesEditor route={selected as StoryRoute} variables={variables} disabled={locked} /> : <EndingsEditor routes={routes} ending={selected as StoryEnding} variables={variables} disabled={locked} />}
             </article>
           </div> : <div className="flex min-h-64 h-full flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground/60"><Icon className="h-12 w-12 opacity-30" /><p className="text-sm">{items.length ? `Select a ${singular} to edit` : `Add a ${singular} to get started`}</p></div>}
         </div>
       </div>
+      )}
     </div>
   );
 }

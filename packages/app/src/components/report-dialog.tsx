@@ -1,3 +1,5 @@
+import { ModalHeader } from "./ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Flag, X, Loader2, ImagePlus, Upload, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -197,25 +199,21 @@ export function ReportDialog({ worldId, targetName, open, onClose }: ReportDialo
 
   return (
     <>
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div className="relative mx-4 w-full max-w-md rounded-2xl border border-white/10 bg-card shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={t("report.title", { name: targetName })} overlayClassName="z-50" className="max-w-md p-0 gap-0 z-50">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+        <ModalHeader asChild><div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
           <div className="flex items-center gap-2.5">
             <Flag className="h-4 w-4 text-red-400" />
             <h2 className="text-base font-black text-foreground">{t("report.title", { name: targetName })}</h2>
           </div>
-          <button
+          <button data-vn-dialog-close="" aria-label={t("common:action.close", "Close")}
             onClick={onClose}
             className="rounded-full p-1.5 text-muted-foreground/40 transition-colors hover:bg-white/5 hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </div></ModalHeader>
 
         {/* Content */}
         <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
@@ -362,9 +360,9 @@ export function ReportDialog({ worldId, targetName, open, onClose }: ReportDialo
             </button>
           </div>
         )}
-      </div>
-    </div>
-    {imageImport && <ImageImportDialog multiple maxFiles={Math.max(1, 4 - screenshots.length)} maxBytes={10 * 1024 * 1024} preserveOriginal crop="none"
+      </ModalPanel>
+    </ModalFrame>
+    {imageImport && <ImageImportDialog multiple maxFiles={Math.max(1, 4 - screenshots.length)} maxBytes={10 * 1024 * 1024} preserveOriginal
       title={t("report.screenshots")} initialFiles={imageImport.files}
       onImport={(files, context) => importScreenshots(files, context, imageImport)}
       onClose={() => { imageRequest.current++; setImageImport(null); }} />}

@@ -1,3 +1,5 @@
+import { StoryPersonaReview } from "@/features/personas/story-persona-review";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Upload, UserRound } from "lucide-react";
 import type { PersonaPreset } from "@yumina/engine";
@@ -5,7 +7,7 @@ import { personaSpriteExpressions, type PersonaSpriteExpression } from "@yumina/
 import { useEditorStore } from "@/stores/editor";
 import { useAssetStore } from "@/stores/assets";
 import { resolveImageUrl } from "@/lib/asset-url";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ImageImportDialog, type ImageImportContext } from "@/components/image-import-dialog";
 import { useSession } from "@/lib/auth-client";
@@ -32,7 +34,11 @@ function targetIsCurrent(target: PersonaImageTarget, ownerId: string | undefined
 }
 
 export function PersonasSection() {
+  const world = useEditorStore(s => s.worldDraft);
+  const [reviewId, setReviewId] = useState<string | null>(null);
   const presets = useEditorStore(s => s.worldDraft.personaPresets) ?? EMPTY;
+  const review = presets.find(p => p.id === reviewId);
+  const variables = world.variables.filter(v => !v.internal && v.aiAccess !== "none" && ["string","number","boolean"].includes(v.type));
   const setField = useEditorStore(s => s.setField);
   const worldId = useEditorStore(s => s.serverWorldId);
   const locked = useEditorStore(s => s.readOnlyInspect || s.editingLocked || s.guestMode || s.loadingWorld);
@@ -120,7 +126,7 @@ export function PersonasSection() {
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><h2 className="text-xl font-semibold text-foreground">Personas</h2>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">Offer player characters for this card. Players can choose a creator persona or their own during the greeting.</p>
-        <p className="mt-1 max-w-xl text-xs text-muted-foreground">Identity details only. Stats and starting values come from the story's variables and rules.</p></div>
+        <p className="mt-1 max-w-xl text-xs text-muted-foreground">Set starting stats directly or convert a persona’s profile into this story’s variables.</p></div>
       <Button disabled={presets.length >= 50} onClick={() => setField("personaPresets", [...presets, { id: crypto.randomUUID(), name: "New persona" }])}><Plus className="mr-2 h-4 w-4" />Add persona</Button>
     </div>
     {!presets.length && <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">No creator personas yet. Players can still use their own personas.</p>}
@@ -128,8 +134,30 @@ export function PersonasSection() {
       <div className="flex items-center gap-3">
         {p.avatarUrl ? <img src={resolveImageUrl(p.avatarUrl) ?? undefined} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" /> : <UserRound className="h-10 w-10 shrink-0 text-primary/60" />}
         <label className="min-w-0 flex-1 text-xs text-muted-foreground">Name<Input aria-label="Persona name" maxLength={50} value={p.name} onChange={e => change(p.id, { name: e.target.value })} className="mt-1" /></label>
-        <Button variant="ghost" size="icon" aria-label={`Remove ${p.name}`} onClick={() => setField("personaPresets", presets.filter(row => row.id !== p.id))}><Trash2 className="h-4 w-4" /></Button>
+        <HoldToConfirm className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={`Remove ${p.name}`} onClick={() => setField("personaPresets", presets.filter(row => row.id !== p.id))}><Trash2 className="h-4 w-4" /></HoldToConfirm>
       </div>
+      <fieldset disabled={locked} className="space-y-2">
+        <legend className="text-sm font-semibold">Starting stats</legend>
+        {Object.entries(p.startingStats ?? {}).map(([id, value]) => {
+          const variable = variables.find(v => v.id === id);
+          const update = (next: typeof value) => change(p.id, { startingStats: { ...p.startingStats, [id]: next } });
+          return <div key={id} className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm">{variable?.name || id}
+              {typeof value === "boolean" ? <input type="checkbox" checked={value} onChange={e => update(e.target.checked)}/> :
+                <Input className="w-32" type={typeof value === "number" ? "number" : "text"} maxLength={100} value={value}
+                  onChange={e => update(typeof value === "number" ? Number(e.target.value) : e.target.value)} />}
+            </label>
+            <Button variant="ghost" onClick={() => { const next = { ...p.startingStats }; delete next[id]; change(p.id, { startingStats: next }); }}>Use story default</Button>
+          </div>;
+        })}
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Add starting stat" value="" className="rounded-lg border border-border bg-card p-2 text-sm" onChange={e => {
+            const v = variables.find(row => row.id === e.target.value);
+            if (v) change(p.id, { startingStats: { ...p.startingStats, [v.id]: v.defaultValue as string | number | boolean } });
+          }}><option value="">Add starting stat…</option>{variables.filter(v => !Object.hasOwn(p.startingStats ?? {}, v.id)).map(v => <option key={v.id} value={v.id}>{v.name || v.id}</option>)}</select>
+          <Button variant="outline" onClick={() => setReviewId(p.id)}>Convert for this story</Button>
+        </div>
+      </fieldset>
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-0 flex-1 text-xs text-muted-foreground">Picture URL<Input aria-label="Persona picture URL" value={p.avatarUrl ?? ""} maxLength={2048} onChange={e => change(p.id, { avatarUrl: e.target.value || null })} className="mt-1" /></label>
         <Button variant="outline" disabled={disabled || !worldId || uploadingFor !== null} onClick={() => openImport(p.id)}><Upload className="mr-2 h-4 w-4" />{uploadingFor === `${p.id}:picture` ? "Uploading…" : "Upload picture"}</Button>
@@ -150,7 +178,7 @@ export function PersonasSection() {
                 <Button variant="outline" disabled={disabled || !worldId || uploadingFor !== null} aria-label={`Upload ${expression} sprite for ${p.name}`} onClick={() => openImport(p.id, expression)} className="h-9 w-full px-2 text-xs">
                   <Upload className="mr-1 h-3.5 w-3.5" />{uploadingFor === key ? "Uploading…" : preview ? "Replace" : "Upload"}
                 </Button>
-                {ref && <Button variant="ghost" disabled={disabled || uploadingFor !== null} aria-label={`Remove ${expression} sprite for ${p.name}`} onClick={() => removeSprite(p.id, expression)} className="h-8 w-full px-2 text-xs">Remove</Button>}
+                {ref && <HoldToConfirm disabled={disabled || uploadingFor !== null} aria-label={`Remove ${expression} sprite for ${p.name}`} onClick={() => removeSprite(p.id, expression)} className={buttonVariants({ variant: "ghost", className: "h-8 w-full px-2 text-xs" })}>Remove</HoldToConfirm>}
               </div>
             </article>;
           })}
@@ -159,7 +187,15 @@ export function PersonasSection() {
       </section>
       {([['appearance', 'Appearance', 2000], ['personality', 'Personality', 2000], ['backstory', 'Background', 5000]] as const).map(([key, label, max]) => <label key={key} className="block text-xs text-muted-foreground">{label}<textarea aria-label={`Persona ${label.toLowerCase()}`} value={p[key] ?? ""} maxLength={max} rows={3} onChange={e => change(p.id, { [key]: e.target.value })} className="mt-1 block w-full resize-y rounded-lg border border-border bg-background p-3 text-sm text-foreground outline-none focus:border-primary" /></label>)}
     </article>)}
-    {imageImport && <ImageImportDialog crop="none" preserveOriginal maxBytes={Infinity} maxFiles={1} accept="image/*"
+    {review && <StoryPersonaReview world={{ name: world.name, description: world.description, schema: world as unknown as Record<string, unknown> }}
+      draft={{ name: review.name, appearance: review.appearance ?? null, personality: review.personality ?? null, backstory: review.backstory ?? null,
+        avatarUrl: review.avatarUrl ?? null, sprites: review.sprites, note: null }}
+      onClose={() => setReviewId(null)} onUse={async (draft, adapted) => {
+        if (adapted && !locked) change(review.id, { appearance: draft.appearance, personality: draft.personality, backstory: draft.backstory,
+          startingStats: { ...review.startingStats, ...draft.startingStats } });
+        setReviewId(null);
+      }} />}
+    {imageImport && <ImageImportDialog preserveOriginal maxBytes={Infinity} maxFiles={1} accept="image/*"
       title={imageImport.expression ? "Upload persona sprite" : "Upload persona picture"}
       description={imageImport.expression ? "Choose, paste, or drop an image for this expression." : "Choose, paste, or drop a persona picture."}
       onClose={closeImport} onImport={(images, context) => uploadImage(images[0]!, imageImport, context)} />}

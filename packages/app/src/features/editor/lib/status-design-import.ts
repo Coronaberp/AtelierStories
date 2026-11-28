@@ -16,7 +16,7 @@ export function parseStatusDesign(input: string, availableFiles?: Record<string,
     try { payload = JSON.parse(source); } catch { throw new Error("The design JSON is invalid. Paste the complete JSON or the complete TSX component."); }
     const design = payload as Record<string, unknown> | null;
     if (!design || design.format !== "yumina-status-design" || design.version !== 1 || typeof design.layoutCode !== "string"
-      || Object.keys(design).some(key => !["format", "version", "layoutCode", "name"].includes(key))) throw new Error("Expected a version 1 Yumina Status design with layoutCode. Use Copy design instructions to get the supported format.");
+      || Object.keys(design).some(key => !["format", "version", "layoutCode", "name"].includes(key))) throw new Error("Expected a version 1 AtelierStories Status design with layoutCode. Use Copy design instructions to get the supported format.");
     source = design.layoutCode.trim();
   }
   if (!source || source.startsWith("<") || !/\bexport\s+default\s+(?:function\b|[A-Za-z_$][\w$]*\s*(?:[;(]|$))/.test(source)) throw new Error("Paste a complete default-exported React StatusLayout component. For HTML or CSS, copy the design instructions to your chatbot and ask it to convert the design first.");
@@ -40,7 +40,7 @@ export function prepareStatusDesign(root: RootComponent, input: string): RootCom
 }
 
 export function statusDesignInstructions(worldName: string, variables: Variable[], config: StatusConfig, root: RootComponent, previewValues?: Record<string, unknown>): string {
-  return `Create or adapt a polished player Status design for my Yumina visual novel, ${JSON.stringify(worldName)}. Convert any HTML/CSS/React example I supply into one compatible layout. Deliver a complete importable design, without asking me to do custom editing or call editing tools.
+  return `Create or adapt a polished player Status design for my AtelierStories visual novel, ${JSON.stringify(worldName)}. Convert any HTML/CSS/React example I supply into one compatible layout. Deliver a complete importable design, without asking me to do custom editing or call editing tools.
 
 RETURN FORMAT
 Return exactly one JSON object: {"format":"yumina-status-design","version":1,"layoutCode":"COMPLETE TSX SOURCE AS A JSON STRING"}. Do not return patches, tool calls, a whole card, changed variable definitions, or installation instructions. A complete standalone TSX file is also supported. The app provides a preview before I apply the design.
@@ -55,7 +55,7 @@ RUNTIME AND LIVE DATA
 - Relationship labels/stages and capacities come from declared behaviorRules/current state. Show absolute progress within the stored current stage; never infer a new stage from score sign. Use one left-to-right meter (10 pips when segmented): negative progress black, positive the configured field color, zero empty. Do not create opposing halves.
 
 GOOD UI WITHIN THE VN SHEET
-- Design the content only: Yumina owns the right Status sheet, world heading, Back, Close, focus and menu navigation. Keep those intact; do not create a second menu/dialog/page takeover.
+- Design the content only: AtelierStories owns the right Status sheet, world heading, Back, Close, focus and menu navigation. Keep those intact; do not create a second menu/dialog/page takeover.
 - Use a distinctive, readable visual hierarchy; compact header, clear labels and units, grouped related readings, meaningful empty states, restrained accents and strong contrast. Avoid giant filler headings and raw JSON dumps when a small readable list/chip/card works.
 - Scope all CSS to a unique layout class. The sheet can be about 240–420px wide even on desktop; test from 320px screen width upward. Use min-width:0, wrapping text and responsive grids, no fixed minimum page widths, no horizontal content overflow.
 - Category buttons must have width:auto!important and flex:0 0 auto; keep them in one horizontally scrollable row. Touch targets should be at least 44px. Keep keyboard focus visible; support reduced motion. Use CSS/text icons or existing Icons globals, no external libraries/CDNs.

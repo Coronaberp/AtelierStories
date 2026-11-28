@@ -1,3 +1,6 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -70,34 +73,6 @@ function ExtensionPreviewContent({
     void fetchDetail(extension.key);
   }, [extension.key, fetchDetail]);
 
-  // Escape to close + lock body scroll while open.
-  useEffect(() => {
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    modalRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      const modal = modalRef.current;
-      if (e.key !== "Tab" || !modal?.contains(document.activeElement)) return;
-      const focusable = [...modal.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]')];
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (!first || !last) { e.preventDefault(); modal.focus(); return; }
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === modal)) {
-        e.preventDefault(); last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || document.activeElement === modal)) {
-        e.preventDefault(); first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-      if (previouslyFocused?.isConnected) previouslyFocused.focus();
-    };
-  }, [onClose]);
-
   const localizedDetail = useLocalizedExtensionDetail(extension, detail);
   const stats = detail?.stats ?? extension.stats;
   const longDescription = localizedDetail?.longDescription ?? localized.shortDescription;
@@ -109,6 +84,7 @@ function ExtensionPreviewContent({
       const ok = await uninstall(extension.key);
       if (!ok) {
         feedback.error(t("toast.uninstallFailed"), {
+          requireHold: true,
           label: t("common:action.retry"),
           onClick: () => void handlePrimary(),
         });
@@ -140,32 +116,20 @@ function ExtensionPreviewContent({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto overscroll-contain px-3 py-[calc(env(safe-area-inset-top,0px)+2.5rem)] md:p-4">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={localized.name}
-        tabIndex={-1}
-        className="relative flex w-full max-w-[820px] flex-col overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-card shadow-[0_32px_80px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.03)] animate-in fade-in zoom-in-95 duration-200"
-        style={{
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={localized.name} overlayClassName="z-[80]" className="flex max-w-[820px] flex-col overflow-hidden p-0 gap-0 z-[80]" ref={modalRef} tabIndex={-1} style={{
           maxHeight: "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 5rem)",
-        }}
-      >
+        }}>
         {/* ═══ Hero ═══ */}
         <div className="relative shrink-0">
-          <div
+          <ModalHeader asChild><div
             className="relative flex items-center gap-5 overflow-hidden px-5 pt-7 pb-5 sm:px-7"
             style={{ minHeight: "clamp(150px, 22vh, 210px)" }}
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-accent via-card to-earth/20" />
-            <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
 
             {/* Close button */}
             <div className="absolute top-3 right-3 z-10 md:top-4 md:right-4">
-              <button
+              <button data-vn-dialog-close=""
                 onClick={onClose}
                 aria-label={t("common:action.close", { defaultValue: "Close" })}
                 className="rounded-full p-2 bg-black/40 backdrop-blur-md border border-white/10 text-white/70 hover:text-white hover:bg-black/60 transition-all"
@@ -221,7 +185,7 @@ function ExtensionPreviewContent({
               </div>
               )}
             </div>
-          </div>
+          </div></ModalHeader>
 
           {/* Tabs */}
           <div className="flex items-center gap-6 border-b border-white/[0.06] px-5 sm:px-7">
@@ -281,7 +245,7 @@ function ExtensionPreviewContent({
 
         {/* ═══ CTA footer ═══ */}
         <div className="flex shrink-0 items-center gap-3 border-t border-white/[0.06] bg-muted px-5 py-4 sm:px-7">
-          <button
+          <HoldToConfirm intent="remove" requireHold={status === "installed"}
             onClick={handlePrimary}
             disabled={pending}
             className={
@@ -304,9 +268,9 @@ function ExtensionPreviewContent({
               : status === "uninstalled"
                 ? t("reinstall")
                 : t("install")}
-          </button>
+          </HoldToConfirm>
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }

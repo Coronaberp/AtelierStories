@@ -1,3 +1,7 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { feedback } from "@/lib/feedback";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { History, X, RotateCcw, Trash2, Loader2, ChevronDown, AlertTriangle } from "lucide-react";
@@ -85,11 +89,7 @@ export function ChangeHistoryDialog({ worldId, onClose }: Props) {
   }, [worldId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") { confirm.kind === "idle" ? onClose() : setConfirm({ kind: "idle" }); } };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [confirm.kind, onClose]);
+
 
   async function fetchDiff(id: string, against: "auto" | "current"): Promise<WorldDiff | null> {
     try {
@@ -139,6 +139,7 @@ export function ChangeHistoryDialog({ worldId, onClose }: Props) {
     try {
       const res = await fetch(`${apiBase}/api/studio/${worldId}/snapshots/${row.id}`, { method: "DELETE", credentials: "include" });
       if (!res.ok) { setActionError(t("studio.changeLog.deleteFailed")); return; }
+      feedback.deleted();
       setConfirm({ kind: "idle" });
       await refresh();
     } finally { setBusy(false); }
@@ -150,6 +151,7 @@ export function ChangeHistoryDialog({ worldId, onClose }: Props) {
     try {
       const res = await fetch(`${apiBase}/api/studio/${worldId}/snapshots`, { method: "DELETE", credentials: "include" });
       if (!res.ok) { setActionError(t("studio.changeLog.deleteFailed")); return; }
+      feedback.deleted();
       setConfirm({ kind: "idle" });
       await refresh();
     } finally { setBusy(false); }
@@ -159,11 +161,10 @@ export function ChangeHistoryDialog({ worldId, onClose }: Props) {
   const isDirty = useEditorStore((s) => s.isDirty);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm animate-in fade-in duration-150"
-      onClick={(e) => { if (e.target === e.currentTarget && confirm.kind === "idle") onClose(); }}>
-      <div className="flex w-full max-w-lg max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_18px_60px_rgba(0,0,0,0.45)] animate-in zoom-in-95 duration-200">
+    <ModalFrame onDismiss={() => { if (confirm.kind === "idle") onClose(); }}>
+        <ModalPanel aria-label={t("studio.changeLog.title")} overlayClassName="z-50" className="flex max-w-lg max-h-[85vh] flex-col overflow-hidden p-0 gap-0 z-50">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
+        <ModalHeader asChild><div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
           <div className="flex items-center gap-2">
             <History className="h-5 w-5 text-primary" />
             <h3 className="text-base font-semibold">{t("studio.changeLog.title")}</h3>
@@ -175,9 +176,9 @@ export function ChangeHistoryDialog({ worldId, onClose }: Props) {
                 {t("studio.changeLog.clearAll")}
               </button>
             )}
-            <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" aria-label={t("studio.changeLog.close")}><X className="h-4 w-4" /></button>
+            <button data-vn-dialog-close="" onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" aria-label={t("studio.changeLog.close")}><X className="h-4 w-4" /></button>
           </div>
-        </div>
+        </div></ModalHeader>
 
         {/* Timeline */}
         <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -255,7 +256,7 @@ export function ChangeHistoryDialog({ worldId, onClose }: Props) {
             </>
           )}
         </div>
-      </div>
+      </ModalPanel>
 
       {confirm.kind === "restore" && (
         <ConfirmCard tone="primary" icon={<RotateCcw className="h-5 w-5" />}
@@ -287,7 +288,7 @@ export function ChangeHistoryDialog({ worldId, onClose }: Props) {
           <FieldError message={actionError} />
         </ConfirmCard>
       )}
-    </div>
+    </ModalFrame>
   );
 }
 
@@ -333,19 +334,19 @@ function ConfirmCard(props: {
 }) {
   const cls = props.danger ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : "bg-primary text-primary-foreground hover:bg-primary-hover";
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-[0_18px_60px_rgba(0,0,0,0.5)] animate-in zoom-in-95 duration-200">
-        <div className="flex items-start gap-3">
+    <ModalFrame onDismiss={() => { if (!props.busy) props.onCancel(); }}>
+        <ModalPanel aria-label={props.title} overlayClassName="z-[60]" className="max-w-sm p-5 gap-0 z-[60]">
+        <ModalHeader asChild><div className="flex items-start gap-3">
           <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", props.tone === "destructive" ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary")}>{props.icon}</div>
           <div className="min-w-0 flex-1"><h4 className="text-base font-semibold text-foreground">{props.title}</h4>{props.children}</div>
-        </div>
+        </div></ModalHeader>
         <div className="mt-5 flex justify-end gap-2">
           <button onClick={props.onCancel} disabled={props.busy} className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40">{props.cancelLabel}</button>
-          <button onClick={props.onConfirm} disabled={props.busy} className={cn("flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50", cls)}>
+          <HoldToConfirm requireHold={props.tone === "destructive"} onClick={props.onConfirm} disabled={props.busy} className={cn("flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50", cls)}>
             {props.busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{props.confirmLabel}
-          </button>
+          </HoldToConfirm>
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }

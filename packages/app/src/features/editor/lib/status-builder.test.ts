@@ -61,6 +61,9 @@ test("agent design request asks for hidden custom layout work and preserves navi
   assert.ok(prompt.includes("Do not show source code"));
   assert.ok(prompt.includes("Back"));
   assert.ok(prompt.includes("gameplay"));
+  assert.match(prompt, /met every bound character/);
+  const chat = statusDesignPrompt("Show mixed wallet denominations", false);
+  assert.match(chat, /built-in Chat Stats through status-config\.ts/);
 });
 
 test("signed pips use one full meter with absolute magnitude and sign as color", () => {

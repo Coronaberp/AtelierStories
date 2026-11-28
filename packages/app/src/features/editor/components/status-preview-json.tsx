@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useId, useState } from "react";
 import { editStatusPreviewJson, emptyStatusPreviewJson, type PreviewJsonKind, type PreviewJsonPath } from "../lib/status-preview-json";
 import { parseStatusPreviewInput } from "../lib/status-preview-values";
@@ -76,7 +77,7 @@ function JsonValueNode({ value, label, path, meeting = false, depth, drafts, onE
         <div className="absolute right-0 z-20 w-48 space-y-2 rounded-lg border border-border bg-card p-3 shadow-xl">
           <label className="block text-[11px] text-muted-foreground">Value type</label>
           <KindSelect label={`Value type for ${label}`} value={kind} collectionsOnly={collectionsOnly && depth === 0} onChange={next => { onEdit(path, emptyStatusPreviewJson(next)); setOpen(true); }} />
-          {!!path.length && <button type="button" aria-label={`Remove ${label}`} className={`${buttonClass} w-full text-destructive`} onClick={() => onEdit(path, null, true)}>Remove</button>}
+          {!!path.length && <HoldToConfirm type="button" aria-label={`Remove ${label}`} className={`${buttonClass} w-full text-destructive`} onClick={() => onEdit(path, null, true)}>Remove</HoldToConfirm>}
         </div>
       </details>
     </div>

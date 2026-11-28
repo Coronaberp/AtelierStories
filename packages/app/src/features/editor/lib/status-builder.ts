@@ -30,6 +30,7 @@ export function applyStatusDrop(config: StatusConfig, variables: Variable[], act
   return { ...config, fields };
 }
 
-export function statusDesignPrompt(request: string): string {
-  return `Customize my player Status screen in UI options → Visualizations:\n\n${request.trim()}\n\nKeep my connected values, ranges and existing settings unless this design needs a change. Keep the drag-and-drop controls working for field order, categories, colors and displays. Status uses the right sheet, Back returns to the menu, and Close dismisses it. Preserve confirmed live values and unrelated gameplay. Do not show source code; handle it for me and briefly explain the visible changes.`;
+export function statusDesignPrompt(request: string, vn = true): string {
+  const surface = vn ? "Preserve the VN Status sheet's Back and Close behavior." : "Configure the built-in Chat Stats through status-config.ts without changing the Chat interface.";
+  return `Customize my player Status screen in UI options → Visualizations:\n\n${request.trim()}\n\nLoad the front-ui skill. Preserve live bindings, authored ranges, drag-and-drop controls, the current interface, and unrelated gameplay. Use a base-unit balance for denomination displays. Keep each relationship track hidden until the player has met every bound character, and render only the filtered config.fields. ${surface} Do not show source code. Briefly explain the visible changes in plain language.`;
 }

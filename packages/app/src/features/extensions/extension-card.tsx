@@ -24,15 +24,15 @@ export function ExtensionCard({ extension }: { extension: ExtensionSummary }) {
   return (
     <button
       onClick={() => open(extension, "overview")}
-      className="group relative flex min-w-0 flex-col rounded-[20px] border border-white/[0.06] bg-card/70 p-5 text-left transition-all hover:border-gold/30 hover:bg-card hover:shadow-[0_8px_30px_rgba(0,0,0,0.3)]"
+      className="extension-catalog-card group relative flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
     >
       <div className="mb-3 flex items-start gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gold/25 bg-gradient-to-br from-gold/15 to-white/5">
           <ExtensionIcon name={extension.icon} className="h-6 w-6 text-gold" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2">
-            <h3 className="truncate text-sm font-bold text-main">{localized.name}</h3>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold leading-snug text-main">{localized.name}</h3>
             {status === "installed" && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                 <Check className="h-3 w-3" />
@@ -40,7 +40,7 @@ export function ExtensionCard({ extension }: { extension: ExtensionSummary }) {
               </span>
             )}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-xs text-sub/70">{localized.shortDescription}</p>
+          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-sub">{localized.shortDescription}</p>
         </div>
       </div>
       {showsMarketplaceStats && (

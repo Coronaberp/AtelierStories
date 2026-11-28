@@ -12,7 +12,7 @@ If you haven't read [Variables — What the AI Tracks](/creator/variables) yet, 
 
 ## Why directives exist
 
-In a tabletop RPG, the game master says "the goblin slashes your arm — take 15 damage" and the player erases a number on their sheet. In Yumina, the AI is the game master and the engine is the character sheet.
+In a tabletop RPG, the game master says "the goblin slashes your arm — take 15 damage" and the player erases a number on their sheet. In AtelierStories, the AI is the game master and the engine is the character sheet.
 
 The AI could just output "the player now has 85 health" — but then you'd need the engine to parse natural language, figure out which variable changed, and calculate the new value. That's fragile and unreliable.
 

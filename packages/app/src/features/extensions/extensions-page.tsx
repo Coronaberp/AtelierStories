@@ -63,9 +63,9 @@ export function ExtensionsPage() {
   const hasManage = installedList.length > 0 || uninstalledList.length > 0;
 
   return (
-    <div className="flex h-full w-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+    <div className="extensions-page flex h-full w-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
       {/* Header + tab selector */}
-      <div className="w-full border-b border-white/10 px-4 pt-7 sm:px-6">
+      <div className="extensions-header w-full border-b border-white/10 px-4 pt-7 sm:px-6">
         <div className="mx-auto w-full max-w-[1100px]">
           <h1 className="flex items-center gap-2.5 text-3xl font-black text-main">
             <Blocks className="h-7 w-7 text-gold" />
@@ -77,6 +77,8 @@ export function ExtensionsPage() {
             {TABS.map((k) => (
               <button
                 key={k}
+                type="button"
+                aria-pressed={tab === k}
                 onClick={() => setTab(k)}
                 className={`inline-flex items-center border-b-2 pb-3 text-[15px] font-bold transition-all duration-300 ${
                   tab === k
@@ -92,7 +94,7 @@ export function ExtensionsPage() {
       </div>
 
       {/* Content */}
-      <div className="mx-auto w-full max-w-[1100px] px-4 py-7 sm:px-6">
+      <div className="extensions-content mx-auto w-full max-w-[1100px] px-4 py-7 sm:px-6">
         {tab === "discover" ? (
           <section>
             {/* Control bar */}
@@ -100,6 +102,7 @@ export function ExtensionsPage() {
               <div className="relative min-w-[200px] flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
                 <input
+                  aria-label={t("search")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("search")}
@@ -140,7 +143,7 @@ export function ExtensionsPage() {
             ) : catalog.length === 0 ? (
               <div className="py-16 text-center text-sm text-sub/50">{t("noResults")}</div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="extension-catalog-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {catalog.map((e) => (
                   <ExtensionCard key={e.key} extension={e} />
                 ))}

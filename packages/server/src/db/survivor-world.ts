@@ -836,7 +836,7 @@ function RestCamp(props) {
       maxTokens: 520,
       temperature: 0.88,
       messages: [
-        { role: "system", content: npc.prompt + " You are speaking inside the Yumina rest-camp UI after an action wave. Reply as the NPC, not as a narrator. Relationship tone toward the player is " + tone + " (bond " + rel + "). Acknowledge the current run state when it matters. Keep the reply under 120 words. Ask one concrete follow-up or offer one tactical/emotional response. Do not mention prompts, models, or being an AI." },
+        { role: "system", content: npc.prompt + " You are speaking inside the AtelierStories rest-camp UI after an action wave. Reply as the NPC, not as a narrator. Relationship tone toward the player is " + tone + " (bond " + rel + "). Acknowledge the current run state when it matters. Keep the reply under 120 words. Ask one concrete follow-up or offer one tactical/emotional response. Do not mention prompts, models, or being an AI." },
         { role: "user", content: "Current campaign state: " + runSummary + "\nRecent camp exchange:\n" + (recentCamp || "none") + "\nPlayer says: " + text }
       ],
       onDelta: function(delta) {
@@ -1885,8 +1885,8 @@ export const SURVIVOR_WORLD_DEFINITION = {
   version: "25.0.0",
   name: "Ashfall Survivors",
   description:
-    "A real-time survival action prototype for Yumina. Fight through a moonlit ash-field arena, level up, then return to camp for AI-driven NPC conversations, training, and scouting.",
-  author: "Yumina Demo",
+    "A real-time survival action prototype for AtelierStories. Fight through a moonlit ash-field arena, level up, then return to camp for AI-driven NPC conversations, training, and scouting.",
+  author: "AtelierStories Demo",
   entries: [
     {
       id: "ashfall-system",
@@ -1900,7 +1900,7 @@ NPCS:
 - Kael Orro, Field Medic: calm, direct, gentle but unsentimental.
 - Iona Vale, Blade Saint: concise, disciplined, poetic, tests whether lessons were learned.
 
-Use the variables survivor_wave, survivor_level, survivor_total_kills, survivor_last_result, survivor_companion, survivor_build, survivor_scout, last_rest_npc, camp_summary, rel_mira, rel_kael, and rel_iona as ground truth. Do not output code. If you change story state, use Yumina variable directives only at the end.`,
+Use the variables survivor_wave, survivor_level, survivor_total_kills, survivor_last_result, survivor_companion, survivor_build, survivor_scout, last_rest_npc, camp_summary, rel_mira, rel_kael, and rel_iona as ground truth. Do not output code. If you change story state, use AtelierStories variable directives only at the end.`,
       role: "system",
       alwaysSend: true,
       keywords: [],

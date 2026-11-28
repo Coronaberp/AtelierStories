@@ -1,0 +1,760 @@
+/* AtelierStories uses the existing semantic palette. These rules are opt-in:
+   the VN player, preview player and message routes keep their original shell. */
+.app-shell-root[data-atelier-shell="true"] {
+  --atelier-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Noto Serif CJK SC", serif;
+  --atelier-surface: var(--color-card);
+  --atelier-line: color-mix(in srgb, var(--color-primary) 23%, transparent);
+  --desktop-sidebar-content-gap: 0px;
+  background: var(--color-background);
+}
+
+[data-atelier-shell="true"] [data-immersive-bg] {
+  height: 340px;
+  mask-image: linear-gradient(#000 45%, transparent);
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+}
+
+[data-atelier-shell="true"] [data-immersive-bg] img {
+  object-position: center 43%;
+  mix-blend-mode: normal;
+  filter: none;
+}
+
+[data-atelier-shell="true"] .sidebar-shell {
+  border-right: 1px solid var(--atelier-line);
+  background: var(--color-background);
+}
+
+[data-atelier-shell="true"] .sidebar-logo-mark__glow {
+  display: none;
+}
+
+[data-atelier-shell="true"] .sidebar-wordmark {
+  color: var(--color-foreground);
+  font-family: var(--atelier-display);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+
+[data-atelier-shell="true"] .sidebar-nav-item {
+  border-radius: 8px;
+  color: var(--color-muted-foreground);
+}
+
+[data-atelier-shell="true"] .sidebar-nav-item--active {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-foreground);
+}
+
+[data-atelier-shell="true"] .sidebar-nav-item--active::before {
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  box-shadow: none;
+}
+
+[data-atelier-shell="true"] .sidebar-nav-item::after {
+  display: none;
+}
+
+[data-atelier-shell="true"] .sidebar-nav-icon {
+  filter: none;
+  transform: none;
+  stroke-width: 1.6;
+}
+
+[data-atelier-shell="true"] .sidebar-nav-item:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+[data-atelier-shell="true"] .topbar-shell {
+  background: transparent;
+  border-bottom: 0;
+}
+
+[data-atelier-shell="true"] .topbar-search-input {
+  min-height: 44px;
+  border: 1px solid var(--atelier-line);
+  background: color-mix(in srgb, var(--color-card) 92%, transparent);
+  box-shadow: none;
+}
+
+/* The page title sits against the painting; content begins on a calm surface. */
+[data-atelier-shell="true"] .library-page-shell {
+  --library-page-gutter: clamp(1rem, 2.6vw, 2.5rem);
+  --library-card-gap: clamp(0.75rem, 1.6vw, 1.25rem);
+}
+
+[data-atelier-shell="true"] .library-header-shell {
+  padding-top: clamp(1.5rem, 3.2vw, 3rem);
+  margin-bottom: 1.5rem;
+  border-color: var(--atelier-line);
+}
+
+[data-atelier-shell="true"] .library-page-title,
+[data-atelier-shell="true"] .discovery-intro h1,
+[data-atelier-shell="true"] .extensions-page h1,
+[data-atelier-shell="true"] .create-shell h1,
+[data-atelier-shell="true"] .local-admin-page h1 {
+  font-family: var(--atelier-display);
+  font-size: clamp(2.5rem, 3.8vw, 3.6rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--color-foreground);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.4);
+}
+
+[data-atelier-shell="true"] .library-tabs {
+  gap: 2rem;
+}
+
+[data-atelier-shell="true"] .library-tab-button {
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-atelier-shell="true"] .library-tab-button[data-active="false"] {
+  color: var(--color-muted-foreground);
+}
+
+[data-atelier-shell="true"] .library-list-header {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--atelier-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-card) 95%, transparent);
+}
+
+[data-atelier-shell="true"] .library-list-header > div:first-child > div:first-child {
+  display: none;
+}
+
+[data-atelier-shell="true"] .library-list-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+[data-atelier-shell="true"] .library-list-title > span {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+[data-atelier-shell="true"] .library-list-header button {
+  min-height: 44px;
+}
+
+[data-atelier-shell="true"] .library-section-stack > div > h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+
+[data-atelier-shell="true"] .library-card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 1.75rem var(--library-card-gap);
+}
+
+[data-atelier-shell="true"] .library-game-card .library-overview-surface {
+  border: 1px solid var(--atelier-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+}
+
+[data-atelier-shell="true"] .library-game-card:focus-within .library-overview-surface,
+[data-atelier-shell="true"] .library-game-card:hover .library-overview-surface {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary), 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+
+[data-atelier-shell="true"] .library-project-title {
+  padding-inline: 3px;
+  font-family: var(--atelier-display);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+[data-atelier-shell="true"] .library-detail-root h1 {
+  font-family: var(--atelier-display);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+[data-atelier-shell="true"] .library-detail-card {
+  background: var(--color-card);
+  border-color: var(--atelier-line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+[data-atelier-shell="true"] .persona-carousel-arrow {
+  width: 44px;
+  height: 44px;
+}
+
+.atelier-cover-fallback {
+  position: relative;
+  background: linear-gradient(100deg, var(--color-background), var(--color-card) 12%, var(--color-secondary) 52%, var(--color-card));
+  color: var(--color-primary);
+}
+
+.atelier-cover-fallback::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.atelier-cover-fallback__title {
+  position: relative;
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-size: clamp(1.1rem, 1.5vw, 1.5rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+[data-atelier-shell="true"] .library-game-card:focus-within .library-overview-hover-overlay {
+  opacity: 1;
+}
+
+[data-atelier-shell="true"] .library-game-card-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 12px);
+}
+
+[data-atelier-shell="true"] .library-game-card-actions button {
+  width: 36px;
+  height: 36px;
+}
+
+[data-atelier-shell="true"] .library-game-card-actions button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.library-mobile-controls {
+  display: none;
+}
+
+@media (max-width: 767px), (hover: none) {
+  [data-atelier-shell="true"] .library-game-card-actions,
+  [data-atelier-shell="true"] .library-game-card-play {
+    display: none;
+  }
+
+  .library-mobile-controls {
+    display: contents;
+  }
+
+  .library-mobile-play,
+  .library-mobile-more {
+    position: absolute;
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+    border-radius: 8px;
+  }
+
+  .library-mobile-play {
+    bottom: 8px;
+    left: 8px;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .library-mobile-play:disabled {
+    opacity: 0.65;
+  }
+
+  .library-mobile-more {
+    top: 4px;
+    right: 4px;
+    border-color: var(--color-border);
+    background: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  [data-atelier-shell="true"] .library-game-card-favorite {
+    left: 0;
+    right: auto;
+  }
+}
+
+/* Discover keeps a prominent real story, then a browseable cover collection. */
+[data-atelier-shell="true"] .discovery-content {
+  max-width: 1360px;
+  padding-inline: clamp(1rem, 2.6vw, 2.5rem);
+}
+
+[data-atelier-shell="true"] .discovery-intro__mark {
+  display: none;
+}
+
+[data-atelier-shell="true"] .discovery-intro p {
+  max-width: 42rem;
+  color: var(--color-text-secondary);
+}
+
+[data-atelier-shell="true"] .discovery-feature {
+  border-radius: 14px;
+  border-color: var(--atelier-line);
+  background: var(--color-card);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+[data-atelier-shell="true"] .discovery-feature__body h2,
+[data-atelier-shell="true"] .discovery-state h2 {
+  font-family: var(--atelier-display);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+[data-atelier-shell="true"] .discovery-state {
+  border: 1px solid var(--atelier-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-card) 96%, transparent);
+  margin-top: 2rem;
+  padding: clamp(2rem, 6vw, 5rem) 1.25rem;
+}
+
+[data-atelier-shell="true"] .discovery-world__name {
+  font-family: var(--atelier-display);
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* Profile is an identity header followed by distinct, labelled sections. */
+[data-atelier-shell="true"] .local-profile-page > .profile-page-content {
+  max-width: 1120px;
+}
+
+[data-atelier-shell="true"] .profile-identity-header {
+  min-height: 190px;
+  margin-bottom: 2rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--atelier-line);
+}
+
+[data-atelier-shell="true"] .profile-identity-header h1 {
+  font-family: var(--atelier-display);
+  font-size: clamp(2.25rem, 4vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+[data-atelier-shell="true"] .profile-sections {
+  padding: 1.5rem;
+  border: 1px solid var(--atelier-line);
+  border-radius: 14px;
+  background: var(--color-background);
+}
+
+/* Settings is a two-pane tool: stable navigation, a readable form column. */
+[data-atelier-shell="true"] .settings-layout {
+  max-width: 1240px;
+  background: var(--color-background);
+  border-inline: 1px solid var(--atelier-line);
+}
+
+[data-atelier-shell="true"] .settings-nav-scroll {
+  background: var(--color-card);
+}
+
+[data-atelier-shell="true"] .settings-nav-scroll h1 {
+  font-family: var(--atelier-display);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+[data-atelier-shell="true"] .settings-nav-scroll h1 > div {
+  display: none;
+}
+
+[data-atelier-shell="true"] .settings-content h2 {
+  font-family: var(--atelier-display);
+  font-size: 1.8rem;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+/* Extensions uses the same title / tabs / toolbar grammar as the Library. */
+[data-atelier-shell="true"] .extensions-header {
+  padding-top: 2rem;
+  border-color: var(--atelier-line);
+}
+
+[data-atelier-shell="true"] .extensions-header h1 > svg {
+  display: none;
+}
+
+[data-atelier-shell="true"] .extensions-header p {
+  margin-top: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+[data-atelier-shell="true"] .extensions-header nav button {
+  min-height: 48px;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+
+[data-atelier-shell="true"] .extensions-header nav button[aria-pressed="true"] {
+  color: var(--color-primary);
+}
+
+[data-atelier-shell="true"] .extensions-content {
+  background: color-mix(in srgb, var(--color-background) 96%, transparent);
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}
+
+[data-atelier-shell="true"] .extension-catalog-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+[data-atelier-shell="true"] :is(.profile-sections, .extensions-content, .settings-content) :is([class~="text-sub/60"], [class~="text-sub/50"], [class~="text-muted-foreground/60"], [class~="text-muted-foreground/50"]) {
+  color: var(--color-muted-foreground);
+}
+
+[data-atelier-shell="true"] :is(.profile-sections, .extensions-content, .settings-content) input::placeholder {
+  color: var(--color-text-disabled);
+}
+
+[data-atelier-shell="true"] :is(.settings-content, .settings-nav-scroll, .extensions-content, .library-header-search, .profile-sections) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea) {
+  border-color: var(--color-earth);
+}
+
+[data-atelier-shell="true"] :is(.settings-content, .extensions-content, .profile-sections) :is(input, textarea):focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+/* Authoring keeps its dense, useful controls and gains a coherent workbench. */
+[data-atelier-shell="true"] .editor-shell-root,
+[data-atelier-shell="true"] .studio-shell {
+  background: var(--color-background);
+}
+
+[data-atelier-shell="true"] .editor-shell-header,
+[data-atelier-shell="true"] .studio-shell-header {
+  background: var(--color-card);
+  border-color: var(--atelier-line);
+}
+
+[data-atelier-shell="true"] .editor-shell-sidebar {
+  width: 208px;
+  background: var(--color-card);
+  border-color: var(--atelier-line);
+}
+
+[data-atelier-shell="true"] .editor-shell-surface {
+  border-radius: 10px;
+  border-color: var(--atelier-line);
+  box-shadow: none;
+}
+
+[data-atelier-shell="true"] .quick-editor-card {
+  border-radius: 10px;
+  background: var(--color-card);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+[data-atelier-shell="true"] .quick-editor-card-glow {
+  display: none;
+}
+
+[data-atelier-shell="true"] .editor-shell-content {
+  padding: 1.25rem;
+}
+
+[data-atelier-shell="true"] .editor-shell-nav button {
+  min-height: 40px;
+}
+
+[data-atelier-shell="true"] .create-col {
+  max-width: 1120px;
+}
+
+[data-atelier-shell="true"] .create-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+[data-atelier-shell="true"] .create-card {
+  min-height: 235px;
+  border-radius: 12px;
+  border-color: var(--atelier-line);
+  animation: none;
+}
+
+[data-atelier-shell="true"] .create-card-title {
+  font-family: var(--atelier-display);
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+
+.create-option-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 76%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right bottom;
+  pointer-events: none;
+}
+
+.create-option-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--color-card) 28%, color-mix(in srgb, var(--color-card) 88%, transparent) 44%, transparent 76%);
+  pointer-events: none;
+}
+
+[data-atelier-shell="true"] .create-card-desc {
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+[data-atelier-shell="true"] .create-card:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+
+[data-atelier-shell="true"] .local-admin-page header {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--atelier-line);
+}
+
+/* Authentication shares the mark and painting, with a solid readable form. */
+.atelier-auth {
+  --atelier-display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+.atelier-auth__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  margin-bottom: 2rem;
+  color: var(--color-foreground);
+  font-family: var(--atelier-display);
+  font-size: 1.8rem;
+  letter-spacing: -0.04em;
+}
+
+.atelier-auth__brand img {
+  width: 76px;
+  height: 64px;
+}
+
+.atelier-auth h1 {
+  font-family: var(--atelier-display);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 1100px) {
+  .app-shell-root[data-atelier-shell="true"] {
+    --sidebar-collapsed-width: 184px;
+    --sidebar-nav-item-size: 50px;
+  }
+
+  [data-atelier-shell="true"] .sidebar-shell {
+    padding: 1rem 10px;
+    align-items: stretch;
+  }
+
+  [data-atelier-shell="true"] .sidebar-logo-wrap {
+    padding-block: 0.5rem 2.5rem;
+  }
+
+  [data-atelier-shell="true"] .sidebar-logo-mark img {
+    width: 70px;
+    height: 62px;
+  }
+
+  [data-atelier-shell="true"] .sidebar-wordmark {
+    font-size: 22px;
+  }
+
+  [data-atelier-shell="true"] .sidebar-nav {
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  [data-atelier-shell="true"] .sidebar-nav-item {
+    width: 100%;
+    min-height: 50px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 10px 16px;
+  }
+
+  [data-atelier-shell="true"] .sidebar-nav-label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  [data-atelier-shell="true"] .topbar-shell--discover {
+    position: relative;
+    min-height: var(--topbar-height);
+    padding-block: 0;
+  }
+
+  [data-atelier-shell="true"] .topbar-shell--discover::before {
+    display: none;
+  }
+
+  [data-atelier-shell="true"] .app-shell-content:has(.topbar-shell--discover) .hub-layout-scroll {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-mobile-app-canvas="wallpaper"]:has([data-atelier-shell="true"]) {
+    --reading-canvas-tile-height: 320px;
+    background-image: linear-gradient(to bottom, transparent 110px, var(--color-background) 320px), var(--reading-canvas-gradient), var(--reading-canvas-veil), var(--reading-canvas-image);
+    background-repeat: no-repeat;
+  }
+
+  html[data-mobile-app-canvas="wallpaper"]:has([data-atelier-art="anime"]) {
+    background-position: center top;
+    background-size: 100% 320px, 100% 320px, 100% 320px, 100% auto;
+  }
+
+  [data-atelier-shell="true"] [data-immersive-bg] {
+    height: 290px;
+  }
+
+  [data-atelier-shell="true"] .library-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+
+  [data-atelier-shell="true"] .library-tabs {
+    gap: 1.5rem;
+  }
+
+  [data-atelier-shell="true"] .library-header-shell {
+    padding-top: 0.75rem;
+  }
+
+  [data-atelier-shell="true"] .library-page-title {
+    margin-bottom: 0;
+    font-size: 2.5rem;
+  }
+
+  [data-atelier-shell="true"] .library-list-header {
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  [data-atelier-shell="true"] .library-list-header > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  [data-atelier-shell="true"] .library-create-button {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  [data-atelier-shell="true"] .library-game-card-actions button {
+    width: 44px;
+    height: 44px;
+  }
+
+  [data-atelier-shell="true"] .profile-sections {
+    padding: 1rem;
+  }
+
+  [data-atelier-shell="true"] .profile-identity-header {
+    min-height: auto;
+  }
+
+  [data-atelier-shell="true"] .settings-layout {
+    border: 0;
+  }
+
+  [data-atelier-shell="true"] .settings-nav-scroll {
+    background: var(--color-background);
+  }
+
+  [data-atelier-shell="true"] .create-col {
+    max-width: 100%;
+  }
+
+  [data-atelier-shell="true"] .create-mobile-grid {
+    flex: none;
+    grid-auto-rows: minmax(110px, auto);
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+  }
+
+  [data-atelier-shell="true"] .create-mobile-grid > button {
+    min-height: 110px;
+    border-color: var(--atelier-line);
+    background-size: cover !important;
+    border-radius: 10px;
+    animation: none;
+  }
+
+  [data-atelier-shell="true"] .create-mobile-grid > button > span {
+    transform: none;
+    max-width: 62%;
+    font-family: var(--atelier-display);
+    font-size: 1.35rem;
+    font-weight: 400;
+  }
+
+  [data-atelier-shell="true"] .create-mobile-grid > button > .create-option-shade {
+    max-width: none;
+  }
+
+  [data-atelier-shell="true"] .create-shell,
+  [data-atelier-shell="true"] .create-col {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-atelier-shell="true"] .library-game-card,
+  [data-atelier-shell="true"] .library-game-card *,
+  [data-atelier-shell="true"] .create-card,
+  [data-atelier-shell="true"] .create-card *,
+  [data-atelier-shell="true"] .sidebar-nav-item {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { planMaterialHold, type PendingEditRow } from "./pending-edit-plan.js";
 export { planMaterialHold, type PendingEditRow, type LiveMaterial } from "./pending-edit-plan.js";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
-import { captureAutomaticVersion, capturePublishVersion, lockVersionWorld } from "./world-version-history.js";
+import { captureAutomaticVersion, capturePublishVersion, lockVersionDraft, lockVersionWorld } from "./world-version-history.js";
 import { db } from "../db/index.js";
 import { viewerSeesWorkingCopy } from "./working-copy.js";
 import {
@@ -60,7 +60,7 @@ function recomputeTokens(schema: unknown): number {
 }
 
 /** Fetch the (at most one) held edit for a world, or null. */
-export async function getPendingEdit(worldId: string, exec: Executor = db): Promise<PendingEditRow | null> {
+export async function getPendingEdit(worldId: string, exec: Pick<Executor, "select"> = db): Promise<PendingEditRow | null> {
   const [row] = await exec
     .select({
       worldId: worldPendingEdits.worldId,
@@ -92,7 +92,7 @@ export function summarizePendingEdit(row: PendingEditRow) {
     submittedAt: row.submittedAt ? row.submittedAt.toISOString() : null,
     rejectionReason: row.rejectionReason,
     rejectionDetail: row.rejectionDetail,
-    updatedAt: (row.updatedAt ?? new Date()).toISOString(),
+    updatedAt: row.updatedAt?.toISOString() ?? null,
   };
 }
 
@@ -568,6 +568,50 @@ export async function commitPendingEditsForGroup(
   onlyWorldIds?: string[],
   context?: ReviewContext,
 ): Promise<{ handled: boolean; count: number }> {
+  return commitPendingEdits(groupKey, reviewerId, onlyWorldIds, context);
+}
+
+/** Publish a single owner's saved working copy on a self-hosted installation. */
+export async function publishLocalPendingEdit(args: {
+  worldId: string;
+  creatorId: string;
+  expectedUpdatedAt: string | null;
+}): Promise<{ ok: true } | { ok: false; code: string; error: string; status: 403 | 404 | 409 }> {
+  const { worldId, creatorId, expectedUpdatedAt } = args;
+  const effects: Array<() => Promise<void> | void> = [];
+  const result = await db.transaction(async (tx) => {
+    const live = await lockVersionWorld(tx, worldId, creatorId);
+    if (!live || live.status !== "published" || !live.isPublished) {
+      return { ok: false, code: "NOT_FOUND", error: "Published card not found", status: 404 } as const;
+    }
+    const [creator] = await tx.select({ isBanned: user.isBanned })
+      .from(user).where(eq(user.id, creatorId)).for("share").limit(1);
+    if (!creator || creator.isBanned) {
+      return { ok: false, code: "BANNED", error: "Your account cannot publish updates", status: 403 } as const;
+    }
+    const draft = await lockVersionDraft(tx, worldId);
+    if (!draft || (draft.updatedAt?.toISOString() ?? null) !== expectedUpdatedAt) {
+      return { ok: false, code: "PENDING_EDIT_CHANGED", error: "The saved update changed. Reload it before publishing.", status: 409 } as const;
+    }
+    await capturePublishVersion(tx, live, draft);
+    const committed = await commitPendingEdits(draft.groupKey, creatorId, [worldId], {
+      database: tx,
+      afterCommit: (work) => effects.push(work),
+    }, "local");
+    if (!committed.handled) throw new Error("Locked update disappeared before publication");
+    return { ok: true } as const;
+  });
+  for (const work of effects) void Promise.resolve().then(work).catch(() => {});
+  return result;
+}
+
+async function commitPendingEdits(
+  groupKey: string,
+  reviewerId: string,
+  onlyWorldIds: string[] | undefined,
+  context: ReviewContext | undefined,
+  source: "review" | "local" = "review",
+): Promise<{ handled: boolean; count: number }> {
   const now = new Date();
   const scopeIds = onlyWorldIds && onlyWorldIds.length > 0 ? onlyWorldIds : null;
   // Everything that must be consistent (read the submitted holds → commit them
@@ -588,7 +632,7 @@ export async function commitPendingEditsForGroup(
       .from(worldPendingEdits)
       .where(and(
         eq(worldPendingEdits.groupKey, groupKey),
-        eq(worldPendingEdits.status, "pending"),
+        source === "review" ? eq(worldPendingEdits.status, "pending") : undefined,
         scopeIds ? inArray(worldPendingEdits.worldId, scopeIds) : undefined,
       ))
       .for("update");
@@ -651,7 +695,10 @@ export async function commitPendingEditsForGroup(
       }
     }
     // Status guard belt-and-suspenders with the row lock above.
-    await tx.delete(worldPendingEdits).where(and(inArray(worldPendingEdits.worldId, worldIds), eq(worldPendingEdits.status, "pending")));
+    await tx.delete(worldPendingEdits).where(and(
+      inArray(worldPendingEdits.worldId, worldIds),
+      source === "review" ? eq(worldPendingEdits.status, "pending") : undefined,
+    ));
     await tx
       .update(worldReviewSubmissions)
       .set({ decision: "approved", decidedBy: reviewerId, decidedAt: now })
@@ -664,11 +711,11 @@ export async function commitPendingEditsForGroup(
         scopeIds ? inArray(worldReviewSubmissions.worldId, worldIds) : undefined,
       ));
     await tx.insert(adminActions).values({
-      adminId: reviewerId,
-      actionType: "approve_world_edit",
+      adminId: source === "local" ? null : reviewerId,
+      actionType: source === "local" ? "publish_world_edit_local" : "approve_world_edit",
       targetType: "world_review_group",
       targetId: groupKey,
-      metadata: { count: pendings.length, worldIds },
+      metadata: { count: pendings.length, worldIds, ...(source === "local" ? { creatorId: reviewerId } : {}) },
     });
     return { pendings, liveById, postedUpdates, publishedForEmbedding };
   });
@@ -680,7 +727,7 @@ export async function commitPendingEditsForGroup(
   const afterCommit=async()=>{
   const primary = pendings[0]!;
   const primaryLive = liveById.get(primary.worldId);
-  if (primaryLive) {
+  if (primaryLive && source === "review") {
     notify(primaryLive.creatorId, "world_review_approved", {
       groupKey,
       primaryWorldId: primary.worldId,

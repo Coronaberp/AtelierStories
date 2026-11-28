@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
@@ -53,7 +54,7 @@ export function ChapterEventEffectsEditor({ effects, entryChanges, variables, en
           <Select compact aria-label="Effect operation" className={field} value={effect.operation} onValueChange={selectedValue => patchEffect(index, { operation: selectedValue as Effect["operation"], valueRef: undefined, value: selectedValue === "delete" ? "" : defaultValue(variable) })}>
             {!ops.includes(effect.operation) && <option value={effect.operation}>{operationNames[effect.operation]}</option>}{ops.map(op => <option key={op} value={op}>{operationNames[op]}</option>)}
           </Select>
-          <button type="button" aria-label="Remove effect" onClick={() => onChange({ effects: effects.filter((_, i) => i !== index) })} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
+          <EditorDeleteControl type="button" aria-label="Remove effect" onClick={() => onChange({ effects: effects.filter((_, i) => i !== index) })} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></EditorDeleteControl>
         </div>
         {effect.operation !== "toggle" && <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Select compact aria-label="Effect value source" className={field} value={effect.valueRef !== undefined ? "variable" : "literal"} onValueChange={selectedValue => patchEffect(index, { valueRef: selectedValue === "variable" ? (variables.find(v => v.type === type)?.id ?? variables[0]?.id) : undefined })}><option value="literal">Value</option><option value="variable">From variable</option></Select>
@@ -70,7 +71,7 @@ export function ChapterEventEffectsEditor({ effects, entryChanges, variables, en
     {entryChanges.map((change, index) => <div key={index} className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-card/50 p-3">
       <Select compact aria-label="Lore entry" className={`${field} flex-1`} value={change.entryId} onValueChange={selectedValue => onChange({ entryChanges: entryChanges.map((c, i) => i === index ? { ...c, entryId: selectedValue } : c) })}>{!entries.some(e => e.id === change.entryId) && <option value={change.entryId}>{change.entryId} (missing)</option>}{entries.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</Select>
       <Select compact aria-label="Lore availability" className={field} value={String(change.enabled)} onValueChange={selectedValue => onChange({ entryChanges: entryChanges.map((c, i) => i === index ? { ...c, enabled: selectedValue === "true" } : c) })}><option value="true">Enable</option><option value="false">Disable</option></Select>
-      <button type="button" aria-label="Remove lore change" onClick={() => onChange({ entryChanges: entryChanges.filter((_, i) => i !== index) })} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></button>
+      <EditorDeleteControl type="button" aria-label="Remove lore change" onClick={() => onChange({ entryChanges: entryChanges.filter((_, i) => i !== index) })} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 size={16} /></EditorDeleteControl>
     </div>)}
     {!!entryChanges.length && <p className="text-xs leading-relaxed text-muted-foreground">Enabling an entry still respects its lorebook, chapter and keyword gates. Disable the old character version and enable its replacement to make a lasting transformation.</p>}
   </div>;

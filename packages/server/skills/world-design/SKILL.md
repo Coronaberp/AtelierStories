@@ -1,6 +1,6 @@
 ---
 name: world-design
-description: Compositional patterns for building Yumina worlds — stat systems, relationships, combat loops, choice branching, inventory, time/day cycles. Use as a reference library when the user asks for a game system that spans multiple entities.
+description: Compositional patterns for building AtelierStories worlds — stat systems, relationships, combat loops, choice branching, inventory, time/day cycles. Use as a reference library when the user asks for a game system that spans multiple entities.
 ---
 
 # Skill: World Design Patterns

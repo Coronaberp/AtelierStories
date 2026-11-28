@@ -6,7 +6,7 @@ import { GripVertical, Plus } from "lucide-react";
 import type { Variable } from "@yumina/engine";
 import type { StatusCategory, StatusConfig, StatusField } from "../../../../../../interfaces/vn/status-data";
 
-const displays: Record<StatusField["format"], string> = { value: "Text or number", bar: "Resource bar", segments: "Attribute segments", badges: "Effect badges", inventory: "Inventory slots", gauge: "Icon gauge", resource: "Layered resource bar", chips: "Status chips", pips: "Relationship pips", "xp-ring": "XP ring", scene: "Scene badge" };
+const displays: Record<StatusField["format"], string> = { value: "Text or number", currency: "Currency", bar: "Resource bar", segments: "Attribute segments", badges: "Effect badges", inventory: "Inventory slots", gauge: "Icon gauge", resource: "Layered resource bar", chips: "Status chips", affinity: "Centered affinity scale", pips: "Relationship pips", "xp-ring": "XP ring", scene: "Scene badge" };
 
 function VariableTile({ variable, disabled, onAdd }: { variable: Variable; disabled: boolean; onAdd: () => void }) {
   const { setNodeRef, setActivatorNodeRef, isDragging, attributes, listeners } = useDraggable({ id: `variable:${variable.id}`, disabled });
@@ -24,12 +24,10 @@ function CategoryTab({ group, active, disabled, onClick }: { group: StatusCatego
 
 function FieldTile({ field, active, disabled, onSelect, onMove }: { field: StatusField; active: boolean; disabled: boolean; onSelect: () => void; onMove: (direction: number) => void }) {
   const { setNodeRef, setActivatorNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id: `field:${field.id}`, disabled });
-  const meter = ["bar", "resource", "segments", "pips", "gauge", "xp-ring"].includes(field.format);
   return <div ref={setNodeRef} data-status-field={field.id} style={{ transform: CSS.Transform.toString(transform), transition }} className={`flex min-w-0 items-stretch rounded-lg border bg-card ${isDragging ? "z-10 opacity-40" : ""} ${active ? "border-primary/60" : "border-border"}`}>
     <button ref={setActivatorNodeRef} type="button" aria-label={`Move ${field.label}`} disabled={disabled} {...attributes} {...listeners} onKeyDown={event => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); onMove(event.key === "ArrowUp" ? -1 : 1); } }} className="flex w-11 shrink-0 touch-none items-center justify-center rounded-l-lg text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"><GripVertical size={17} /></button>
     <button type="button" aria-pressed={active} onClick={onSelect} className="min-w-0 flex-1 rounded-r-lg px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-primary">
       <span className="flex min-w-0 items-center gap-2 text-sm"><span style={{ color: field.color }} aria-hidden="true">{field.icon || "✦"}</span><span className="min-w-0 flex-1 truncate">{field.label}</span></span>
-      {meter && <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded bg-muted"><span className="block h-full w-3/5 rounded" style={{ background: field.color }} /></span>}
       <span className="mt-2 block text-[11px] text-muted-foreground">{displays[field.format]}</span>
     </button>
   </div>;
@@ -81,7 +79,7 @@ export function StatusBuilder({ config, variables, selectedId, category, disable
       </div>
     </section>
     <section className="space-y-3" aria-label="Arrange status fields">
-      <div><h3 className="text-sm font-medium">Arrange your screen</h3><p className="mt-1 text-xs text-muted-foreground">Drag the handles to reorder, or focus a handle and use the arrow keys. Drop onto a category to move a field. Click a field to customize it.</p></div>
+      <div><h3 className="text-sm font-medium">Arrange fields</h3><p className="mt-1 text-xs text-muted-foreground">Select a field to edit it. Drag or use the arrow keys on its handle to reorder.</p></div>
       <div className="flex flex-wrap gap-2" aria-label="Builder categories">{config.groups.map(item => <CategoryTab key={item.id} group={item} active={group === item.id} disabled={disabled} onClick={() => { onCategoryChange(item.id); onSelect(config.fields.find(field => field.group === item.id)?.id ?? "__none"); }} />)}</div>
       <SortableContext items={fields.map(field => `field:${field.id}`)} strategy={verticalListSortingStrategy}>
         <FieldCanvas group={group} disabled={disabled}>

@@ -75,7 +75,9 @@ Stay immersed in the world and its characters. Convey emotions through actions, 
 During an ongoing story, stop at a meaningful decision point for {{user}}. Never continue past that point or act, speak, or decide for the player.
 
 After the story passages, include exactly one choice block containing 2–4 distinct, concrete actions or replies appropriate to the scene:
-[CHOICES: ["Specific action", "Specific reply", "Another action"]]
+[CHOICES: ${JSON.stringify(["*I step aside.*", '"What happens next?"'])}]
+
+Keep choices short and ready to send in the player’s established voice and point of view. Wrap physical actions in single asterisks. For speech, write the words the player would actually say in double quotes. Escape those quotes inside the JSON string.
 
 Use valid JSON strings. Do not number the choices or generate a free-form option; the interface supplies those controls. Do not narrate the outcomes before the player selects an option.
 

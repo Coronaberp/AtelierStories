@@ -1,3 +1,6 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { ImageCapabilityBadge } from "@/components/image-capability-badge";
 import { savePreferredProvider } from "@/lib/provider-switch";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -37,6 +40,8 @@ import { estimateReplyCost, formatCostEstimate } from "@yumina/shared";
 import { CostEstimateInfo } from "./cost-estimate-info";
 import { orderOfficialModels, type OfficialModelSort } from "@/lib/official-model-order";
 import { ModelPickerDropdown } from "./model-picker-dropdown";
+import { activatePrivateStoryProfile, combinePrivateProfileModels, loadPrivateModelProfiles, loadPrivateProfileModels, type PrivateModelProfile, type ProfileModel } from "./private-model-profiles";
+import { clampLanguage } from "@/lib/language-clamp";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 
@@ -196,23 +201,7 @@ export function ModelBrowser({
     setSwitchError(null);
   }, [provider]);
 
-  // Escape key
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (confirmProvider && !switching) {
-        setConfirmProvider(null);
-        setSwitchError(null);
-        return;
-      }
-      if (!confirmProvider) onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [confirmProvider, open, onClose, switching]);
+
 
   const requestProvider = useCallback((value: "official" | "private") => {
     if (privateOnly || value === provider || switching) return;
@@ -316,25 +305,13 @@ export function ModelBrowser({
 
   return createPortal(
     <>
-      <div className="fixed inset-0 z-[1200] flex items-center justify-center" onClick={onClose}>
-        <div data-vn-dialog-backdrop="" className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-
-      <div
-        onClick={(e) => e.stopPropagation()}
-        data-vn-dialog-kind="model" data-vn-dialog-surface="structured"
-        role="dialog"
-        ref={dialogRef}
-        tabIndex={-1}
-        aria-modal="true"
-        aria-busy={selecting || undefined}
-        aria-label={t("modelBrowser.title")}
-        className={cn("relative z-10 flex flex-col overflow-hidden border border-white/[0.08] shadow-2xl shadow-black/40 outline-none animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200", expandedOfficial
-          ? "h-[min(800px,calc(100dvh-2rem))] w-[min(540px,calc(100vw-1rem))] rounded-[22px] bg-card"
+      <ModalFrame onDismiss={() => { if (!confirmProvider) onClose(); }}>
+        <ModalPanel data-modal-tool="" aria-label={t("modelBrowser.title")} overlayClassName="z-[1200]" className={cn("z-[1200] gap-0 p-0 flex flex-col overflow-hidden", expandedOfficial
+          ? "h-[min(800px,calc(100dvh-2rem))] w-[min(540px,calc(100vw-1rem))]"
           : showLocal
             // Same width and corners as the official sheet, so switching source doesn't jump.
-            ? "max-h-[min(800px,calc(100dvh-2rem))] w-[min(540px,calc(100vw-1rem))] rounded-[22px] bg-card"
-            : "w-[min(440px,calc(100vw-2rem))] max-h-[min(600px,calc(100dvh-4rem))] rounded-2xl bg-card")}
-      >
+            ? "max-h-[min(800px,calc(100dvh-2rem))] w-[min(540px,calc(100vw-1rem))]"
+            : "w-[min(440px,calc(100vw-2rem))] max-h-[min(600px,calc(100dvh-4rem))] rounded-2xl bg-card")} onClick={(e) => e.stopPropagation()} data-vn-dialog-kind="model" ref={dialogRef} tabIndex={-1} aria-busy={selecting || undefined}>
         {selecting && <div aria-hidden="true" className="absolute inset-x-0 top-0 z-20 h-0.5 animate-pulse bg-primary" />}
         {showLocal ? (
           <LocalModelPickerView
@@ -376,6 +353,9 @@ export function ModelBrowser({
         ) : (
           <PrivateView
             models={activeModels}
+            activeKeyId={activeKeyId}
+            inheritedModelId={adminDefaultModel}
+            allowProfileSwitch={!selectionOnly && !studioMode && !defaultModelLocked && !privateOnlyProp}
             selectedModel={selectedModel}
             pinnedModels={pinnedPrivateModels}
             recentlyUsed={recentlyUsed}
@@ -396,8 +376,8 @@ export function ModelBrowser({
             }}
           />
         )}
-      </div>
-      </div>
+      </ModalPanel>
+      </ModalFrame>
 
       {!sourceLocked && <ProviderSwitchConfirmDialog
         provider={confirmProvider}
@@ -531,7 +511,7 @@ function MixConfigView({
   return (
     <>
       {/* Header */}
-      <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
+      <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-2.5">
           <button
             onClick={onBack}
@@ -552,7 +532,7 @@ function MixConfigView({
             <X className="h-4 w-4" />
           </button>
         </div>
-      </div>
+      </div></ModalHeader>
 
       <p className="border-y border-white/[0.06] px-5 py-2 text-[11px] leading-snug text-white/45">
         {t("modelMix.description")}
@@ -612,12 +592,12 @@ function MixConfigView({
                       {locked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
                     </button>
                   )}
-                  <button
+                  <HoldToConfirm
                     onClick={() => removeFromPool(entry.modelId)}
                     className="flex h-6 w-6 items-center justify-center rounded-lg text-white/20 transition-all hover:bg-red-500/10 hover:text-red-400"
                   >
                     <X className="h-3 w-3" />
-                  </button>
+                  </HoldToConfirm>
                 </div>
                 <input
                   type="range"
@@ -872,9 +852,12 @@ function OfficialView({
 
 function PrivateView({
   models, selectedModel, pinnedModels, recentlyUsed, loading, hasKey,
-  onSelect, onClose, onPin, onUnpin, onGoToSettings, providerSwitch, usageNote, onMixMode, setupRequired,
+  onSelect, onClose, onPin, onUnpin, onGoToSettings, providerSwitch, usageNote, onMixMode, setupRequired, activeKeyId, inheritedModelId, allowProfileSwitch,
 }: {
   models: ModelInfo[];
+  activeKeyId: string | null;
+  inheritedModelId?: string | null;
+  allowProfileSwitch: boolean;
   selectedModel: string;
   pinnedModels: string[];
   recentlyUsed: string[];
@@ -891,35 +874,67 @@ function PrivateView({
   onMixMode?: () => void;
   usageNote: string;
 }) {
-  const { t } = useTranslation("chat");
+  const { t, i18n } = useTranslation("chat");
+  const profileCopy = {
+    en: ["API connections", "Model makers", "All", "Switch Story connection?", "Using this model will switch the Story SFW connection for all chats. Your NSFW connection stays unchanged.", "Cancel", "Use this model", "Could not switch the API connection. Try again.", "No saved models for this connection. Refresh its model list in AI settings.", "Could not load API connections."],
+    zh: ["API 连接", "模型厂商", "全部", "切换剧情连接？", "使用此模型将切换所有聊天的剧情 SFW 连接，NSFW 连接不变。", "取消", "使用此模型", "无法切换 API 连接，请重试。", "此连接没有已保存的模型。请在 AI 设置中刷新模型列表。", "无法加载 API 连接。"],
+    "zh-Hant": ["API 連線", "模型廠商", "全部", "切換劇情連線？", "使用此模型將切換所有聊天的劇情 SFW 連線，NSFW 連線不變。", "取消", "使用此模型", "無法切換 API 連線，請重試。", "此連線沒有已儲存的模型。請在 AI 設定中重新整理模型清單。", "無法載入 API 連線。"],
+    ja: ["API接続", "モデル提供元", "すべて", "ストーリーの接続を切り替えますか？", "このモデルを使うと、すべてのチャットのストーリーSFW接続が切り替わります。NSFW接続は変わりません。", "キャンセル", "このモデルを使う", "API接続を切り替えられませんでした。再試行してください。", "この接続に保存されたモデルはありません。AI設定でモデル一覧を更新してください。", "API接続を読み込めませんでした。"],
+    es: ["Conexiones API", "Creadores de modelos", "Todos", "¿Cambiar la conexión de historia?", "Usar este modelo cambiará la conexión SFW de historia en todos los chats. La conexión NSFW no cambiará.", "Cancelar", "Usar este modelo", "No se pudo cambiar la conexión API. Inténtalo de nuevo.", "Esta conexión no tiene modelos guardados. Actualiza la lista en los ajustes de IA.", "No se pudieron cargar las conexiones API."],
+  }[clampLanguage(i18n.language)];
   const mixMode = useConfigStore((s) => s.mixMode);
   const modelPoolLen = useConfigStore((s) => s.modelPool).length;
   const isMixActive = !!onMixMode && mixMode && modelPoolLen >= 2;
   const [query, setQuery] = useState("");
+  const [profiles, setProfiles] = useState<PrivateModelProfile[]>([]);
+  const [profilesStatus, setProfilesStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [profilesRetry, setProfilesRetry] = useState(0);
+  const [connection, setConnection] = useState("");
+  const [pendingModel, setPendingModel] = useState<ProfileModel | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState(false);
+  const [loadingProfileIds, setLoadingProfileIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!allowProfileSwitch) return;
+    let active = true;
+    setProfilesStatus("loading");
+    void loadPrivateModelProfiles(apiBase).then((value) => {
+      if (active) { setProfiles(value); setProfilesStatus("ready"); }
+    }).catch(() => { if (active) setProfilesStatus("error"); });
+    return () => { active = false; };
+  }, [allowProfileSwitch, profilesRetry]);
+  const catalog = useMemo(() => allowProfileSwitch ? combinePrivateProfileModels(profiles, activeKeyId, models, {
+    inheritedModelId, profilesResolved: profilesStatus === "ready",
+  }) : models, [allowProfileSwitch, profiles, activeKeyId, models, inheritedModelId, profilesStatus]);
+  const profilesLoading = allowProfileSwitch && profilesStatus === "loading";
   // A star that refuses to light says why — beside the pinned list it belongs
   // to, not in a pill (blocked-action guidance is never a pill).
   const [pinLimitNonce, setPinLimitNonce] = useState(0);
   const pinLimitHit = useTransientFlag(pinLimitNonce, 2500);
   const pinnedSet = useMemo(() => new Set(pinnedModels), [pinnedModels]);
 
-  const filtered = useMemo(() => {
-    if (!query) return [];
-    const q = query.toLowerCase();
-    return models.filter((m) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || m.provider.toLowerCase().includes(q));
-  }, [query, models]);
-
+  const family = (m: ModelInfo) => {
+    if (m.provider && !/^(custom|private|unknown)$/i.test(m.provider)) return m.provider;
+    const id=m.id.toLowerCase();
+    return /deepseek/.test(id) ? "DeepSeek" : /claude/.test(id) ? "Anthropic" : /gpt-|^o[134]-/.test(id) ? "OpenAI" : /glm-/.test(id) ? "Z.ai" : /qwen/.test(id) ? "Qwen" : /gemini/.test(id) ? "Google" : m.provider || "Other";
+  };
+  const [brand,setBrand]=useState("");
+  const [order,setOrder]=useState("provider");
+  const brands=[...new Set(catalog.filter(m => !connection || (m as ProfileModel).profileId === connection).map(family))].sort();
+  const filtered=catalog.filter(m=>(!connection || (m as ProfileModel).profileId === connection)&&(!brand||family(m)===brand)&&[m.name,m.id,family(m),(m as ProfileModel).profileLabel].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a,b)=>(order==="name"?0:(order==="reverse"?-1:1)*family(a).localeCompare(family(b)))||a.name.localeCompare(b.name));
   const pinnedInfos = useMemo(
-    () => pinnedModels.map((id) => models.find((m) => m.id === id)).filter(Boolean) as ModelInfo[],
-    [pinnedModels, models],
+    () => pinnedModels.map((id) => catalog.find((m) => m.id === id && (!(m as ProfileModel).profileId || (m as ProfileModel).profileId === activeKeyId))).filter(Boolean) as ProfileModel[],
+    [pinnedModels, catalog, activeKeyId],
   );
   const recentInfos = useMemo(
-    () => recentlyUsed.filter((id) => !pinnedSet.has(id)).slice(0, 5).map((id) => models.find((m) => m.id === id)).filter(Boolean) as ModelInfo[],
-    [recentlyUsed, pinnedSet, models],
+    () => recentlyUsed.filter((id) => !pinnedSet.has(id)).slice(0, 5).map((id) => catalog.find((m) => m.id === id && (!(m as ProfileModel).profileId || (m as ProfileModel).profileId === activeKeyId))).filter(Boolean) as ProfileModel[],
+    [recentlyUsed, pinnedSet, catalog, activeKeyId],
   );
   const recentSet = useMemo(() => new Set(recentInfos.map((m) => m.id)), [recentInfos]);
   const otherModels = useMemo(
-    () => models.filter((m) => !pinnedSet.has(m.id) && !recentSet.has(m.id)),
-    [models, pinnedSet, recentSet],
+    () => catalog.filter((m) => ((m as ProfileModel).profileId && (m as ProfileModel).profileId !== activeKeyId) || (!pinnedSet.has(m.id) && !recentSet.has(m.id))),
+    [catalog, activeKeyId, pinnedSet, recentSet],
   );
 
   const handleTogglePin = (modelId: string, e: React.MouseEvent) => {
@@ -935,15 +950,26 @@ function PrivateView({
     }
   };
 
-  const renderModel = (m: ModelInfo) => {
-    const isSelected = !isMixActive && selectedModel === m.id;
+  const chooseConnection = (id: string) => {
+    setConnection(id); setBrand("");
+    const profile = profiles.find((item) => item.id === id);
+    if (!profile || profile.models.length || profile.id === activeKeyId || loadingProfileIds.includes(id)) return;
+    setLoadingProfileIds((current) => [...current, id]);
+    void loadPrivateProfileModels(profile, apiBase).then((items) => {
+      setProfiles((current) => current.map((item) => item.id === id ? { ...item, models: items } : item));
+    }).catch(() => {}).finally(() => setLoadingProfileIds((current) => current.filter((item) => item !== id)));
+  };
+
+  const renderModel = (m: ProfileModel) => {
+    const isSelected = !isMixActive && selectedModel === m.id && (!m.profileId || m.profileId === activeKeyId);
     const isPinned = pinnedSet.has(m.id);
     const providerColor = PROVIDER_COLORS[m.provider] ?? "text-white/40";
 
     return (
       <button
-        key={m.id}
+        key={`${m.profileId ?? "active"}:${m.id}`}
         onClick={() => {
+          if (m.profileId && m.profileId !== activeKeyId) { setProfileError(false); setPendingModel(m); return; }
           if (isMixActive) useConfigStore.getState().setConfig("mixMode", false);
           onSelect(m.id);
         }}
@@ -954,7 +980,7 @@ function PrivateView({
             : "border-white/[0.05] bg-white/[0.015] hover:border-slate-400/15 hover:bg-slate-400/[0.04]",
         )}
       >
-        <span
+        {(!m.profileId || m.profileId === activeKeyId) ? <span
           role="button"
           tabIndex={0}
           aria-label={t(isPinned ? "modelPicker.unpinModel" : "modelPicker.pinModel")}
@@ -975,13 +1001,13 @@ function PrivateView({
           )}
         >
           <Star className={cn("h-3 w-3", isPinned && "fill-current")} />
-        </span>
+        </span> : <span aria-hidden="true" className="h-6 w-6 shrink-0" />}
         <div className="flex-1 min-w-0">
           <p className={cn("truncate text-sm font-medium", isSelected ? "text-white" : "text-white/80")}>
             {m.name || formatModelId(m.id)}<ModelImageBadge supported={m.supportsImages} />
           </p>
         </div>
-        <span className={cn("shrink-0 text-[10px] font-medium", providerColor)}>{m.provider}</span>
+        <span className={cn("max-w-[34%] shrink-0 truncate text-[10px] font-medium", providerColor)} title={m.profileLabel ?? m.provider}>{m.profileLabel ?? m.provider}</span>
         {m.contextLength > 0 && (
           <span className="shrink-0 text-[10px] text-white/20">{Math.round(m.contextLength / 1000)}k</span>
         )}
@@ -995,7 +1021,7 @@ function PrivateView({
   return (
     <>
       {/* Header */}
-      <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
+      <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-400/10">
             <Sparkles className="h-4 w-4 text-slate-300" />
@@ -1008,7 +1034,7 @@ function PrivateView({
         <button data-vn-dialog-close="" onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-lg text-white/30 transition-colors hover:bg-white/5 hover:text-white/60">
           <X className="h-4 w-4" />
         </button>
-      </div>
+      </div></ModalHeader>
 
       {providerSwitch}
 
@@ -1020,7 +1046,7 @@ function PrivateView({
       </div>
 
       {/* No key empty state */}
-      {!hasKey && models.length === 0 && !loading && (
+      {!hasKey && models.length === 0 && profiles.length === 0 && !loading && !profilesLoading && profilesStatus !== "error" && (
         <div className="flex flex-1 flex-col items-center justify-center py-12 text-center px-5">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.03]">
             <Key className="h-5 w-5 text-white/25" />
@@ -1035,7 +1061,7 @@ function PrivateView({
       )}
 
       {/* Search */}
-      {(hasKey || models.length > 0) && (
+      {(hasKey || models.length > 0 || profiles.length > 0) && (
         <div className="px-4 pt-3 pb-1">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/25" />
@@ -1051,17 +1077,29 @@ function PrivateView({
         </div>
       )}
 
+      {allowProfileSwitch && profilesStatus === "error" && <div role="alert" className="px-4 py-2 text-xs text-muted-foreground">{profileCopy[9]} <button type="button" className="min-h-11 underline" onClick={() => setProfilesRetry((value) => value + 1)}>{t("modelBrowser.retry", { defaultValue: "Retry" })}</button></div>}
+
+      {(catalog.length > 0 || profiles.length > 0) && <div className="px-4 pb-2">
+      {allowProfileSwitch && profiles.length > 0 && <div className="mb-1 flex items-center gap-1 overflow-x-auto" role="group" aria-label={profileCopy[0]}>
+        <span className="shrink-0 pr-1 text-[10px] font-semibold text-muted-foreground">{profileCopy[0]}</span>
+        {[{ id: "", label: profileCopy[2] }, ...profiles].map((profile) => <button key={profile.id} type="button" aria-pressed={connection === profile.id} className="min-h-11 shrink-0 rounded-full px-3 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => chooseConnection(profile.id)}>{profile.label}</button>)}
+      </div>}
+      <div className="flex gap-1 overflow-x-auto" role="group" aria-label={profileCopy[1]}>
+        {["",...brands].map(value=><button key={value} type="button" aria-pressed={brand===value} className="min-h-11 shrink-0 rounded-full px-3 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={()=>setBrand(value)}>{value||profileCopy[2]}</button>)}
+      </div><div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">{filtered.length} models
+        <details className="relative"><summary className="cursor-pointer rounded-md px-2 py-2">{({provider:"Provider A–Z",reverse:"Provider Z–A",name:"Model A–Z",recent:"Pinned & recent"})[order]}</summary><div className="absolute right-0 z-10 grid w-36 rounded-lg border border-border bg-popover p-1 shadow-md">
+        {Object.entries({provider:"Provider A–Z",reverse:"Provider Z–A",name:"Model A–Z",recent:"Pinned & recent"}).map(([value,label])=><button key={value} type="button" className="rounded-md px-3 py-2 text-left hover:bg-accent" onClick={e=>{setOrder(value);e.currentTarget.closest("details")?.removeAttribute("open");}}>{label}</button>)}</div></details></div></div>}
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-4 py-2">
-        {loading ? (
+        {loading || profilesLoading || (connection && loadingProfileIds.includes(connection)) ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-5 w-5 animate-spin text-white/20" />
           </div>
-        ) : query ? (
+        ) : (query || brand || connection || (catalog.length > 0 && order !== "recent")) ? (
           <div className="space-y-1">
             <SectionLabel>{t("modelPicker.results", { count: filtered.length })}</SectionLabel>
             {filtered.length === 0 && (
-              <p className="py-6 text-center text-xs text-white/25">{t("modelPicker.noModelsMatch", { query })}</p>
+              <p className="py-6 text-center text-xs text-muted-foreground">{connection && !query && !brand ? profileCopy[8] : t("modelPicker.noModelsMatch", { query })}</p>
             )}
             {filtered.map(renderModel)}
           </div>
@@ -1096,6 +1134,32 @@ function PrivateView({
           </div>
         )}
       </div>
+
+      <Dialog open={Boolean(pendingModel)} onOpenChange={(open) => { if (!open && !profileBusy) setPendingModel(null); }}>
+        <DialogContent aria-describedby="model-profile-switch-description" overlayClassName="z-[1300]" className="z-[1300] max-w-sm gap-0 p-0">
+          <DialogHeader><DialogTitle>{profileCopy[3]}</DialogTitle></DialogHeader>
+          <div className="grid gap-4 p-5">
+          <DialogDescription id="model-profile-switch-description">{profileCopy[4]}</DialogDescription>
+          <p className="break-words text-sm text-foreground"><strong>{pendingModel?.profileLabel}</strong> · {pendingModel?.name}</p>
+          {profileError && <p role="alert" className="text-sm text-destructive">{profileCopy[7]}</p>}
+          <DialogFooter>
+            <button type="button" disabled={profileBusy} onClick={() => setPendingModel(null)} className="min-h-11 rounded-lg px-4 text-sm text-muted-foreground hover:bg-accent">{profileCopy[5]}</button>
+            <button type="button" disabled={profileBusy} onClick={() => {
+              if (!pendingModel?.profileId || profileBusy) return;
+              const selection = pendingModel;
+              setProfileBusy(true); setProfileError(false);
+              void activatePrivateStoryProfile(selection.profileId!, apiBase).then(() => {
+                const user = useUserProfileStore.getState();
+                if (user.profile) user.acceptProfile({ preferences: { ...user.profile.preferences, activeApiKeyId: selection.profileId, preferredProvider: "private" } });
+                if (isMixActive) useConfigStore.getState().setConfig("mixMode", false);
+                setPendingModel(null);
+                onSelect(selection.id);
+              }).catch(() => setProfileError(true)).finally(() => setProfileBusy(false));
+            }} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{profileCopy[6]}</button>
+          </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
 
     </>
   );
@@ -1137,7 +1201,7 @@ function StudioView({
 
   return (
     <>
-      <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
+      <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
             <Sparkles className="h-4 w-4 text-primary" />
@@ -1150,7 +1214,7 @@ function StudioView({
         <button data-vn-dialog-close="" onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-lg text-white/30 transition-colors hover:bg-white/5 hover:text-white/60">
           <X className="h-4 w-4" />
         </button>
-      </div>
+      </div></ModalHeader>
 
       {providerSwitch}
 

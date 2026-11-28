@@ -23,7 +23,7 @@ function fixture(): SessionArchive {
 
 test("Blob HTML export retains the exact standalone format with bounded string parts and all 107 asset hashes", async () => {
   const archive = fixture(), legacy = html.buildArchiveHtml(archive);
-  assert.equal(digest(legacy), "d6321f05d7376dce87282639af434b8022a589e4a06808ef44a512a9b2983df1", "standalone HTML bytes match the pre-change format");
+  assert.equal(digest(legacy), "ebd95a6835a0876bce828f5721537443648f86835e7fdfa4cbebc72f7e223e10", "standalone HTML bytes match the AtelierStories export format");
   const buildBlob = (html as typeof html & { buildArchiveHtmlBlob?: (archive: SessionArchive) => Blob }).buildArchiveHtmlBlob;
   assert.equal(typeof buildBlob, "function", "normal downloads need a Blob-parts path without a full HTML-string intermediate");
   const OriginalBlob = globalThis.Blob, parts: number[] = [];

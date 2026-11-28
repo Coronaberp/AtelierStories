@@ -1,7 +1,7 @@
 import type { SessionData } from "@/stores/chat";
 
 const identityKeys = ["personaActive", "personaName", "personaImage", "personaAppearance", "personaPersonality", "personaBackstory", "personaEntries"] as const;
-type Identity = Pick<SessionData, "id" | "sessionPersona" | "personaLocked" | "personaSelectable"> & { state: { metadata?: Record<string, unknown> } };
+type Identity = Pick<SessionData, "id" | "sessionPersona" | "personaLocked" | "personaSelectable"> & { startingVariableUpdates?: Record<string, unknown>; state: { metadata?: Record<string, unknown> } };
 type Options = {
   sessionId: string; apiBase: string;
   getState: () => { session: SessionData | null; isStreaming: boolean };
@@ -14,7 +14,7 @@ function applyIdentity(options: Options, data: Identity, signal?: AbortSignal) {
   const metadata = { ...(current.session.state.metadata as Record<string, unknown> | undefined) };
   for (const key of identityKeys) metadata[key] = data.state.metadata?.[key];
   options.apply({ ...current.session, sessionPersona: data.sessionPersona, personaLocked: data.personaLocked, personaSelectable: data.personaSelectable,
-    state: { ...current.session.state, metadata } });
+    state: { ...current.session.state, ...(data.startingVariableUpdates ? { variables: { ...(current.session.state.variables as Record<string, unknown>), ...data.startingVariableUpdates } } : {}), metadata } });
   return true;
 }
 

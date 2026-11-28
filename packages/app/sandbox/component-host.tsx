@@ -277,6 +277,7 @@ function assembleState(channels: ChannelState): SandboxState {
     streamingReasoning: channels.streaming?.reasoning ?? "",
 
     // Session channel
+    threadDescription: channels.session?.threadDescription,
     worldName: channels.session?.worldName ?? "",
     worldCover: channels.session?.worldCover ?? null,
     worldId: channels.session?.worldId ?? "",

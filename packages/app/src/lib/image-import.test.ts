@@ -48,3 +48,10 @@ test("validated URL imports retain original raster bytes, MIME and an appropriat
     new Response("original JPEG", { headers: { "content-type": "image/jpeg" } }));
   assert.equal(fallback.file.name, "download.jpg");
 });
+
+test("a converted still GIF skips cropping based on the server's source header", async () => {
+  const result = await prepareImportedImage('https://example.com/image.gif', AbortSignal.timeout(1000), '/api/import',
+    async () => new Response('webp', { headers: { 'content-type': 'image/webp', 'x-image-animated': 'false', 'x-image-skip-crop': 'true' } }));
+  assert.equal(result.skipCrop, true);
+  assert.equal(result.file.type, 'image/webp');
+});

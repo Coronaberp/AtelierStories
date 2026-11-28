@@ -10,10 +10,14 @@ await import("../test/database-fixture.js");
 const { db } = await import("../db/index.js");
 const { user, worlds, worldPendingEdits } = await import("../db/schema.js");
 const { worldRoutes } = await import("./worlds.js");
+const { edition } = await import("../edition/index.js");
 
 after(async () => { if (db.$client instanceof PGlite && !db.$client.closed) await db.$client.close(); });
 
 test("independent page banners persist with narrow previews and existing review/access rules", async t => {
+  // This suite exercises hosted review while using the isolated local storage fixture.
+  const editionInfo = edition.info();
+  t.mock.method(edition, "info", () => ({ ...editionInfo, edition: "hosted" as const }));
   const owner = crypto.randomUUID(), viewer = crypto.randomUUID();
   const worldId = crypto.randomUUID(), draftId = crypto.randomUUID();
   const approved = "@asset:11111111-1111-4111-8111-111111111111";

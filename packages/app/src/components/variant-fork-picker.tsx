@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
-import { GitFork, Loader2, Lock, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { GitFork, Loader2, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { LANGUAGE_SHORT, variantRowLabels } from "@/lib/languages";
@@ -52,7 +52,6 @@ export function VariantForkPicker({
   loading,
 }: VariantForkPickerProps) {
   const { t } = useTranslation("library");
-  const contentRef = useRef<HTMLDivElement>(null);
 
   // Sort: viewer's own variants → forkable → locked.
   const rowLabels = variantRowLabels(variants);
@@ -83,15 +82,6 @@ export function VariantForkPicker({
     setSelectedId(firstActionable);
   }, [open, firstActionable]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    contentRef.current?.focus();
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -110,37 +100,20 @@ export function VariantForkPicker({
     await onFork(selected.id);
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/80 animate-in fade-in duration-150"
-        onClick={onClose}
-      />
-      <div
-        ref={contentRef}
-        role="dialog"
-        aria-modal="true"
-        tabIndex={-1}
-        className="relative z-10 w-full max-w-sm rounded-lg border border-border bg-card shadow-lg animate-in fade-in zoom-in-95 duration-200 mx-4 outline-none"
-      >
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <DialogContent data-vn-dialog-surface="structured" aria-describedby={undefined} overlayClassName="z-[90]" className="z-[90] max-w-sm gap-0 p-0 sm:p-0">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-foreground">
+            <DialogTitle className="pr-9">
               {t("dialog.editAsMyProject")}
-            </h2>
+            </DialogTitle>
             {worldName && (
               <p className="mt-0.5 truncate text-xs text-muted-foreground">
                 {worldName}
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-sm p-1 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
         <div className="space-y-1 px-3 py-3 max-h-[60vh] overflow-y-auto">
@@ -231,8 +204,7 @@ export function VariantForkPicker({
             {t("dialog.createCopy")}
           </button>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -31,13 +31,13 @@ test("a canonical marker owns successive paragraphs until the next marker; itali
 test("unknown speakers are NPC without a borrowed portrait; NPC identity stays hidden metadata", () => {
   const text = '[SPEAKER:Unknown Clerk:normal] "Next."\n[SPEAKER:NPC:amused:female:academy-clerk] "Welcome."\n[SPEAKER:Blair Winters:surprised] "Oh."';
   const sections = splitSpeakerSections(entries, text);
-  assert.deepEqual(sections.map(section => section.speaker), [{ name: "NPC", portrait: null }, { name: "NPC", portrait: null }, { name: "Blair Winters", portrait: null }]);
+  assert.deepEqual(sections.map(section => section.speaker), [{ name: "Unknown Clerk", portrait: null }, { name: "NPC", portrait: null }, { name: "Blair Winters", portrait: null }]);
   assert.equal(sections[1]!.emotion, "happy");
   assert.equal(sections[1]!.npcGender, "female");
   assert.equal(sections[1]!.npcId, "academy-clerk");
   assert.ok(!sections[1]!.content.includes("academy-clerk"));
   assert.equal(sections[2]!.emotion, "normal");
-  assert.equal(splitSpeakerSections([{ ...entries[0]!, enabled: false }], '[SPEAKER:Mei Amery:happy] "Hi."')[0]!.speaker?.name, "NPC");
+  assert.equal(splitSpeakerSections([{ ...entries[0]!, enabled: false }], '[SPEAKER:Mei Amery:happy] "Hi."')[0]!.speaker?.name, "Mei Amery");
 });
 
 test("markers inside code, quotes, links and escaped examples remain literal", () => {

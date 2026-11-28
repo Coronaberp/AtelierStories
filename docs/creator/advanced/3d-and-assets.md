@@ -54,13 +54,13 @@ if (res.ok) {
 
 ## The pattern: teleporting between places
 
-The cheapest convincing 3D world on Yumina is one where the camera **never walks**. The player stands in a place, looks around, and picks the next place from a list. No collision, no navigation mesh, no streaming — and every new location costs you one image instead of one level.
+The cheapest convincing 3D world on AtelierStories is one where the camera **never walks**. The player stands in a place, looks around, and picks the next place from a list. No collision, no navigation mesh, no streaming — and every new location costs you one image instead of one level.
 
 Each place is a 360° equirectangular panorama mapped onto the inside of a sphere with the camera at the centre. Teleporting swaps the texture on that same sphere: one renderer, one sphere, one draw call, for a world of any size.
 
 ### Step 1 — the current place is a variable, not React state
 
-This is the part that makes it a Yumina world instead of a web page. Game variables are injected into the model's context every turn, so if the current place lives in a variable, **the AI always knows where the player is standing** — and it can move them itself.
+This is the part that makes it an AtelierStories world instead of a web page. Game variables are injected into the model's context every turn, so if the current place lives in a variable, **the AI always knows where the player is standing** — and it can move them itself.
 
 Create a `string` variable called `location` with a default of `atrium`, then:
 

@@ -175,7 +175,7 @@ This achievement is different from the first two — instead of monitoring a num
 
 **Trigger (WHEN):**
 
-This achievement needs to monitor two sources — player messages and AI messages. In Yumina, a behavior can only have one trigger, so you need to create **two behaviors** to cover both sources.
+This achievement needs to monitor two sources — player messages and AI messages. In AtelierStories, a behavior can only have one trigger, so you need to create **two behaviors** to cover both sources.
 
 The simplest approach is to create two behaviors:
 
@@ -365,7 +365,7 @@ export default function MyWorld() {
 **Line-by-line breakdown:**
 
 - `MyWorld()` is the Root Component — the world's UI entry point. `<Chat renderBubble={...} />` keeps the platform in charge of the message list, input box, and scrolling; we only customize the per-bubble layout
-- `const api = useYumina()` — get the Yumina API to read variable state
+- `const api = useYumina()` — get the AtelierStories API to read variable state
 - `msg.messageIndex === msgs.length - 1` — only show the panel on the last message, so it doesn't repeat on every message
 - `msg.contentHtml` — the platform already rendered the Markdown to HTML; drop it straight into `dangerouslySetInnerHTML`
 - `achievements` array — defines all achievement metadata (ID, name, description, icon) right in the Root Component. Want to add a new achievement? Just add another entry to this array
@@ -490,7 +490,7 @@ Download this JSON and import it to see everything in action:
 <a href="/recipe-13-demo.json" download>recipe-13-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. A new world is created with all variables, behaviors, and the Root Component pre-configured

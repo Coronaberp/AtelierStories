@@ -36,7 +36,7 @@ export async function parseArchiveUpload(file: Blob): Promise<ArchiveUpload> {
       }
       carry = text.slice(-4096);
     }
-    if (blocks !== 1 || start < 0 || end < start) throw new Error("Choose a Yumina HTML transcript or JSON archive.");
+    if (blocks !== 1 || start < 0 || end < start) throw new Error("Choose an AtelierStories HTML transcript or JSON archive.");
     payload = file.slice(start, end, "application/json");
   }
   const archive = parseArchiveFile(await payload.text());

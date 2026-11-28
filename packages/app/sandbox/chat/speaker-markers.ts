@@ -23,7 +23,9 @@ function decodeMarker(source: string, names: readonly string[]): SpeakerMarker |
   const match = /^\[SPEAKER:([^:\]\n]+):([^\]\n]+)\]$/i.exec(canonical);
   if (!match) return null;
   const [emotion, gender, ...identity] = match[2]!.split(":");
-  return { name: match[1]!, emotion: emotion!, ...(gender ? { npcGender: gender, npcId: identity.join(":") || "unknown" } : {}) };
+  const writtenName = /^\[\s*(?:SPEAKER|Name)\s*:\s*([^:|\]]+)/i.exec(source)?.[1]?.trim();
+  const name = match[1] === "NPC" && writtenName && !/^(?:npc|unknown|\{\{char\}\})$/i.test(writtenName) ? writtenName : match[1]!;
+  return { name, emotion: emotion!, ...(gender ? { npcGender: gender, npcId: identity.join(":") || "unknown" } : {}) };
 }
 
 /** Read the engine's explicit presentation controls. Code, quoted examples,

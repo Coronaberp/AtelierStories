@@ -13,7 +13,7 @@ const banner = "@asset:11111111-1111-4111-8111-111111111111";
 
 async function fixture(kind: "overview" | "banner" | "quick-cover" | "quick-gallery") {
   const dom = new JSDOM('<div id="root"></div>', { url: "https://yumina.test" });
-  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const globals = { window: dom.window, document: dom.window.document, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true };
   const previous = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   const { create } = require("zustand");
@@ -37,7 +37,8 @@ async function fixture(kind: "overview" | "banner" | "quick-cover" | "quick-gall
     "@/components/image-import-dialog": { ImageImportDialog: (p: any) => { imports = p; return React.createElement("div", { "data-image-import": true }, React.createElement("button", { onClick: p.onClose }, "Cancel image import")); } },
     "@/components/ui/global-confirm-dialog": {}, "@/components/ui/select": { Select: pass },
     "@/components/ui/field-error": { FieldError: (p: any) => p.message ? React.createElement("p", { role: "alert" }, p.message) : null },
-    "@/components/ui/two-tap-delete-button": { TwoTapDeleteButton: (p: any) => React.createElement("button", { disabled: p.disabled, onClick: p.onConfirm }, p.children) },
+    "@/features/editor/components/editor-delete-control": { EditorDeleteControl: (p: any) => React.createElement("button", { disabled: p.disabled, onClick: p.onClick }, p.children) },
+    "@/components/ui/hold-to-confirm": { HoldToConfirm: (p: any) => React.createElement("button", { disabled: p.disabled, onClick: p.onClick }, p.children) },
     "@/features/library/world-update-history": { WorldUpdateHistory: () => null },
     "@yumina/shared": { MAX_WORLD_NAME: 100, MAX_WORLD_DESCRIPTION: 10000 }, "@/lib/import-world": {},
     "@/lib/asset-upload": { uploadAssetWithPresignedUrl: (options: any) => { calls.push(options); return upload(options); }, getAssetUploadErrorMessage: (error: Error) => error.message },
@@ -47,10 +48,11 @@ async function fixture(kind: "overview" | "banner" | "quick-cover" | "quick-gall
     "@/lib/world-detail-media": { DEFAULT_WORLD_BANNER_CROP: { x: 0, y: 0, zoom: 1, fit: "contain" }, normalizeWorldBannerCrop: (v: any) => v ?? { x: 0, y: 0, zoom: 1, fit: "contain" } },
     "../asset-picker": { AssetPicker: (p: any) => { picker = p; return React.createElement("div", { "data-picker": true }); } }, "./asset-picker": { AssetPicker: () => null },
     "../components/cover-crop-dialog": { CoverCropDialog: (p: any) => { framing = p; return React.createElement("div", { "data-framing": true }); } },
+    "../local-publication-control": { LocalPublicationControl: () => null },
     "./cover-crop-dialog": { CoverCropDialog: () => React.createElement("div", { "data-framing": true }) },
     "../components/page-banner-field": { PageBannerField: () => null },
     "@/lib/utils": { cn: (...values: any[]) => values.filter(Boolean).join(" ") },
-    "@/edition/edition": { getEditionInfo: () => ({ features: { bundles: false } }) },
+    "@/edition/edition": { getEditionInfo: () => ({ features: { bundles: false } }), useIsLocalEdition: () => false },
   };
   const relative = kind === "overview" ? "../sections/overview.tsx" : kind === "banner" ? "./page-banner-field.tsx" : "../quick-create-editor.tsx";
   let source = readFileSync(new URL(relative, import.meta.url), "utf8").replaceAll("import.meta.env", "({})");
@@ -73,7 +75,7 @@ async function fixture(kind: "overview" | "banner" | "quick-cover" | "quick-gall
 
 function policy(props: any) {
   assert.ok(props, "the image button must open ImageImportDialog");
-  assert.equal(props.crop, "none"); assert.equal(props.preserveOriginal, true);
+  assert.equal(props.crop, undefined); assert.equal(props.preserveOriginal, true);
   assert.equal(props.maxBytes, Infinity); assert.equal(props.accept, raster); assert.equal(props.maxFiles, 1);
 }
 

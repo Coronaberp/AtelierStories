@@ -1,4 +1,4 @@
-# Yumina Story Features Roadmap
+# AtelierStories Story Features Roadmap
 
 Current status: Phase 1 is implemented in source, built locally, and verified with mocked tests and browser QA. Services have not been restarted. Phases 2–4 remain planned; no release dates are set.
 

@@ -27,18 +27,22 @@ function stagePresence(files: Record<string, string>, prefix: string): Record<st
 
 /** Add encounter visibility at the shipped sheet boundary. Never replace a
  * creator's layout, config, widgets, assets, variables, or custom tap handler. */
-export function upgradeVnCharacterVisibilityFiles(files: Record<string, string>, visibilitySource: string): Record<string, string> {
+export function upgradeVnCharacterVisibilityFiles(files: Record<string, string>, visibilitySource: string, previousSource?: string): Record<string, string> {
   let updated = files;
   for (const [name, source] of Object.entries(files)) {
     if (!name.endsWith('.tsx') || !source.includes('className="vn-stage"') || !source.includes('const readLines =')
       || !source.includes('const currentMessage =') || !source.includes('<StatusSheet api={sceneApi}')) continue;
     const prefix = name.slice(0, name.lastIndexOf('/') + 1);
+    const helper = prefix + 'character-visibility.ts', sheet = prefix + 'status-sheet.tsx';
+    const currentSource = previousSource && !files[prefix + 'status-data.ts']?.includes('export function filterStatusByEncounter') ? previousSource : visibilitySource;
     if (source.includes('filterCharacters=')) {
-      if (source.includes(hook)) updated = stagePresence(updated, prefix);
+      if (source.includes(hook)) {
+        if (previousSource && currentSource !== previousSource && files[helper]?.trim() === previousSource.trim()) updated = { ...updated, [helper]: currentSource };
+        updated = stagePresence(updated, prefix);
+      }
       continue;
     }
-    const helper = prefix + 'character-visibility.ts', sheet = prefix + 'status-sheet.tsx';
-    if (files[helper] !== undefined && files[helper] !== visibilitySource) continue;
+    if (files[helper] !== undefined && files[helper] !== visibilitySource && files[helper] !== previousSource) continue;
     const sheetSource = files[sheet];
     const shippedSheet = sheetSource?.includes(sheetSignature) && sheetSource.includes(sheetLayout);
     const filterAwareSheet = sheetSource?.includes(filteredSignature) && sheetSource.includes(filteredLayout);
@@ -48,7 +52,7 @@ export function upgradeVnCharacterVisibilityFiles(files: Record<string, string>,
       .replace('<StatusSheet api={sceneApi}', '<StatusSheet api={sceneApi} filterCharacters={config => visibleCharacterStatus(config, sceneApi.entries, metCharacterIds)}');
     if (updated === files) updated = { ...files };
     updated[name] = next;
-    updated[helper] = visibilitySource;
+    updated[helper] = currentSource;
     updated[sheet] = sheetSource.replace(sheetSignature, filteredSignature).replace(sheetLayout, filteredLayout);
     updated = stagePresence(updated, prefix);
   }

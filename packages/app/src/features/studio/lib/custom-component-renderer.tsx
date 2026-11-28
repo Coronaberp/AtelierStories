@@ -347,7 +347,7 @@ export function rewriteMediaToContainerQueries(root: ParentNode): void {
  * needs `:host(.dark)` / `:host([data-theme])` rewrites that vary by
  * combinator, and the safe fallback (no rewrite) at worst makes the rule
  * a no-op rather than producing a malformed selector. The same patterns
- * already break inside Yumina's playtime iframe sandbox, so creators have
+ * already break inside AtelierStories’ playtime iframe sandbox, so creators have
  * already adapted to put theme tokens on a wrapper class instead.
  *
  * Idempotent — sets a `data-yumina-shadow-rewritten="1"` marker so

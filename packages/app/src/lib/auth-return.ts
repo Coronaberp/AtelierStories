@@ -5,7 +5,7 @@ export type SafeAuthReturnTo = string;
 /** True when the value is a first-party game path (the PvZ invite flow sends refused joiners
  *  through auth and straight back into their friend's room). Path-only -- never a protocol or
  *  host -- so auth can only ever return somewhere on this origin. */
-/** krew.io inside Yumina: `/krew` or `/krew?path=<encoded krew deep link>`. The
+/** krew.io inside AtelierStories: `/krew` or `/krew?path=<encoded krew deep link>`. The
  *  krew frame's own Sign-in button sends players through auth and straight back
  *  into the game (features/krew). Path-only like the rest of this file. */
 export function isKrewReturnTo(value: string): boolean {

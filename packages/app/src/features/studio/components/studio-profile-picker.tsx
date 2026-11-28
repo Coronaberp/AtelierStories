@@ -7,7 +7,9 @@ type Selection = { source: "default" } | { source: "nsfw" } | { source: "profile
 type Profile = { selection: Selection; label: string; model: string | null; reasoningEffort?: string };
 type ProfileChoices = { selection: Selection | null; current: { model: string; label: string; reasoningEffort?: string } | null; profiles: Profile[] };
 const apiBase = import.meta.env.VITE_API_URL || "";
-const modelName = (model: string | null) => model === "codex/gpt-6-luna" ? "GPT-6 Luna" : model ? formatModelId(model) : "Configure a profile";
+const modelName = (model: string | null) => model === "codex/gpt-6.2-astra" ? "GPT-6.2 Astra" : model ? formatModelId(model) : "Configure a profile";
+
+const effortLabel = (effort?: string) => effort ? ` · ${effort[0]?.toUpperCase()}${effort.slice(1)} reasoning` : "";
 
 export function StudioProfilePicker({ refreshKey, disabled, onResolved }: {
   refreshKey?: string | null;
@@ -22,7 +24,7 @@ export function StudioProfilePicker({ refreshKey, disabled, onResolved }: {
       try {
         const response = await fetch(`${apiBase}/api/keys/studio-provider`, { credentials: "include" });
         const payload = await response.json();
-        if (!response.ok || !Array.isArray(payload.data?.profiles)) throw new Error("Could not load agent profiles. Refresh Yumina and try again.");
+        if (!response.ok || !Array.isArray(payload.data?.profiles)) throw new Error("Could not load agent profiles. Refresh AtelierStories and try again.");
         if (alive) {
           setChoices(payload.data);
           onResolved(payload.data.current?.model ?? null, payload.data.current ? null : "Choose a configured agent profile in the profile picker.");
@@ -55,13 +57,13 @@ export function StudioProfilePicker({ refreshKey, disabled, onResolved }: {
   return <div className="min-w-0 flex-1">
     <Select aria-label="Agent profile" value={JSON.stringify(choices?.selection ?? { source: "default" })}
       options={(choices?.profiles ?? []).map(profile => ({ value: JSON.stringify(profile.selection), label: profile.label,
-        description: modelName(profile.model) + (profile.reasoningEffort === "max" ? " · Max reasoning" : "") }))}
+        description: modelName(profile.model) + effortLabel(profile.reasoningEffort) }))}
       onValueChange={value => { void select(value); }} disabled={disabled || saving || !choices}
       placeholder="Loading agent profiles…"
       triggerClassName="min-h-11 rounded-md border-transparent bg-transparent px-2 py-1 text-xs shadow-none"
       contentClassName="max-w-[calc(100vw-1.5rem)] max-h-[min(300px,var(--radix-dropdown-menu-content-available-height))]" />
     <p className="truncate px-2 text-[10px] text-primary/80" title={modelName(current?.model ?? null)}>
-      {modelName(current?.model ?? null)}{effort === "max" ? " · Max reasoning" : ""}
+      {modelName(current?.model ?? null)}{effortLabel(effort)}
     </p>
   </div>;
 }

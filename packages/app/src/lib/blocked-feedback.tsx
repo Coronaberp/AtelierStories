@@ -1,3 +1,5 @@
+import { ModalHeader } from "../components/ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldAlert, X } from "lucide-react";
@@ -38,9 +40,9 @@ export function BlockedDialogHost() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/55 px-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-sm rounded-2xl border border-red-400/20 bg-[#171316]/95 p-6 text-center shadow-2xl">
-        <button
+    <ModalFrame onDismiss={() => setOpen(false)}>
+        <ModalPanel aria-label={t("dm.blockedByTarget", "You have been blocked :(")} overlayClassName="z-[1000]" className="max-w-sm p-6 text-center gap-0 z-[1000]">
+        <button data-vn-dialog-close=""
           type="button"
           onClick={() => setOpen(false)}
           className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-white/35 transition-colors hover:bg-white/8 hover:text-white/70"
@@ -51,7 +53,7 @@ export function BlockedDialogHost() {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-red-300/20 bg-red-500/10 text-red-200">
           <ShieldAlert className="h-7 w-7" />
         </div>
-        <h2 className="text-xl font-black text-white">{t("dm.blockedByTarget", "You have been blocked :(")}</h2>
+        <ModalHeader asChild><h2 className="text-xl font-black text-white">{t("dm.blockedByTarget", "You have been blocked :(")}</h2></ModalHeader>
         <p className="mt-2 text-sm text-white/55">
           {t("dm.blockedDialogBody", "This person isn't accepting this interaction from you right now.")}
         </p>
@@ -62,7 +64,7 @@ export function BlockedDialogHost() {
         >
           {t("dm.blockedDialogOk", "Got it")}
         </button>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }

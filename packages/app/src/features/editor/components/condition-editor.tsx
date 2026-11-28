@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Select } from "@/components/ui/select";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -225,13 +226,13 @@ export function ConditionEditor({
                   />
                 )}
 
-                <button
+                <EditorDeleteControl
                   type="button"
                   onClick={() => removeCondition(i)}
                   className="ml-auto text-muted-foreground/40 hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
-                </button>
+                </EditorDeleteControl>
               </div>
             );
           })}

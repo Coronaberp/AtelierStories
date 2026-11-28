@@ -403,7 +403,7 @@ export default function MyWorld() {
 
 **State management:**
 
-- `const api = useYumina()` — get the Yumina API for reading/writing variables and switching greetings
+- `const api = useYumina()` — get the AtelierStories API for reading/writing variables and switching greetings
 - `name` / `selectedClass` / `backstory` — three React states tracking the input field, class buttons, and text area
 - `React.useState(String(api.variables.player_name || ""))` — initial values are read from variables. In a new session, these are the defaults; in an existing session, they restore from saved variables
 - `hasCreated` — checks whether `player_class` is an empty string. Empty = character not yet created; non-empty = already created, hide the form
@@ -543,7 +543,7 @@ Download this JSON and import it as a new world to see everything in action:
 <a href="/recipe-4-demo.json" download>recipe-4-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. A new world is created with all greetings, variables, and Root Component pre-configured

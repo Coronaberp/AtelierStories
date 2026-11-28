@@ -47,6 +47,13 @@ function forAnalytics(text: string): string {
 }
 
 export const feedback = {
+  deleted(): void {
+    const text = tr("common:action.deleted", "Deleted");
+    toast.custom(id => <Pill kind="plain" completed text={text} onClose={() => toast.dismiss(id)} />, {
+      id: "confirmed-deletion", duration: durationFor("notice"),
+    });
+  },
+
   /**
    * Informational outcome the user could not see happen (T2, neutral): "Changes
    * merged with agent edits", "Draft restored". Plain, 2.5s, no icon, no action.
@@ -77,7 +84,7 @@ export const feedback = {
           showClose={options?.expanded}
           action={
             action && {
-              label: action.label,
+              ...action,
               onClick: () => {
                 // A fast save rejection updates this same ID. Starting its exit
                 // animation here would hide the new error; success retires it.
@@ -118,12 +125,14 @@ export const feedback = {
       (t) => (
         <Pill
           kind="plain"
+          completed
           text={text}
           action={{
             label: tr("common:action.undo", "Undo"),
             onClick: () => {
               if (settled) return;
               settled = true;
+              window.removeEventListener("pagehide", commit);
               toast.dismiss(t);
               onUndo();
             },
@@ -180,7 +189,7 @@ export const feedback = {
           text={text}
           showClose
           action={{
-            label: action.label,
+            ...action,
             onClick: () => {
               toast.dismiss(t);
               action.onClick();

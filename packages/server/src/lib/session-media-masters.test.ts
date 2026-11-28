@@ -21,7 +21,7 @@ function pngChunk(type: string, data: Buffer) {
   const size = Buffer.alloc(4), checksum = Buffer.alloc(4); size.writeUInt32BE(data.length); checksum.writeUInt32BE((crc^0xffffffff)>>>0);
   return Buffer.concat([size,body,checksum]);
 }
-test("private policy rejects APNG instead of accepting its first frame, and retains the existing GIF restriction", async () => {
+test("private images reject APNG without flattening it and preserve GIF bytes", async () => {
   const header = Buffer.alloc(13); header.writeUInt32BE(1,0); header.writeUInt32BE(1,4); header[8]=8; header[9]=6;
   const animation = Buffer.alloc(8); animation.writeUInt32BE(2,0);
   const frame = (sequence:number) => { const data=Buffer.alloc(26); data.writeUInt32BE(sequence,0); data.writeUInt32BE(1,4); data.writeUInt32BE(1,8); data.writeUInt16BE(1,20); data.writeUInt16BE(10,22); return pngChunk("fcTL",data); };
@@ -32,7 +32,7 @@ test("private policy rejects APNG instead of accepting its first frame, and reta
   assert.equal((await sharp(apng,{animated:true}).metadata()).pages, undefined, "decoder metadata alone does not identify this animation");
   await assert.rejects(prepareSessionImage(apng),/MEDIA_UNSUPPORTED_IMAGE/);
   const gif = await sharp({create:{width:1,height:1,channels:4,background:"red"}}).gif().toBuffer();
-  await assert.rejects(prepareSessionImage(gif),/MEDIA_UNSUPPORTED_IMAGE/);
+  assert.deepEqual((await prepareSessionImage(gif)).main, gif);
 });
 
 test("private preparation retains complete static source bytes, profiles, alpha and high depth", async () => {

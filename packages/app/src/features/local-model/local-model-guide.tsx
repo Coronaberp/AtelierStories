@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  *
  * Almost nobody arriving at this panel has a local runtime yet, and the three
  * things they need to do (install a runtime, download a model, allow this
- * site) all happen outside Yumina. The panel's diagnosis can say which one is
+ * site) all happen outside AtelierStories. The panel's diagnosis can say which one is
  * missing; this is where the player learns how to do it.
  */
 

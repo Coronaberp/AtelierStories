@@ -1,3 +1,5 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -76,11 +78,9 @@ export function SharePlaythroughPicker({ worldId, worldName, languageGroupId, op
     t("detail.sessionExport.defaultSessionName", { date: new Date(s.createdAt).toLocaleDateString() });
 
   return createPortal(
-    <div className="fixed inset-0 z-[94] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/78 animate-in fade-in duration-150" onClick={onClose} />
-      <div className="relative z-10 mx-4 flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1B1C22] shadow-[0_24px_70px_rgba(0,0,0,0.5)] animate-in fade-in zoom-in-95 duration-200">
-        <div className="h-1 w-full bg-gradient-to-r from-primary/60 via-amber-400/70 to-transparent" />
-        <div className="flex items-start gap-3 px-5 pb-3 pt-5">
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={t("detail.sharePlaythrough")} overlayClassName="z-[94]" className="flex max-h-[80vh] max-w-lg flex-col overflow-hidden p-0 gap-0 z-[94]">
+        <ModalHeader asChild><div className="flex items-start gap-3 px-5 pb-3 pt-5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-primary/20">
             <Clapperboard className="h-4 w-4" />
           </span>
@@ -92,14 +92,14 @@ export function SharePlaythroughPicker({ worldId, worldName, languageGroupId, op
                 : t("detail.sharePicker.subtitle", { name: worldName ?? "" })}
             </p>
           </div>
-          <button
+          <button data-vn-dialog-close=""
             onClick={onClose}
             aria-label={t("dialog.cancel")}
             className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground/40 transition-colors hover:bg-white/5 hover:text-muted-foreground"
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </div></ModalHeader>
 
         <div className="mx-5 h-px bg-white/[0.06]" />
 
@@ -148,8 +148,8 @@ export function SharePlaythroughPicker({ worldId, worldName, languageGroupId, op
             ))
           )}
         </div>
-      </div>
-    </div>,
+      </ModalPanel>
+    </ModalFrame>,
     document.body,
   );
 }

@@ -38,7 +38,7 @@ test("OpenCode replaces static/placeholder headers and keeps identity across pro
   assert.match(ids[0]!, /^[a-f0-9]{64}$/);
   assert.equal(new Set(ids.slice(0, 3)).size, 1);
   assert.notEqual(ids[0], ids[3]);
-  assert.match(requests[0]!.headers.get("user-agent")!, /^Yumina/);
+  assert.match(requests[0]!.headers.get("user-agent")!, /^AtelierStories/);
   assert.equal(requests[0]!.headers.get("authorization"), "Bearer key");
   assert.equal(requests[0]!.headers.get("x-custom"), "preserved");
   assert.equal("conversationId" in requests[0]!.body, false);

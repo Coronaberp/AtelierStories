@@ -4,7 +4,7 @@ import { mergeStudioToolTrace, endStudioToolTrace } from "./tool-trace-state";
 import { serializeStudioChatMessages } from "./types";
 
 test("live requests become one completed trace group and persist without duplicate or downgraded rows", () => {
-  const trace = { runId: "run", model: "codex/gpt-6-luna", items: [{ id: "read", kind: "read", title: "Read files", detail: "scenes.ts", status: "working" }] };
+  const trace = { runId: "run", model: "codex/gpt-6.2-astra", items: [{ id: "read", kind: "read", title: "Read files", detail: "scenes.ts", status: "working" }] };
   const requested = mergeStudioToolTrace([], trace, true);assert.equal(requested.length, 1);
   const done = mergeStudioToolTrace(requested, { ...trace, items: [{ ...trace.items[0], status: "done", title: "Read" }] });
   const replay = mergeStudioToolTrace(done, trace);
@@ -17,7 +17,7 @@ test("live requests become one completed trace group and persist without duplica
 });
 
 test("saved status updates existing traces without restoring a removed group unless rescuing that run", () => {
-  const trace = { runId: "run", model: "codex/gpt-6-luna", items: [{ id: "image", kind: "image", title: "Opened image", detail: "hall.webp", status: "done", assetRef: "@asset:owned" }] };
+  const trace = { runId: "run", model: "codex/gpt-6.2-astra", items: [{ id: "image", kind: "image", title: "Opened image", detail: "hall.webp", status: "done", assetRef: "@asset:owned" }] };
   assert.deepEqual(mergeStudioToolTrace([], trace), []);
   const user = { id: "user", role: "user" as const, content: "Check backgrounds" };
   const rescued = mergeStudioToolTrace([user], trace, true);assert.equal(rescued[0], user);assert.equal(rescued[1]!.activityTrace!.items[0]!.assetRef, "@asset:owned");

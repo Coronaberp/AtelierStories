@@ -1,6 +1,8 @@
 import loading from "../../../../../interfaces/vn/loading-status.tsx?raw";
 import reading from "../../../../../interfaces/vn/reading.ts?raw";
 import characterVisibility from "../../../../../interfaces/vn/character-visibility.ts?raw";
+import previousCharacterVisibility from "./vn-character-visibility-legacy.txt?raw";
+import choiceSource from "../../../../../interfaces/vn/index.tsx?raw";
 import textSettings from "../../../../../interfaces/vn/text-settings.tsx?raw";
 import textDefaults from "../../../../../interfaces/vn/text-defaults.ts?raw";
 import textStyle from "../../../../../interfaces/vn/text-style.ts?raw";
@@ -17,7 +19,7 @@ import type { VnCompatibilitySources } from "./vn-compatible-files";
 
 /** Canonical VN source bytes, separate from the pure compatibility pipeline. */
 export const vnCompatibilitySources: VnCompatibilitySources = {
-  loading, reading, characterVisibility,
+  loading, reading, characterVisibility, previousCharacterVisibility, choiceSource,
   text: {
     "text-settings.tsx": textSettings,
     "text-defaults.ts": textDefaults,

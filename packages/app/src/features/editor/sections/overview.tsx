@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { ImageImportDialog, type ImageImportContext } from "@/components/image-import-dialog";
 import { useSession } from "@/lib/auth-client";
 import { confirmAction } from "@/components/ui/global-confirm-dialog";
@@ -7,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { X, Plus, ImageIcon, Loader2, Camera, FolderOpen, Upload, Globe, Type, History } from "lucide-react";
 import { FieldError } from "@/components/ui/field-error";
 import { WorldUpdateHistory } from "@/features/library/world-update-history";
+import { useIsLocalEdition } from "@/edition/edition";
 import { MAX_WORLD_DESCRIPTION, MAX_WORLD_NAME } from "@yumina/shared";
 import { parseImportedFile } from "@/lib/import-world";
 import {
@@ -22,8 +24,8 @@ import { getWorldGalleryDisplayCrop } from "@/lib/world-cover-crop";
 import { useEditorStore } from "@/stores/editor";
 import { AssetPicker } from "../asset-picker";
 import { CoverCropDialog } from "../components/cover-crop-dialog";
+import { LocalPublicationControl } from "../local-publication-control";
 import { PageBannerField } from "../components/page-banner-field";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 
 
 const apiBase = import.meta.env.VITE_API_URL || "";
@@ -101,6 +103,9 @@ function useCardMediaTarget(onRetire: () => void) {
 export function OverviewSection() {
   const { t } = useTranslation("editor");
   const { t: tLibrary } = useTranslation("library");
+  const { t: tDiscovery } = useTranslation("discovery");
+  const isLocalEdition = useIsLocalEdition();
+  const worldIsPublished = useEditorStore(s => s.worldIsPublished);
   const worldDraft = useEditorStore(s => s.worldDraft);
   const serverWorldId = useEditorStore(s => s.serverWorldId);
   const readOnlyInspect = useEditorStore(s => s.readOnlyInspect);
@@ -381,6 +386,28 @@ export function OverviewSection() {
           </p>
         </div>
 
+        {isLocalEdition && (
+          <section className="rounded-lg border border-primary/25 bg-primary/[0.04] p-5" aria-labelledby="overview-local-publication-title">
+            <div className="flex flex-col gap-4 @[480px]:flex-row @[480px]:items-start @[480px]:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Globe className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <h3 id="overview-local-publication-title" className="text-sm font-semibold text-foreground">
+                    {tDiscovery("overviewPublishTitle")}
+                  </h3>
+                  <span className="rounded-full border border-primary/20 bg-background/70 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    {tDiscovery(worldIsPublished ? "publishedLabel" : "unpublishedLabel")}
+                  </span>
+                </div>
+                <p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">
+                  {tDiscovery("overviewPublishDescription")}
+                </p>
+              </div>
+              <LocalPublicationControl showUnavailable className="w-full @[480px]:w-auto" />
+            </div>
+          </section>
+        )}
+
         <div className="rounded-lg border border-border bg-background p-5" data-tour="overview-title-card">
           <div className="mb-3 flex items-center justify-between gap-3">
             <label
@@ -603,19 +630,17 @@ export function OverviewSection() {
                   alt={`Gallery ${index + 1}`}
                   className="h-full w-full object-cover"
                 />
-                <TwoTapDeleteButton
-                  onConfirm={() => handleRemoveGalleryImage(index)}
+                <HoldToConfirm
+                  onClick={() => handleRemoveGalleryImage(index)}
                   disabled={removingIndex === index}
                   className="touch-reveal absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-red-600 active:bg-red-600 group-hover:opacity-100 disabled:opacity-50 [@media(hover:none)]:h-9 [@media(hover:none)]:w-9"
-                  armedClassName="opacity-100 bg-red-600"
-                  armedTitle={t("twoTapConfirm")}
                 >
                   {removingIndex === index ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
                     <X className="h-3 w-3" />
                   )}
-                </TwoTapDeleteButton>
+                </HoldToConfirm>
               </div>
             ))}
 
@@ -731,7 +756,7 @@ export function OverviewSection() {
         />
       )}
 
-      {imageImport && <ImageImportDialog title={imageImport.kind === "cover" ? "Upload portrait card cover" : "Upload gallery image"} crop="none" preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={async (files, context) => {
+      {imageImport && <ImageImportDialog title={imageImport.kind === "cover" ? "Upload portrait card cover" : "Upload gallery image"} preserveOriginal maxFiles={1} maxBytes={Infinity} accept="image/jpeg,image/png,image/gif,image/webp" onImport={async (files, context) => {
         const file = files[0]; if (!file) return;
         if (imageImport.kind === "cover") await handleCoverUpload(file, context, imageImport.target);
         else await handleGalleryUpload(file, context, imageImport.target);

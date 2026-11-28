@@ -9,7 +9,7 @@ Download the complete World Spec as a single markdown file to feed to your AI co
 ## Usage
 
 ### Claude Code
-Place the file in your project directory. Claude Code will read it automatically when you reference Yumina, or you can paste it directly:
+Place the file in your project directory. Claude Code will read it automatically when you reference AtelierStories, or you can paste it directly:
 
 ```
 Read yumina-world-spec.md, then create a survival horror world with health, sanity, and hunger tracking.
@@ -19,7 +19,7 @@ Read yumina-world-spec.md, then create a survival horror world with health, sani
 Add the file as a context reference in your Cursor workspace. Then ask:
 
 ```
-Using the Yumina world spec, build a dating sim with three heroines and an affinity system.
+Using the AtelierStories world spec, build a dating sim with three heroines and an affinity system.
 ```
 
 ### ChatGPT / Other

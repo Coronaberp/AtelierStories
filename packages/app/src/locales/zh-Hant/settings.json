@@ -75,7 +75,7 @@
         "content": "你的世界、合集、已發佈內容、遊玩記錄、訊息、角色設定和上載檔案都會被刪除。",
         "community": "其他玩家可能會失去與你所創作內容相關的遊玩記錄、評價或回覆。",
         "billing": "任何有效訂閱都會立即終止；剩餘訂閱時間和 Mushies 不予退款。",
-        "records": "付款處理商可能會按法律、會計或防詐騙要求保留帳單及身份記錄，但這些記錄將不再連結至有效的 Yumina 帳戶。",
+        "records": "付款處理商可能會按法律、會計或防詐騙要求保留帳單及身份記錄，但這些記錄將不再連結至有效的 AtelierStories 帳戶。",
         "antiAbuse": "為防止濫用及維持服務運作，我們可能在必要期限內保留化名化的安全日誌及有限分析資料。",
         "cache": "已儲存的上傳檔案會被刪除，但瀏覽器或內容傳遞網路中的既有快取可能在原快取期限屆滿前仍然可見。"
       },
@@ -353,11 +353,11 @@
   "about": {
     "title": "關於",
     "version": "版本",
-    "versionValue": "夢塢 v1.0.0",
+    "versionValue": "AtelierStories v1.0.0",
     "termsOfService": "服務條款",
     "privacyPolicy": "隱私政策",
     "licenses": "GitHub OSS",
-    "contactSupport": "聯絡夢塢",
+    "contactSupport": "聯絡AtelierStories",
     "messageOfficial": "私信 {{username}}",
     "emailSupport": "郵件支援",
     "emailCopied": "已複製郵箱：{{email}}"

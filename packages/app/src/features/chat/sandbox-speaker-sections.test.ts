@@ -35,15 +35,20 @@ test("one reply renders multiple portraits while keeping thinking and actions re
     await render();
     assert.equal(container.querySelectorAll(".play-message-block").length, 1);
     assert.equal(container.querySelectorAll(".play-message-speaker img").length, 2);
+    assert.deepEqual(
+      Array.from(container.querySelectorAll(".play-message-speaker button")).map(button => button.getAttribute("aria-label")),
+      ["View Evelia image", "View Miveth image"],
+    );
     assert.deepEqual(Array.from(container.querySelectorAll(".play-message-section")).map(e => e.getAttribute("data-speaker")), ["narrator", "Evelia", "narrator", "Miveth"]);
     for (const section of container.querySelectorAll(".play-message-section")) {
       assert.ok(!/^\s*<br\b/i.test(section.lastElementChild?.innerHTML ?? ""), "paragraph separators must not add blank lines below the portrait");
     }
     assert.equal(container.querySelectorAll('[data-test="actions"]').length, 1);
     assert.equal(container.querySelectorAll('[data-test="swipes"]').length, 1);
-    const thinking = container.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
-    assert.equal(thinking.getAttribute("aria-expanded"), "false");
-    await act(async () => thinking.click());
+    const thinking = container.querySelector<HTMLDetailsElement>("details.classic-work")!;
+    assert.equal(thinking.open, false);
+    await act(async () => thinking.querySelector("summary")!.click());
+    assert.equal(thinking.open, true);
     assert.ok(container.textContent!.includes("Saved thinking."));
     assert.equal(container.querySelectorAll("em").length, 3);
     assert.equal(container.querySelectorAll('.play-message-section[data-speaker="Evelia"] em, .play-message-section[data-speaker="Miveth"] em').length, 0);
@@ -58,13 +63,27 @@ test("one reply renders multiple portraits while keeping thinking and actions re
     await render({ isStreaming: true, streamingContent: '[speaker: narrator]\nNarrator: A room.\n\nEvelia: Hello.\n\nMiveth: Hi.' });
     assert.equal(container.querySelectorAll(".play-message-speaker img").length, 2);
     assert.ok(!container.textContent!.includes("[speaker:"));
+    const malformedChoices = '[SPEAKER:Evelia:normal]\n"The key is here."\n' + String.raw`[CHOICES:["\\"I will wait.\\"", "*Say \\"Engage\\" and wait*"]]`;
+    await render({ message: { ...message, content: malformedChoices, swipes: [{ content: malformedChoices, rawContent: malformedChoices }] } });
+    assert.ok(container.textContent!.includes('The key is here.'));
+    assert.ok(!container.textContent!.includes('CHOICES:'));
+    assert.ok(!container.textContent!.includes('SPEAKER:'));
+    assert.equal(container.querySelectorAll('.play-message-section[data-speaker="Evelia"]').length, 1);
     const incident = '"Next. Name. Now."\n\n*Diane says* "Hmph, stupid peasants blocking my path."';
     await render({ message: { ...message, content: incident, swipes: [{ content: incident, rawContent: incident }] } });
     assert.deepEqual(Array.from(container.querySelectorAll(".play-message-section")).map(section => section.getAttribute("data-speaker")), ["NPC", "narrator", "Diane (Bluerose)"]);
-    assert.equal(container.querySelector('.play-message-section[data-speaker="NPC"] .play-message-role')?.textContent, "NPC");
+    assert.equal(container.querySelector('.play-message-section[data-speaker="NPC"] .play-message-role')?.textContent, 'NPC');
     assert.equal(container.querySelectorAll('.play-message-section[data-speaker="NPC"] img').length, 0);
     assert.equal(container.querySelector('.play-message-section[data-speaker="Diane (Bluerose)"] img')?.getAttribute("src"), "/cdn/diane");
     assert.equal(container.querySelectorAll("em").length, 1, "the named attribution remains an italic action");
+    const mixed = 'Narrator: *The clerk whispers, "Next."* ``I should leave.``';
+    await render({ message: { ...message, content: mixed, swipes: [{ content: mixed, rawContent: mixed }] } });
+    assert.deepEqual(Array.from(container.querySelectorAll(".play-message-role")).map(node => node.textContent), ["Narrator", "NPC", "Thinking"]);
+    assert.equal(container.querySelector('[data-speaker="thinking"] em')?.textContent, "I should leave.");
+    const clerk = '[speaker: narrator] *Papers rustle.*\n\n[speaker: Academy clerk] Academy clerk: "Name?" *He taps the form.* "Next."';
+    await render({ message: { ...message, content: clerk, swipes: [{ content: clerk, rawContent: clerk }] } });
+    assert.deepEqual(Array.from(container.querySelectorAll(".play-message-section")).map(section => section.getAttribute("data-speaker")), ["narrator", "Academy clerk", "narrator", "Academy clerk"]);
+    assert.ok(!container.textContent!.includes("Academy clerk:"));
     const canonical = '[SPEAKER:Narrator:normal] *The hall opens.*\n[SPEAKER:Evelia:happy] "Welcome."\n[SPEAKER:NPC:angry:male:academy-clerk] "Next."\n[SPEAKER:Miveth:shy] "Hello."\n[gold: +1]\n[CHOICES: ["Wait", "Ask"]]';
     const parsed = new ResponseParser().parse(canonical);
     assert.deepEqual(parsed.effects, [{ variableId: "gold", operation: "add", value: 1 }]);

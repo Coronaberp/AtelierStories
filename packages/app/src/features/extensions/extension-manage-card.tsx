@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useTranslation } from "react-i18next";
 import { feedback } from "@/lib/feedback";
 import { Loader2, Trash2, RotateCcw } from "lucide-react";
@@ -49,7 +50,7 @@ export function ExtensionManageCard({
         <div className="truncate text-sm font-semibold text-main">{localized.name}</div>
         <div className="truncate text-xs text-sub/60">{localized.shortDescription}</div>
       </div>
-      <button
+      <HoldToConfirm intent="remove" requireHold={mode === "installed"}
         onClick={onAction}
         disabled={pending}
         className={
@@ -66,7 +67,7 @@ export function ExtensionManageCard({
           <RotateCcw className="h-3.5 w-3.5" />
         )}
         {mode === "installed" ? t("uninstall") : t("reinstall")}
-      </button>
+      </HoldToConfirm>
     </div>
   );
 }

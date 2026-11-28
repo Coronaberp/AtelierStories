@@ -2250,7 +2250,8 @@ describe("speaker tag prompt block", () => {
     const world = createMockWorld({ entries: [character("Evelia", "@asset:a"), character("Miveth", "@asset:b")] });
     const block = new PromptBuilder().buildStaticFormatBlock(world);
     expect(block).toContain("Start a new paragraph whenever the speaker changes");
-    expect(block).toContain("Name: dialogue");
+    expect(block).toContain("use their established name as the paragraph label");
+    expect(block).toContain("Write their actual words in double quotes");
     expect(block).toContain("Narrator: narration");
     expect(block).toContain("Do not put different characters' dialogue in the same paragraph");
     expect(block).toContain("Actions and descriptions belong to Narrator");

@@ -6,10 +6,11 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { MAX_REQUEST_BODY_BYTES, MAX_WORLD_SAVE_BODY_BYTES } from "@yumina/shared";
 import { requestBodyLimit, requestBodyLimitBytes } from "./request-body-limit.js";
+import type { AppEnv } from "../lib/types.js";
 
 const MiB = 1024 * 1024;
 function app() {
-  const server = new Hono();
+  const server = new Hono<AppEnv>();
   server.use("/api/*", requestBodyLimit);
   server.all("*", async (c) => c.json({ bytes: (await c.req.arrayBuffer()).byteLength }));
   return server;
@@ -85,6 +86,19 @@ test("Stripe retains its raw body exemption and bodyless requests pass", async (
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { bytes: 6 * MiB });
   assert.equal((await app().request("/api/worlds")).status, 200);
+});
+
+test("image import uses its own streaming limit rather than the generic 5 MB limit", async () => {
+  const { createImageImportRoutes } = await import("../routes/image-import.js");
+  const server = new Hono<AppEnv>();
+  server.use("/api/*", requestBodyLimit);
+  server.use("/api/user-assets/import-image/*", async (c, next) => { c.set("user", { id: "image-import-test" } as AppEnv["Variables"]["user"]); await next(); });
+  server.route("/api/user-assets/import-image", createImageImportRoutes({ rateLimit: async () => null }));
+  const overGeneric = await server.request("/api/user-assets/import-image", { method: "POST", headers: { "content-type": "image/png" }, body: new Uint8Array(6 * MiB) });
+  assert.equal(overGeneric.status, 400, "the importer received and rejected invalid bytes, not the generic 5 MB limiter");
+  const overImport = await server.request("/api/user-assets/import-image", { method: "POST", headers: { "content-type": "image/png", "content-length": String(21 * MiB) }, body: "x" });
+  assert.equal(overImport.status, 413);
+  assert.equal((await app().request("/api/user-assets/import-image-other", { method: "POST", body: new Uint8Array(6 * MiB) })).status, 413);
 });
 
 test("the production Node adapter preserves accepted bodies and returns 413 for chunked overflow", async () => {

@@ -74,6 +74,7 @@ export interface SandboxState {
   variables: Record<string, unknown>;
   globalVariables: Record<string, unknown>;
   worldName: string;
+  threadDescription?: string;
   /** The world's cover image ("Cover" in Studio) as an absolute URL, or null
    *  when unset. Tracks cover edits — no need to re-upload the cover as an
    *  @asset just to render it (avatars, headers, splash art). */
@@ -82,7 +83,7 @@ export interface SandboxState {
   sessionId: string;
   /** Server-owned eligibility to change the session persona during the greeting. */
   personaSelectable?: boolean;
-  /** The raw Yumina account that's logged in. Rarely used by creators — prefer
+  /** The raw AtelierStories account that's logged in. Rarely used by creators — prefer
    *  `user` below, which follows the same persona-vs-account rule as {{user}}. */
   currentUser: { id: string; name?: string; image?: string | null } | null;
   /** The role-played user: follows the same branching as the {{user}} macro.
@@ -203,11 +204,12 @@ export interface StreamingChannelData {
 export interface SessionChannelData {
   worldId: string;
   worldName: string;
+  threadDescription?: string;
   /** World cover image as an absolute URL (host-resolved), null when unset. */
   worldCover: string | null;
   sessionId: string;
   personaSelectable?: boolean;
-  /** Raw Yumina account. Prefer `user` below for persona-aware rendering. */
+  /** Raw AtelierStories account. Prefer `user` below for persona-aware rendering. */
   currentUser: { id: string; name?: string; image?: string | null } | null;
   /** Role-played user — same branching as {{user}}: persona if active else account. */
   user: { name: string; avatar: string | null; sprites?: import("@yumina/shared").PersonaSprites };

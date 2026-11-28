@@ -18,7 +18,7 @@ test("rejects missing or invalid OpenRouter usage costs", () => {
   assert.equal(normalizeProviderCostUsd(Number.POSITIVE_INFINITY), undefined);
 });
 
-test("converts provider dollars to Yumina credits with markup and safe rounding", () => {
+test("converts provider dollars to AtelierStories credits with markup and safe rounding", () => {
   assert.equal(providerCostUsdToCredits(0.001234, 1.1), 1.4);
   assert.equal(providerCostUsdToCredits(0, 1.25), 0);
 });

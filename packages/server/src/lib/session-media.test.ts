@@ -231,6 +231,21 @@ test("image processing rejects false formats and retains original metadata and a
     assert.ok(result.thumbnail.length < 128 * 1024);
 });
 
+test("private animated GIF masters preserve every frame and its timing", async () => {
+    const pixels = Buffer.alloc(8 * 16 * 4, 100);
+    pixels.fill(220, 8 * 8 * 4);
+    const source = await sharp(pixels, { raw: { width: 8, height: 16, channels: 4, pageHeight: 8 } }).gif({ loop: 2, delay: [100, 200] }).toBuffer();
+    const result = await prepareSessionImage(source);
+    const meta = await sharp(result.main, { animated: true }).metadata();
+    assert.deepEqual(result.main, source);
+    assert.equal(meta.format, "gif");
+    assert.equal(meta.pages, 2);
+    assert.deepEqual(meta.delay, [100, 200]);
+    assert.equal(meta.loop, 2);
+    assert.equal(result.height, 8);
+    assert.deepEqual(await sharp(result.main, { animated: true }).ensureAlpha().raw().toBuffer(), await sharp(source, { animated: true }).ensureAlpha().raw().toBuffer());
+});
+
 test("private chat images above the old 2 MB output cap retain all pixels", async () => {
     const pixels = Buffer.alloc(1024 * 768 * 4);
     let random = 42;

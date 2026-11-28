@@ -1,7 +1,7 @@
 /**
  * The courier half of the local bridge.
  *
- * Yumina's servers can't reach a model on the player's machine — their
+ * AtelierStories’ servers can't reach a model on the player's machine — their
  * `localhost` is our container. So this tab does it: it holds an SSE
  * connection open for work, and when a turn arrives it forwards the prompt to
  * the runtime running beside it and streams the tokens back up.

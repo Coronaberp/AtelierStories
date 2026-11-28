@@ -762,6 +762,10 @@ const CONTROL_TOOLS: ToolDefinition[] = [
       parameters: {
         type: "object",
         properties: {
+          purpose: {
+            type: "string", enum: ["question", "action_approval"],
+            description: "For a proposed action following ideation, use action_approval and describe exactly what would change in question. The UI supplies Apply and Keep discussing choices. Direct implementation requests proceed automatically.",
+          },
           question: {
             type: "string",
             description: "The question to show the user. Keep it direct; put selectable answers in options instead of an inline list.",

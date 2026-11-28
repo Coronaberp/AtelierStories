@@ -71,9 +71,9 @@
     "sidebarCollapse": "將滑鼠懸停在左側邊緣以顯示選單"
   },
   "installApp": {
-    "title": "新增 Yumina 到主螢幕",
-    "alreadyInstalled": "Yumina 已經在主螢幕上了。",
-    "installed": "Yumina 已準備好從主螢幕開啟。",
+    "title": "新增 AtelierStories 到主螢幕",
+    "alreadyInstalled": "AtelierStories 已經在主螢幕上了。",
+    "installed": "AtelierStories 已準備好從主螢幕開啟。",
     "dismissed": "已取消安裝。",
     "iosInstructions": "在 iOS 上，請點 Safari 的分享按鈕，然後選擇「新增到主螢幕」。",
     "browserInstructions": "請開啟瀏覽器選單，選擇「安裝應用」或「新增到主螢幕」。"
@@ -83,6 +83,7 @@
     "followFailed": "關注操作失敗，請重試"
   },
   "action": {
+    "deleted": "已刪除",
     "save": "儲存",
     "cancel": "取消",
     "exit": "退出",
@@ -115,14 +116,14 @@
   },
   "notifications": {
     "settings": "通知設定",
-    "socialEventAnnouncement": "YUMINA 分享活動規則已更新，點擊查看參與詳情。",
+    "socialEventAnnouncement": "AtelierStories 分享活動規則已更新，點擊查看參與詳情。",
     "socialEventInitialApproved": "你的社群貼文已通過初審，並發放 {{amount}} Mushies。",
     "socialEventNeedsChanges": "你的活動投稿需要修改，點此查看審核意見。",
     "socialEventInitialRejected": "你的活動投稿未通過初審。",
     "socialEventDisqualified": "你的活動投稿已被取消資格。",
-    "socialEventSettled": "你的 YUMINA 分享活動獎勵已完成結算。",
-    "socialEventFinalDataReminder": "活動已進入官方核實階段。毋須進行任何操作，YUMINA 將按你最初提交的公開連結核實。",
-    "socialEventRewardFailed": "活動結果已保存，但有一項獎勵仍在處理中，YUMINA 會安全重試。",
+    "socialEventSettled": "你的 AtelierStories 分享活動獎勵已完成結算。",
+    "socialEventFinalDataReminder": "活動已進入官方核實階段。毋須進行任何操作，AtelierStories 將按你最初提交的公開連結核實。",
+    "socialEventRewardFailed": "活動結果已保存，但有一項獎勵仍在處理中，AtelierStories 會安全重試。",
     "socialEventRewardRecovered": "先前延遲的活動獎勵現已成功入帳。",
     "title": "通知",
     "centerTitle": "訊息",
@@ -474,13 +475,13 @@
     "invited": "Invited ✓",
     "searchPlaceholder": "Search friends",
     "noMatches": "No friends match that search",
-    "emptyTeach": "Friends are people who follow each other on yumina. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
+    "emptyTeach": "Friends are people who follow each other on AtelierStories. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
   },
   "communityMuted": "你已被禁言，暫時無法在社群和評論區發言。解禁時間：{{date}}。",
   "krew": {
     "title": "Krew.io",
     "loading": "正在啟航…",
-    "unavailable": "Krew.io 尚未在 Yumina 上線。",
+    "unavailable": "Krew.io 尚未在 AtelierStories 上線。",
     "unavailableHint": "請稍後再來。",
     "backToDiscover": "返回探索",
     "frameTitle": "Krew.io 遊戲",

@@ -1,4 +1,4 @@
-import type { RootComponent, Variable } from "@yumina/engine";
+import { isVnInterface, type RootComponent, type Variable } from "@yumina/engine";
 import { normalizeStatusConfig, type StatusConfig, type StatusField } from "../../../../../../interfaces/vn/status-data";
 import { upgradeStatusFiles, installStatusLayoutFiles } from "@yumina/engine";
 export { upgradeStatusFiles } from "@yumina/engine";
@@ -67,18 +67,26 @@ export function writeStatusConfig(config: StatusConfig): string {
   return `// Edited by UI options → Visualizations. Values come from the current game state.\nexport const statusConfig = ${JSON.stringify(config, null, 2)};\n`;
 }
 
+/** Chat reads the data directly; VN also carries its sandbox-side chrome. */
+export function installStatusSettings(root: RootComponent, config: StatusConfig, templates: Record<string, string>) {
+  return isVnInterface(root) ? installStatusVisualization(root, config, templates)
+    : { ...root.files, [STATUS_CONFIG_FILE]: writeStatusConfig(config) };
+}
+
 export function fieldForVariable(variable?: Variable): StatusField {
   const name = variable?.name ?? "New field";
   const health = /\b(hp|health)\b/i.test(name);
   const stamina = /stamina|mana|energy/i.test(name);
-  const money = /gold|wealth|coins|points/i.test(name);
+  const money = /gold|wealth|coins|crowns|currency/i.test(name);
   const signed = variable?.type === "number" && (variable.min ?? 0) < 0 && (variable.max ?? 100) > 0;
-  const relationship = signed || /^rel-/.test(variable?.id ?? "") || /affinity|relationship|affection/i.test(name);
-  const format = variable?.type === "number" ? relationship ? "pips" : health || stamina ? "bar" : variable.max === 10 ? "segments" : "value" : variable?.type === "json" ? "inventory" : "value";
+  const relationship = /^rel-/.test(variable?.id ?? "") || /affinity|relationship|affection/i.test(name);
+  const currency = /^(bronze|copper)(?: coins?)?$/i.exec(name)?.[1]?.toLowerCase();
+  const format = variable?.type === "number" ? relationship ? (signed ? "affinity" : "pips") : currency ? "currency" : health || stamina ? "bar" : /\b(?:xp|experience)\b/i.test(name) && variable.max !== undefined ? "xp-ring" : variable.max === 10 ? "segments" : "value" : variable?.type === "json" ? "inventory" : /weather|time of day|time-of-day/i.test(name + " " + variable?.id) ? "scene" : "value";
   return {
     id: crypto.randomUUID(), label: name, variableId: variable?.id ?? "", path: "",
-    group: relationship ? "relationships" : money || format === "inventory" ? "resources" : health || stamina || /corruption|arousal|heat/i.test(name) ? "vitals" : "overview",
+    group: relationship ? "relationships" : money || currency || format === "inventory" ? "resources" : health || stamina || /corruption|arousal|heat/i.test(name) ? "vitals" : "overview",
     format, icon: health ? "♥" : stamina ? "◆" : money ? "●" : "✦",
+    ...(currency ? { currency: { base: currency, middle: "silver", high: "gold", middleValue: 100, highValue: 100_000 } } : {}),
     color: health ? "#a46d5d" : stamina ? "#568292" : "#c8b17e", min: variable?.min ?? 0, max: variable?.max ?? 100,
     maxVariableId: "", maxPath: "",
     gaugeShape: "half", pipShape: "heart", pipCount: 10, levelVariableId: "", levelPath: "", sceneIcon: "auto",

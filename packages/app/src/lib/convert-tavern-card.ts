@@ -1,6 +1,6 @@
 /**
  * Converts a SillyTavern character card (V2/V3) or standalone worldbook
- * into a Yumina WorldDefinition.
+ * into an AtelierStories WorldDefinition.
  *
  * Only transports the core content — entries, lorebook, metadata.
  * Regex scripts, talkativeness, probability, etc. are skipped.
@@ -145,7 +145,7 @@ export function isTavernWorldbook(json: unknown): json is STWorldbook {
     const keys = Object.keys(obj.entries);
     if (keys.length === 0) return false;
     // Check first entry looks like a worldbook entry (has content + key/comment)
-    const first = (obj.entries as Record<string, unknown>)[keys[0]];
+    const first = (obj.entries as Record<string, unknown>)[keys[0]!];
     if (first && typeof first === "object") {
       const entry = first as Record<string, unknown>;
       return typeof entry.content === "string" || Array.isArray(entry.key);
@@ -195,7 +195,7 @@ interface SectionAndDepth {
 }
 
 /**
- * Maps ST position values to Yumina section + depth.
+ * Maps ST position values to AtelierStories section + depth.
  *
  * ST positions:
  *   0 = before char def → system-presets

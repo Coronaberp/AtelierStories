@@ -1,6 +1,6 @@
 import { IMAGE_MODEL_CAPABILITIES } from "./image-models.js";
 // ─── Unified Model Registry ─────────────────────────────────────────
-// Single source of truth for all Yumina models. Both server (agent.ts
+// Single source of truth for all AtelierStories models. Both server (agent.ts
 // allowlist) and client (play/studio pickers) import from here.
 // DB `model_prices` table handles billing — this file handles identity,
 // display metadata, and scope.
@@ -49,7 +49,7 @@ export interface YuminaModel {
 // Lunaris uses 6,000 input tokens to fit its 8K window. These are comparison
 // estimates, not measured averages; actual billing uses provider-reported cost.
 export const YUMINA_MODELS: YuminaModel[] = [
-  {"id":"openrouter/free","name":"Yumina Free","scope":"play","tier":"budget","minPlan":"free","avgCostMushies":0,"descKey":"aiProvider.models.yuminaFree","inputPrice":0,"outputPrice":0,"contextWindow":200000,"recommendationRank":50},
+  {"id":"openrouter/free","name":"AtelierStories Free","scope":"play","tier":"budget","minPlan":"free","avgCostMushies":0,"descKey":"aiProvider.models.yuminaFree","inputPrice":0,"outputPrice":0,"contextWindow":200000,"recommendationRank":50},
   {"id":"google/gemini-2.5-flash-lite","name":"Gemini 2.5 Flash Lite","scope":"play","tier":"budget","minPlan":"free","avgCostMushies":2.9,"descKey":"aiProvider.models.geminiFlashLite","inputPrice":0.1,"outputPrice":0.4,"contextWindow":1048576,"recommendationRank":51},
   {"id":"deepseek/deepseek-v4-flash","name":"DeepSeek V4 Flash","scope":"play","tier":"budget","minPlan":"free","avgCostMushies":1.4,"descKey":"aiProvider.models.deepseekV4Flash","inputPrice":0.04844,"outputPrice":0.09688,"contextWindow":1048576,"recommendationRank":52},
   {"id":"deepseek/deepseek-v3.2","name":"DeepSeek V3.2","scope":"play","tier":"budget","minPlan":"free","avgCostMushies":7.3,"descKey":"aiProvider.models.deepseek","inputPrice":0.269,"outputPrice":0.4,"contextWindow":163840,"recommendationRank":53},

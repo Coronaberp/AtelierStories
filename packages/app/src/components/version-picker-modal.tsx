@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { ModalHeader } from "./ui/modal-surface";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { createPortal } from "react-dom";
-import { Globe, Play, X } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Globe, Play } from "lucide-react";
 import { LANGUAGE_SHORT, variantRowLabels } from "@/lib/languages";
 import type { LanguageVariant } from "@/lib/languages";
 
@@ -23,7 +24,6 @@ export function VersionPickerModal({
 }: VersionPickerModalProps) {
   const { t } = useTranslation("editor");
   const { t: tChat, i18n } = useTranslation("chat");
-  const contentRef = useRef<HTMLDivElement>(null);
   const [selectedId, setSelectedId] = useState(variants[0]?.id ?? "");
   const [showAllLanguages, setShowAllLanguages] = useState(false);
 
@@ -64,48 +64,20 @@ export function VersionPickerModal({
     });
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    contentRef.current?.focus();
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose]);
 
   if (!open || variants.length === 0) return null;
 
-  return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center">
-      <div
-        data-vn-dialog-backdrop=""
-        className="absolute inset-0 bg-black/78 animate-in fade-in duration-150"
-        onClick={onClose}
-      />
-      <div
-        ref={contentRef}
-        data-vn-dialog-surface="structured"
-        role="dialog"
-        aria-modal="true"
-        tabIndex={-1}
-        className="relative z-10 w-full max-w-sm rounded-2xl border border-white/[0.06] bg-card shadow-[0_18px_60px_rgba(0,0,0,0.42)] animate-in fade-in zoom-in-95 duration-200 mx-4 outline-none"
-      >
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <DialogContent data-vn-dialog-surface="structured" aria-describedby={undefined} overlayClassName="z-[90]" className="z-[90] max-w-sm gap-0 p-0 sm:p-0">
         {/* Header */}
-        <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pb-3 pt-5">
+        <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pb-3 pt-5">
           <div>
-            <h2 data-vn-dialog-title="" className="text-[0.95rem] font-semibold text-foreground">
+            <DialogTitle className="pr-9">
               {worldName ?? t("selectVersionLabel")}
-            </h2>
+            </DialogTitle>
           </div>
-          <button data-vn-dialog-close=""
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground/40 transition-colors hover:bg-white/5 hover:text-muted-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        </div></ModalHeader>
 
         <div className="mx-5 h-px bg-white/[0.06]" />
 
@@ -190,8 +162,7 @@ export function VersionPickerModal({
             Preview
           </button>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -151,8 +151,8 @@ export function ImageImportDialog({ multiple = false, initialFiles, title, descr
       for (const [index, source] of sources.entries()) {
         if (!current(controller)) return;
         setProgress(t("imageImport.preparing", { current: index + 1, total: sources.length }));
-        const prepared = preserveOriginal && typeof source !== "string"
-          ? { file: source, skipCrop: source.type === "image/gif" || source.type === "image/webp" }
+        const prepared = cropMode === "none" && preserveOriginal && typeof source !== "string"
+          ? { file: source, skipCrop: true }
           : await prepareImportedImage(source, controller.signal, `${apiBase}/api/user-assets/import-image`);
         if (!current(controller)) return;
         validate(prepared.file);
@@ -167,7 +167,9 @@ export function ImageImportDialog({ multiple = false, initialFiles, title, descr
           if (!current(controller)) return;
           setCrop(null);
           if (!file) return;
-          validate(file); files.push(file);
+          const converted = await prepareImportedImage(file, controller.signal, `${apiBase}/api/user-assets/import-image`);
+          if (!current(controller)) return;
+          validate(converted.file); files.push(converted.file);
         }
       }
       if (!current(controller)) return;
@@ -223,7 +225,7 @@ export function ImageImportDialog({ multiple = false, initialFiles, title, descr
           <textarea id="image-import-links" value={links} onChange={event => setLinks(event.target.value)} disabled={busy} rows={multiple ? 3 : 2} maxLength={multiple ? 120_000 : 4096} placeholder="https://example.com/image.png" className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
           <button type="submit" disabled={busy || isPending || !links.trim()} className={`${buttonClass} w-full`}><Link size={16} />{t("imageImport.importLinks")}</button>
         </form>
-        {!preserveOriginal && <p className="text-xs text-muted-foreground">{t("imageImport.safetyHint")}</p>}
+        {(cropMode !== "none" || !preserveOriginal) && <p className="text-xs text-muted-foreground">{t("imageImport.safetyHint")}</p>}
       </>}
       {busy && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" />{progress}</p>}
       {busy && percent !== null && <div role="progressbar" aria-label={t("imageImport.uploadProgress", { defaultValue: "Upload progress" })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded bg-muted"><div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} /></div>}

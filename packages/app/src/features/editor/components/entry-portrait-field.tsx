@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -89,7 +90,7 @@ export function EntryPortraitField({
           )}
         </button>
         {src && (
-          <button
+          <EditorDeleteControl intent="remove"
             type="button"
             onClick={() => onChange(undefined)}
             title={t("simple.character.portraitRemove")}
@@ -97,7 +98,7 @@ export function EntryPortraitField({
             className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-destructive/10 hover:text-destructive"
           >
             <X className="h-3 w-3" />
-          </button>
+          </EditorDeleteControl>
         )}
         {error && (
           <p className="absolute left-0 top-full mt-1 w-56 text-[10px] text-destructive">{error}</p>
@@ -138,13 +139,13 @@ export function EntryPortraitField({
               {actionLabel}
             </button>
             {src && (
-              <button
+              <EditorDeleteControl intent="remove"
                 type="button"
                 onClick={() => onChange(undefined)}
                 className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:text-destructive"
               >
                 {t("simple.character.portraitRemove")}
-              </button>
+              </EditorDeleteControl>
             )}
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}

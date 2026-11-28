@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import { useChatStore } from "@/stores/chat";
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { guardLabels, StateGuardHistory, validationRecords } from "../../../sandbox/extensions/state-update-guard/details";
 import { useFeature } from "@/edition/edition";
 import { useConfigStore } from "@/stores/config";
+import { STATE_GUARD_STYLES } from "../../../sandbox/extensions/state-update-guard/guard-styles";
 
 /** Parent-owned access stays reachable even if a card omits every extension slot. */
 export function StateGuardHost() {
@@ -22,21 +23,25 @@ export function StateGuardHost() {
   const storyModel = useConfigStore((state) => state.selectedModel);
   const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener("yumina:request-state-guard", show);
     return () => window.removeEventListener("yumina:request-state-guard", show);
   }, []);
   if (!installed) return null;
-  return <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{guardLabels(i18n.language)[0]}</DialogTitle></DialogHeader>
+  return <Dialog open={open} onOpenChange={setOpen}><DialogContent data-guard-surface="" aria-describedby={undefined} ref={dialog} onOpenAutoFocus={(event) => { event.preventDefault(); dialog.current?.focus({ preventScroll: true }); }}>
+    <style>{STATE_GUARD_STYLES}</style>
+    <DialogHeader data-guard-header=""><div className="state-guard-title"><ShieldCheck aria-hidden="true" /><DialogTitle>{guardLabels(i18n.language)[0]}</DialogTitle></div></DialogHeader>
+    <div className="state-guard-body">
     <StateGuardHistory key={sessionId} records={validationRecords(messages as unknown as Array<Record<string, unknown>>, Array.isArray(variableDefs) ? variableDefs.filter((v) => v && typeof v.id === "string" && (v.name === undefined || typeof v.name === "string")) : undefined)} language={i18n.language}>
     <StateGuardSettingsPanel key={sessionId} sessionId={sessionId} language={i18n.language} officialModels={officialModels} storyModel={storyModel}
       load={() => requestStateGuardSettings(sessionId)} save={(patch) => requestStateGuardSettings(sessionId, patch)}
       getModels={async () => [
-        ...(officialModels ? PLAY_MODELS.map((model) => ({ id: stateGuardModelSelection(model.id, "official"), name: `Yumina · ${model.name}` })) : []),
+        ...(officialModels ? PLAY_MODELS.map((model) => ({ id: stateGuardModelSelection(model.id, "official"), name: `AtelierStories · ${model.name}` })) : []),
         ...(await fetchPrivateModelCatalog().catch(() => [])).map((model) => ({ id: stateGuardModelSelection(model.id, "private"), name: `BYOK · ${model.name}` })),
       ]} />
-    </StateGuardHistory>
+    </StateGuardHistory></div>
   </DialogContent></Dialog>;
 }
 

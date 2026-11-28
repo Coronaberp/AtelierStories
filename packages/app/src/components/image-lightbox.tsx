@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
@@ -58,9 +58,7 @@ export function ImageLightbox({
   useEffect(() => {
     if (!activeImage) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      } else if (event.key === "ArrowLeft" && canNavigate) {
+      if (event.key === "ArrowLeft" && canNavigate) {
         event.preventDefault();
         onIndexChange?.((activeIndex - 1 + imageList.length) % imageList.length);
       } else if (event.key === "ArrowRight" && canNavigate) {
@@ -77,12 +75,10 @@ export function ImageLightbox({
   const goPrevious = () => onIndexChange?.((activeIndex - 1 + imageList.length) % imageList.length);
   const goNext = () => onIndexChange?.((activeIndex + 1) % imageList.length);
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[200] overflow-hidden bg-black/90"
-      role="dialog"
-      aria-modal="true"
-      aria-label={activeImage.alt}
+  return (
+    <ModalFrame onDismiss={onClose}>
+    <ModalPanel data-modal-media="" aria-label={activeImage.alt || t("imageViewer.title", "Image preview")} overlayClassName="z-[200]"
+      className="z-[200] block h-dvh max-h-none w-screen max-w-none overflow-hidden rounded-none border-0 bg-black/90 p-0"
       onPointerDownCapture={event => {
         dragged.current = pointerStarts.current.size > 0;
         pointerStarts.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -235,7 +231,7 @@ export function ImageLightbox({
           />
         </TransformComponent>
       </TransformWrapper>
-    </div>,
-    document.body,
+    </ModalPanel>
+    </ModalFrame>
   );
 }

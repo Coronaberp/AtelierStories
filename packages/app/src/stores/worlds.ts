@@ -19,6 +19,7 @@ export interface WorldItem {
   galleryCoverCrop?: CoverCropSettings | null;
   isPublished: boolean | null;
   status?: string | null;
+  visibility?: "public" | "followers" | null;
   isNsfw: boolean | null;
   blurCover?: boolean | null;
   allowEdit: boolean | null;
@@ -166,6 +167,7 @@ export const useWorldsStore = create<WorldsState>((set, get) => ({
         failed();
         return false;
       }
+      feedback.deleted();
       set((s) => ({ worlds: s.worlds.filter((w) => w.id !== id) }));
       useLibraryStore.getState().invalidate();
       return true;

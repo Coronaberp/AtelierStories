@@ -46,6 +46,7 @@ test("manager keeps one session persona, allows greeting changes, and disables c
     "@/lib/asset-url": { resolveImageUrl: () => null },
     "@/components/ui/dialog": { Dialog: ({ open, children }: { open: boolean; children: ReactNode }) => open ? createElement("div", null, children) : null, DialogContent: shell, DialogTitle: shell },
     "@/features/personas/persona-carousel": { PersonaCarousel: ({ disabled, sessionSelection }: { disabled: boolean; sessionSelection: { personaId: string | null; onSelect: (id: string) => Promise<void> } }) => createElement("button", { disabled, "data-persona": sessionSelection.personaId, onClick: () => void sessionSelection.onSelect("B") }, "Select B") },
+    "@/features/personas/story-persona-review": { StoryPersonaReview: () => null },
     "@/features/personas/persona-edit-modal": { PersonaEditModal: () => null },
     "@/components/ui/field-error": { FieldError: () => null },
     "@/stores/chat": { useChatStore: chat }, "@/stores/personas": { usePersonasStore: personas },

@@ -6,7 +6,7 @@
  * workloads with the same two requirements, so they share one pair of ids:
  *
  *  - PRIMARY: the quality choice, picked by bakeoff on real community content.
- *  - PERMISSIVE_FALLBACK: retried when PRIMARY refuses. Yumina hosts adult and
+ *  - PERMISSIVE_FALLBACK: retried when PRIMARY refuses. AtelierStories hosts adult and
  *    roleplay content, and instruct models with a content filter will refuse a
  *    slice of it. The fallback exists to be *more* permissive than the primary,
  *    so it must be an unmoderated model (OpenRouter `is_moderated: false`).

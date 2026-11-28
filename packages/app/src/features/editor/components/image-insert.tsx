@@ -162,7 +162,7 @@ export function useImageInsert(getTextarea: () => HTMLTextAreaElement | null, sc
     },
   };
   const overlays = <>
-    {sources && <ImageImportDialog multiple maxFiles={Infinity} maxBytes={Infinity} accept="image/*" crop="none" preserveOriginal initialFiles={sources.files}
+    {sources && <ImageImportDialog multiple maxFiles={Infinity} maxBytes={Infinity} accept="image/*" preserveOriginal initialFiles={sources.files}
       onImport={insertFiles} onClose={() => { epoch.current++; uploaded.current.clear(); setSources(null); setBusy(false); }} />}
     {picker?.worldId && <AssetPicker worldId={picker.worldId} filterType="image" onSelect={ref => {
       if (!current(picker)) return;

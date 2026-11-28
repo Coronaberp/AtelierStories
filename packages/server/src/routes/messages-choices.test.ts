@@ -58,7 +58,9 @@ test("manual choice recovery preserves the scene and rejects invalid, duplicate 
     calls++;
     assert.equal(request.model, model);
     assert.equal(request.singleAttempt, true);
-    assert.equal(request.disableReasoning, true);
+    assert.equal(request.reasoningEffortOverride, "low");
+    assert.equal(request.maxTokens, undefined);
+    assert.equal(request.omitMaxTokens, true);
     assert.equal(request.fallbackModels, undefined);
     assert.doesNotMatch(JSON.stringify(request), /PRIVATE_TRACE|stateSnapshot|generationState/);
     assert.match(JSON.stringify(request.messages), /The cup is here/);

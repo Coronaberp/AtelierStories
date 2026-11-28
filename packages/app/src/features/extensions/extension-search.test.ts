@@ -53,10 +53,6 @@ test("sandbox message edits and swipes immediately update validation status", ()
 
 test("the linked preview has dialog semantics and keyboard focus containment", () => {
   const modal = readFileSync(new URL("./extension-preview-modal.tsx", import.meta.url), "utf8");
-  assert.match(modal, /role="dialog"/);
-  assert.match(modal, /aria-modal="true"/);
-  assert.match(modal, /aria-label=\{localized\.name\}/);
-  assert.match(modal, /modalRef\.current\?\.focus\(\)/);
-  assert.match(modal, /e\.shiftKey/);
-  assert.match(modal, /previouslyFocused\.focus\(\)/);
+  assert.match(modal, /<ModalFrame onDismiss=\{onClose\}/);
+  assert.match(modal, /<ModalPanel aria-label=\{localized\.name\}/);
 });

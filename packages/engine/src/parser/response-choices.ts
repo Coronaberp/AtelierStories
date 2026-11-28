@@ -11,9 +11,27 @@ export function normalizeChoices(value: unknown): string[] | undefined {
   return [...new Set(value.map(item => playerIdentity(stripZeroWidthSpaces(item)).trim()).filter(Boolean))].slice(0, 8).map(item => item.slice(0, 500));
 }
 
+/** Recover the observed provider error `\\"speech\\"` only after JSON fails.
+ * A quote that already terminates an array item retains its valid backslashes.
+ * Other escapes and words are untouched; a strict JSON string-array parse must
+ * still succeed. This is presentation recovery, never a state-write adapter. */
+function parseOverescapedChoiceQuotes(payload: string): string[] | undefined {
+  const repaired = payload.replace(/(\\+)"/g, (source, slashes: string, offset: number) => {
+    if (slashes.length !== 2 || /^[\t \r\n]*(?:,|\])/.test(payload.slice(offset + source.length))) return source;
+    return '\\"';
+  });
+  if (repaired === payload) return undefined;
+  try {
+    const result: unknown = JSON.parse(repaired);
+    return Array.isArray(result) && result.every(item => typeof item === "string") ? result : undefined;
+  } catch { return undefined; }
+}
+
 /** Strict legacy string arrays; never evaluate model text or repair lost words. */
 function parseChoiceStrings(payload: string): unknown {
-  try { return JSON.parse(payload); } catch { /* Single-quoted legacy strings. */ }
+  try { return JSON.parse(payload); } catch { /* Observed escaping or single-quoted legacy strings. */ }
+  const recovered = parseOverescapedChoiceQuotes(payload);
+  if (recovered) return recovered;
   let i = 0;
   const whitespace = () => { while (/\s/.test(payload[i] || "") && i < payload.length) i++; };
   whitespace();
@@ -78,7 +96,14 @@ export function extractResponseChoices(text: string): { text: string; choices?: 
     for (; end < text.length; end++) {
       const char = text[end];
       if (quoted) {
-        if (char === "\\") { end++; continue; }
+        if (char === "\\") {
+          // Match the same bounded quote repair as the strict payload parser;
+          // otherwise an overescaped quote can hide the closing array itself.
+          if (quoted === '"' && text[end + 1] === "\\" && text[end + 2] === '"'
+            && !/^[\t \r\n]*(?:,|\])/.test(text.slice(end + 3))) end += 2;
+          else end++;
+          continue;
+        }
         if (char === quoted) quoted = "";
       } else if (char === '"' || char === "'") quoted = char;
       else if (char === "[") depth++;

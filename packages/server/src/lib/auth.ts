@@ -286,7 +286,7 @@ export const auth = betterAuth({
       // Settings → "Connect Google/Discord" while signed in: the user proves
       // control of both accounts (live session + completed OAuth), so the
       // provider's email need not match the account email. Without this,
-      // players who made their Yumina account with a different email than the
+      // players who made their AtelierStories account with a different email than the
       // Google/Discord they used on krew.io can never link it — and that link
       // is how they recover their krew account. Does not affect sign-in-by-
       // email auto-linking, which stays governed by trustedProviders above.
@@ -397,7 +397,7 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: "Reset your Yumina password",
+        subject: "Reset your AtelierStories password",
         html: resetPasswordEmailHtml(url, user.name),
         text: resetPasswordEmailText(url, user.name),
       });
@@ -413,7 +413,7 @@ export const auth = betterAuth({
       }
       await sendEmail({
         to: user.email,
-        subject: "Verify your Yumina account",
+        subject: "Verify your AtelierStories account",
         html: verificationEmailHtml(url, user.name),
         text: verificationEmailText(url, user.name),
       });

@@ -5,7 +5,7 @@ const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
 
 // Self-hosters who configure Resend set EMAIL_FROM to a sender on their own
 // verified domain; the default is the hosted service's sender.
-const FROM_EMAIL = process.env.EMAIL_FROM || "Yumina <noreply@yumina.io>";
+const FROM_EMAIL = process.env.EMAIL_FROM || "AtelierStories <noreply@yumina.io>";
 const LOGO_URL = `${PUBLIC_ORIGIN}/logo.png`;
 const MUSHIE_URL = `${PUBLIC_ORIGIN}/mushie-stand.png`;
 
@@ -89,10 +89,10 @@ function baseTemplate(content: string, options?: { mascot?: boolean }) {
               <table role="presentation" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="vertical-align:middle;padding-right:10px;">
-                    <img src="${LOGO_URL}" alt="Yumina" width="36" height="36" style="display:block;border:0;border-radius:8px;" />
+                    <img src="${LOGO_URL}" alt="AtelierStories" width="36" height="36" style="display:block;border:0;border-radius:8px;" />
                   </td>
                   <td style="vertical-align:middle;">
-                    <span style="font-size:24px;font-weight:900;color:#F3D361;letter-spacing:-0.03em;">Yumina</span>
+                    <span style="font-size:24px;font-weight:900;color:#F3D361;letter-spacing:-0.03em;">AtelierStories</span>
                   </td>
                 </tr>
               </table>
@@ -122,7 +122,7 @@ function baseTemplate(content: string, options?: { mascot?: boolean }) {
                 <tr>
                   <td style="border-top:1px solid rgba(255,255,255,0.05);padding-top:20px;text-align:center;">
                     <p style="margin:0 0 6px;font-size:11px;color:#6B6862;line-height:1.5;">
-                      &copy; ${year} Yumina &middot; AI Interactive Fiction
+                      &copy; ${year} AtelierStories &middot; AI Interactive Fiction
                     </p>
                     <p style="margin:0;font-size:11px;line-height:1.5;">
                       <a href="https://yumina.io" style="color:#8E8B82;text-decoration:none;">yumina.io</a>
@@ -166,7 +166,7 @@ function ctaButton(href: string, label: string): string {
 }
 
 export function verificationEmailText(url: string, name: string) {
-    return `Welcome to Yumina, ${name}!\n\nVerify your email to get started:\n${url}\n\nDidn't sign up? Just ignore this email.`;
+    return `Welcome to AtelierStories, ${name}!\n\nVerify your email to get started:\n${url}\n\nDidn't sign up? Just ignore this email.`;
 }
 
 export function verificationEmailHtml(url: string, name: string) {
@@ -189,13 +189,13 @@ export function verificationEmailHtml(url: string, name: string) {
       </p>
 
       <p style="margin:28px 0 0;font-size:11px;color:#5C5950;line-height:1.5;text-align:center;">
-        Didn't sign up for Yumina? No worries &mdash; just ignore this email.
+        Didn't sign up for AtelierStories? No worries &mdash; just ignore this email.
       </p>
     `, { mascot: true });
 }
 
 export function resetPasswordEmailText(url: string, name: string) {
-    return `Hi ${name},\n\nReset your Yumina password:\n${url}\n\nThis link expires in 1 hour. Didn't request this? Just ignore it.`;
+    return `Hi ${name},\n\nReset your AtelierStories password:\n${url}\n\nThis link expires in 1 hour. Didn't request this? Just ignore it.`;
 }
 
 export function resetPasswordEmailHtml(url: string, name: string) {
@@ -254,13 +254,13 @@ const DELETE_ACCOUNT_EMAIL_COPY: Record<DeleteAccountEmailLocale, DeleteAccountE
         retentionTitle: "Records that may remain",
         cooldownTitle: "Registering again",
         ignoredTitle: "Did not request this?",
-        subject: "Confirm your Yumina account deletion",
+        subject: "Confirm your AtelierStories account deletion",
         title: "Permanently delete your account?",
         greeting: (name) => `Hi ${name}. Open the secure page below to review the impact and complete one final confirmation.`,
-        request: (name) => `Hi ${name},\n\nYou requested permanent deletion of your Yumina account.`,
+        request: (name) => `Hi ${name},\n\nYou requested permanent deletion of your AtelierStories account.`,
         review: "Review and confirm account deletion:",
         impact: "Your profile, sign-in methods, creations, playthroughs, messages, uploads, remaining plan time, and Mushies will be deleted. Active subscriptions end immediately.",
-        retention: "Payment processors may retain billing and identity records where legally required, but they will no longer be linked to an active Yumina account. Pseudonymous security logs and limited analytics may remain for required periods, and existing cached copies may stay visible until their previous cache lifetime expires.",
+        retention: "Payment processors may retain billing and identity records where legally required, but they will no longer be linked to an active AtelierStories account. Pseudonymous security logs and limited analytics may remain for required periods, and existing cached copies may stay visible until their previous cache lifetime expires.",
         cta: "Review account deletion",
         copyLink: "Or copy this link into your browser:",
         expires: "This link expires in 1 hour.",
@@ -274,13 +274,13 @@ const DELETE_ACCOUNT_EMAIL_COPY: Record<DeleteAccountEmailLocale, DeleteAccountE
         retentionTitle: "记录保留说明",
         cooldownTitle: "重新注册",
         ignoredTitle: "不是你发起的申请？",
-        subject: "确认注销你的 Yumina 账户",
+        subject: "确认注销你的 AtelierStories 账户",
         title: "请确认永久注销账户",
         greeting: (name) => `${name}，你好。我们收到了你的注销申请。\n请前往安全页面查看影响，并完成最后一次确认。`,
-        request: (name) => `${name}，你好：\n\n你申请了永久注销 Yumina 账户。`,
+        request: (name) => `${name}，你好：\n\n你申请了永久注销 AtelierStories 账户。`,
         review: "查看并确认账户注销：",
         impact: "你的个人资料、登录方式、创作内容、游玩记录、消息、上传文件、剩余订阅时间和 Mushies 都会被删除。有效订阅将立即终止。",
-        retention: "支付处理商可能按法律要求保留账单和身份记录，但这些记录将不再关联有效的 Yumina 账户。化名化安全日志和有限分析数据可能在必要期限内保留，已有缓存副本也可能在原缓存期限届满前继续可见。",
+        retention: "支付处理商可能按法律要求保留账单和身份记录，但这些记录将不再关联有效的 AtelierStories 账户。化名化安全日志和有限分析数据可能在必要期限内保留，已有缓存副本也可能在原缓存期限届满前继续可见。",
         cta: "查看注销详情",
         copyLink: "也可以将此链接复制到浏览器：",
         expires: "此链接将在 1 小时后失效。",
@@ -294,13 +294,13 @@ const DELETE_ACCOUNT_EMAIL_COPY: Record<DeleteAccountEmailLocale, DeleteAccountE
         retentionTitle: "記錄保留說明",
         cooldownTitle: "重新註冊",
         ignoredTitle: "不是你發起的申請？",
-        subject: "確認註銷你的 Yumina 賬戶",
+        subject: "確認註銷你的 AtelierStories 賬戶",
         title: "確定要永久註銷賬戶嗎？",
         greeting: (name) => `${name}，請開啟下方安全頁面查看影響並完成最後一次確認。`,
-        request: (name) => `${name}，你好：\n\n你申請了永久註銷 Yumina 賬戶。`,
+        request: (name) => `${name}，你好：\n\n你申請了永久註銷 AtelierStories 賬戶。`,
         review: "查看並確認賬戶註銷：",
         impact: "你的個人資料、登入方式、創作內容、遊玩記錄、訊息、上載檔案、剩餘訂閱時間和 Mushies 都會被刪除。有效訂閱將立即終止。",
-        retention: "付款處理商可能按法律要求保留帳單和身份記錄，但這些記錄將不再連結至有效的 Yumina 賬戶。化名化安全日誌及有限分析資料可能在必要期限內保留，已有快取副本也可能在原快取期限屆滿前繼續可見。",
+        retention: "付款處理商可能按法律要求保留帳單和身份記錄，但這些記錄將不再連結至有效的 AtelierStories 賬戶。化名化安全日誌及有限分析資料可能在必要期限內保留，已有快取副本也可能在原快取期限屆滿前繼續可見。",
         cta: "查看賬戶註銷",
         copyLink: "也可以將此連結複製到瀏覽器：",
         expires: "此連結將於 1 小時後失效。",
@@ -314,13 +314,13 @@ const DELETE_ACCOUNT_EMAIL_COPY: Record<DeleteAccountEmailLocale, DeleteAccountE
         retentionTitle: "保持される記録",
         cooldownTitle: "再登録について",
         ignoredTitle: "心当たりがありませんか？",
-        subject: "Yuminaアカウント削除の確認",
+        subject: "AtelierStoriesアカウント削除の確認",
         title: "アカウントを完全に削除しますか？",
         greeting: (name) => `${name}さん、下の安全なページを開き、影響を確認して最後の確認を完了してください。`,
-        request: (name) => `${name}さん\n\nYuminaアカウントの完全削除がリクエストされました。`,
+        request: (name) => `${name}さん\n\nAtelierStoriesアカウントの完全削除がリクエストされました。`,
         review: "アカウント削除を確認する：",
         impact: "プロフィール、ログイン方法、作成したコンテンツ、プレイ履歴、メッセージ、アップロード、残りのプラン期間、Mushiesが削除されます。有効なサブスクリプションは直ちに終了します。",
-        retention: "決済事業者は法令上必要な請求情報や本人確認記録を保持する場合がありますが、有効なYuminaアカウントとの関連付けは解除されます。仮名化されたセキュリティログと限定的な分析情報は必要な期間保持され、既存のキャッシュは以前の有効期限まで表示される場合があります。",
+        retention: "決済事業者は法令上必要な請求情報や本人確認記録を保持する場合がありますが、有効なAtelierStoriesアカウントとの関連付けは解除されます。仮名化されたセキュリティログと限定的な分析情報は必要な期間保持され、既存のキャッシュは以前の有効期限まで表示される場合があります。",
         cta: "アカウント削除を確認",
         copyLink: "または、このリンクをブラウザにコピーしてください：",
         expires: "このリンクは1時間で期限切れになります。",
@@ -334,13 +334,13 @@ const DELETE_ACCOUNT_EMAIL_COPY: Record<DeleteAccountEmailLocale, DeleteAccountE
         retentionTitle: "Registros que pueden conservarse",
         cooldownTitle: "Volver a registrarte",
         ignoredTitle: "¿No solicitaste esto?",
-        subject: "Confirma la eliminación de tu cuenta de Yumina",
+        subject: "Confirma la eliminación de tu cuenta de AtelierStories",
         title: "¿Eliminar tu cuenta permanentemente?",
         greeting: (name) => `Hola, ${name}. Abre la página segura para revisar las consecuencias y completar una última confirmación.`,
-        request: (name) => `Hola, ${name}:\n\nSolicitaste eliminar permanentemente tu cuenta de Yumina.`,
+        request: (name) => `Hola, ${name}:\n\nSolicitaste eliminar permanentemente tu cuenta de AtelierStories.`,
         review: "Revisar y confirmar la eliminación de la cuenta:",
         impact: "Se eliminarán tu perfil, métodos de inicio de sesión, creaciones, partidas, mensajes, archivos subidos, tiempo restante del plan y Mushies. Las suscripciones activas finalizarán de inmediato.",
-        retention: "Los procesadores de pago pueden conservar registros de facturación e identidad cuando la ley lo exija, pero dejarán de estar vinculados a una cuenta activa de Yumina. Los registros de seguridad seudónimos y análisis limitados pueden conservarse durante los plazos necesarios, y las copias en caché existentes pueden seguir visibles hasta que caduquen.",
+        retention: "Los procesadores de pago pueden conservar registros de facturación e identidad cuando la ley lo exija, pero dejarán de estar vinculados a una cuenta activa de AtelierStories. Los registros de seguridad seudónimos y análisis limitados pueden conservarse durante los plazos necesarios, y las copias en caché existentes pueden seguir visibles hasta que caduquen.",
         cta: "Revisar la eliminación",
         copyLink: "También puedes copiar este enlace en tu navegador:",
         expires: "Este enlace caduca en 1 hora.",
@@ -386,7 +386,7 @@ export function deleteAccountEmailHtml(url: string, name: string, locale?: strin
 <div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(copy.expires)} ${escapeHtml(copy.warning)}</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#fffdf9;border-top:4px solid #bc9761;">
 <tr><td class="pad" style="padding:12px 48px;border-bottom:1px solid #e9dfd9;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="font-family:Georgia,serif;font-size:23px;line-height:28px;font-weight:bold;color:#6d343c;">Yumina<span style="color:#bc9761;">.</span></td><td align="right" class="header-note" style="font-size:12px;line-height:20px;letter-spacing:1px;color:#70645a;font-weight:bold;">${escapeHtml(copy.header)}</td></tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="font-family:Georgia,serif;font-size:23px;line-height:28px;font-weight:bold;color:#6d343c;">AtelierStories<span style="color:#bc9761;">.</span></td><td align="right" class="header-note" style="font-size:12px;line-height:20px;letter-spacing:1px;color:#70645a;font-weight:bold;">${escapeHtml(copy.header)}</td></tr></table>
 </td></tr>
 <tr><td class="pad" align="center" style="padding:20px 48px 18px;text-align:center;">
 <h1 class="heading" style="margin:0 0 8px;font-size:27px;line-height:1.3;font-weight:700;color:#ae2025;">${escapeHtml(copy.title)}</h1>

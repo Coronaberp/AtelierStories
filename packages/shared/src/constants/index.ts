@@ -1,4 +1,4 @@
-export const APP_NAME = "Yumina";
+export const APP_NAME = "AtelierStories";
 
 export const MESSAGE_ROLES = ["user", "assistant", "system"] as const;
 export type MessageRole = (typeof MESSAGE_ROLES)[number];

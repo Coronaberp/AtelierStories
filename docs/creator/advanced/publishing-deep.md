@@ -173,11 +173,11 @@ Uses for full export:
 - **Collaborating** — send the JSON to a collaborator and they can import it and work on their own account.
 - **Migration** — the future Tauri offline version uses the same format, so switching will be seamless.
 
-On import, the system automatically recognizes Yumina world JSON, SillyTavern character cards (including PNG-embedded V2 cards), and Bundle JSON — each processed differently. You don't need to pick the format; just drag and drop.
+On import, the system automatically recognizes AtelierStories world JSON, SillyTavern character cards (including PNG-embedded V2 cards), and Bundle JSON — each processed differently. You don't need to pick the format; just drag and drop.
 
 ### Multi-language support: two systems
 
-Yumina has two multi-language mechanisms, **with completely different goals — pick whichever fits**:
+AtelierStories has two multi-language mechanisms, **with completely different goals — pick whichever fits**:
 
 | Mechanism | What gets translated | When to use |
 |-----------|----------------------|-------------|
@@ -198,7 +198,7 @@ How to set it up:
 6. Upload a language-specific cover image if you want to
 7. Save — translations are stored as part of your world, no separate files generated
 
-When players browse the Discover page, Yumina automatically picks the best matching translation for their UI language. **The content players see in-game stays in the world's original language** — Hub Translations don't affect gameplay text.
+When players browse the Discover page, AtelierStories automatically picks the best matching translation for their UI language. **The content players see in-game stays in the world's original language** — Hub Translations don't affect gameplay text.
 
 #### Variants
 

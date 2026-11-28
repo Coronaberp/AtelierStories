@@ -1,6 +1,6 @@
 # World Schema
 
-A Yumina world is stored as a JSON object called `WorldDefinition`. This is the complete schema.
+A AtelierStories world is stored as a JSON object called `WorldDefinition`. This is the complete schema.
 
 ## Top-Level Structure
 

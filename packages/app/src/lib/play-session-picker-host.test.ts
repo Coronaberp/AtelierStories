@@ -31,11 +31,11 @@ test("play and manage sessions share the same modal effects", () => {
   );
 
   for (const sharedStyle of [
-    "SESSION_MODAL_BACKDROP_CLASS",
-    "SESSION_MODAL_SURFACE_CLASS",
+    "ModalFrame",
+    "ModalPanel",
     "SESSION_MODAL_GROUP_CLASS",
   ]) {
-    assert.match(picker, new RegExp(`className=.*${sharedStyle}`));
-    assert.match(manager, new RegExp(`className=.*${sharedStyle}`));
+    assert.match(picker, new RegExp(sharedStyle));
+    assert.match(manager, new RegExp(sharedStyle));
   }
 });

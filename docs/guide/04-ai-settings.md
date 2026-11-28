@@ -6,11 +6,11 @@ These settings control which AI model powers your experience and how it behaves.
 
 ## Choosing a model
 
-Yumina offers a curated lineup of models across four cost tiers:
+AtelierStories offers a curated lineup of models across four cost tiers:
 
 | Tier | Examples | Notes |
 |------|----------|-------|
-| **Budget** | Yumina Free, Gemini 2.5 Flash Lite, DeepSeek V4 Flash, DeepSeek V3.2, **Claude 3 Haiku** | Good for casual play. Claude 3 Haiku is the platform default (avg ~5 mushies / message). |
+| **Budget** | AtelierStories Free, Gemini 2.5 Flash Lite, DeepSeek V4 Flash, DeepSeek V3.2, **Claude 3 Haiku** | Good for casual play. Claude 3 Haiku is the platform default (avg ~5 mushies / message). |
 | **Standard** | Gemini 3.1 Flash Lite, Gemini 2.5 Flash, Gemini 3 Flash, DeepSeek V4 Pro | Better writing quality and instruction following. |
 | **Premium** | Claude Haiku 4.5, Grok 4.20, Gemini 3.1 Pro | Noticeably better characterization and narrative coherence. Requires Gold plan or above. |
 | **Ultra** | Claude Sonnet 4.6, Claude Opus 4.7 | Best writing quality available. Requires Platinum plan or above. |
@@ -116,7 +116,7 @@ Under the **Advanced Parameters** toggle in AI Configuration:
 
 ## Bring Your Own Key (BYOK)
 
-You can use your own API key instead of Yumina credits. Go to **Settings > AI Configuration** and switch to **Private Key** mode.
+You can use your own API key instead of AtelierStories credits. Go to **Settings > AI Configuration** and switch to **Private Key** mode.
 
 **Supported providers:**
 
@@ -130,15 +130,15 @@ You can use your own API key instead of Yumina credits. Go to **Settings > AI Co
 | **Custom (OpenAI-compatible)** | Paste any OpenAI-compatible base URL — DeepSeek, xAI (Grok), Mistral, Groq, Together, Fireworks, Moonshot, your own proxy. One-click presets cover the common ones. |
 
 **Setup:**
-1. Switch the provider toggle from Yumina API to Private Key
+1. Switch the provider toggle from AtelierStories API to Private Key
 2. Select your provider and enter your key
 3. Click verify to test the key
 
 Your key is encrypted at rest (AES-256-GCM). The raw key is never returned from the server after storage -- only metadata (provider, label, masked suffix).
 
-With BYOK, you have no context size cap and access to whatever models your provider offers. Costs go directly to your API provider instead of Yumina credits.
+With BYOK, you have no context size cap and access to whatever models your provider offers. Costs go directly to your API provider instead of AtelierStories credits.
 
-When you open a private model picker, Yumina shows your saved list and refreshes it in the background when its five-minute cache expires. Failed or empty provider responses keep the saved list; manually added models and your default model are preserved. Older saved entries without a recorded source are also kept. Use the connection's **Connect** action to force a refresh. If the provider changes a model ID, select the new model; if it changes its API base URL, update the connection address yourself.
+When you open a private model picker, AtelierStories shows your saved list and refreshes it in the background when its five-minute cache expires. Failed or empty provider responses keep the saved list; manually added models and your default model are preserved. Older saved entries without a recorded source are also kept. Use the connection's **Connect** action to force a refresh. If the provider changes a model ID, select the new model; if it changes its API base URL, update the connection address yourself.
 
 ## Custom prompts
 

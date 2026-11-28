@@ -57,7 +57,15 @@ export const localEdition: Edition = {
   info: () => buildInfo("local", LOCAL_FEATURES),
   mountPublicApiRoutes(app: Hono) { app.route("/api/admin",localAdminRoutes); },
   mountApiRoutes(_app: Hono) {},
-  mountRootRoutes(_app: Hono) {},
+  mountRootRoutes(app: Hono) {
+    app.on("GET", ["/creator", "/creator/"], (c) => {
+      const search = new URLSearchParams({ view: "review-progress" });
+      const lang = c.req.query("lang");
+      if (lang) search.set("lang", lang);
+      c.header("Cache-Control", "no-store");
+      return c.redirect(`/app/library?${search}#review-progress`);
+    });
+  },
   startBackgroundJobs() { configuredImageJobs.start(); },
   stopBackgroundJobs() { configuredImageJobs.stop(); },
   async drain(timeoutMs: number) { await configuredImageJobs.drain(timeoutMs); },

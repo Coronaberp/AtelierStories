@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,6 @@ import { ConditionEditor } from "../components/condition-editor";
 import { DebouncedInput } from "../components/debounced-field";
 import { EntriesSection } from "./entries";
 import { LoreBindingsPanel } from "../components/lore-bindings-panel";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 
 // Sentinel `selected` value for the frontend-bindings view (distinct from a worldbook id).
 const BINDINGS_KEY = "__bindings__";
@@ -426,13 +426,12 @@ export function KnowledgeBasesSection(_props: { compact?: boolean } = {}) {
                           <Pencil className="h-3 w-3" /> {t("kb.rename")}
                         </button>
                       )}
-                      <TwoTapDeleteButton
-                        onConfirm={() => { removeWorldbook(wb.id); if (selected === wb.id) setSelected(null); }}
+                      <EditorDeleteControl
+                        onClick={() => { removeWorldbook(wb.id); if (selected === wb.id) setSelected(null); }}
                         className="flex items-center gap-1 rounded px-2 py-0.5 text-[10px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        armedChildren={<><Trash2 className="h-3 w-3" /> {t("twoTapConfirm")}</>}
                       >
                         <Trash2 className="h-3 w-3" /> {t("kb.removeBook")}
-                      </TwoTapDeleteButton>
+                      </EditorDeleteControl>
                     </div>
                   </div>
                 );
@@ -552,14 +551,13 @@ export function KnowledgeBasesSection(_props: { compact?: boolean } = {}) {
                     <Power className="h-3.5 w-3.5" />{t("kb.enableLabel")}
                     <Switch on={selectedBook.enabled !== false} onClick={() => updateWorldbook(selectedBook.id, { enabled: !(selectedBook.enabled !== false) })} />
                   </div>
-                  <TwoTapDeleteButton
-                    onConfirm={() => { removeWorldbook(selectedBook.id); setSelected(null); }}
+                  <EditorDeleteControl
+                    onClick={() => { removeWorldbook(selectedBook.id); setSelected(null); }}
                     className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     title={t("kb.removeBook")}
-                    armedTitle={t("twoTapConfirm")}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </TwoTapDeleteButton>
+                  </EditorDeleteControl>
                 </div>
 
                 {/* activation editor — collapsible. Opens by default until a real

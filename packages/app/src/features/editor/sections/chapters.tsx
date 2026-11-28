@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowUp, ArrowDown, BookOpen, Plus, Trash2 } from "lucide-react";
 import { chapterSchema, chapterIssues, type StoryChapter, type WorldDefinition } from "@yumina/engine";
@@ -8,7 +9,6 @@ import { interfaceKey } from "../lib/interface-presets";
 import { isVnInterface, readVnSpriteInventory, readVnSpriteChapterDefaults, writeVnSpriteChapterDefault } from "../lib/vn-assets";
 import { cn } from "@/lib/utils";
 import { DebouncedInput, DebouncedTextarea } from "../components/debounced-field";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChapterEventsEditor } from "../components/chapter-events-editor";
 
@@ -97,7 +97,7 @@ export function ChaptersSection({ compact = false }: { compact?: boolean } = {})
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" aria-label="Move chapter earlier" disabled={locked || selectedIndex <= 0} onClick={() => move(-1)} className={secondaryButton}><ArrowUp size={15} /></button>
           <button type="button" aria-label="Move chapter later" disabled={locked || selectedIndex >= chapters.length - 1} onClick={() => move(1)} className={secondaryButton}><ArrowDown size={15} /></button>
-          <TwoTapDeleteButton disabled={locked} onConfirm={remove} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50" armedChildren="Confirm delete"><Trash2 size={15} />Delete chapter</TwoTapDeleteButton>
+          <EditorDeleteControl disabled={locked} onClick={remove} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"><Trash2 size={15} />Delete chapter</EditorDeleteControl>
         </div>
       </div>
       <fieldset disabled={locked} className="min-w-0 space-y-6 disabled:opacity-60">

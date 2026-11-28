@@ -1,5 +1,5 @@
 import { confirmAction } from "@/components/ui/global-confirm-dialog";
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ChevronLeft,
@@ -66,9 +66,12 @@ export function PersonaCarousel({ onEdit, sessionSelection, disabled = false }: 
     deletePersona,
   } = usePersonasStore();
 
-  const personas = sessionSelection
-    ? storedPersonas.map((p) => ({ ...p, isActive: p.id === sessionSelection.personaId }))
-    : storedPersonas;
+  const inSession = Boolean(sessionSelection);
+  const selectedPersonaId = sessionSelection?.personaId;
+  const personas = useMemo(() => inSession
+    ? storedPersonas.filter((p) => !p.sceneScoped || p.id === selectedPersonaId)
+        .map((p) => ({ ...p, isActive: p.id === selectedPersonaId }))
+    : storedPersonas, [storedPersonas, inSession, selectedPersonaId]);
 
   // activeIndex tracks which persona index is in the center slot
   const [activeIndex, setActiveIndex] = useState(0);
@@ -83,7 +86,7 @@ export function PersonaCarousel({ onEdit, sessionSelection, disabled = false }: 
   useEffect(() => {
     const idx = personas.findIndex((p) => p.isActive);
     setActiveIndex(idx === -1 ? personas.length : idx);
-  }, [storedPersonas, sessionSelection?.personaId]);
+  }, [personas]);
 
   const total = personas.length;
   // Session selection always has a persona; standalone account defaults remain optional.
@@ -115,7 +118,7 @@ export function PersonaCarousel({ onEdit, sessionSelection, disabled = false }: 
   };
 
   const handleDelete = async (persona: Persona) => {
-    if (!(await confirmAction(t("persona.deleteConfirm")))) return;
+    if (!(await confirmAction(t("persona.deleteConfirm"), { tone: "destructive" }))) return;
     await deletePersona(persona.id);
   };
 

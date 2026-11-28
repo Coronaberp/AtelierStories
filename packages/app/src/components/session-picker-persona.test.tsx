@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 import { transform } from "sucrase";
 import { create } from "zustand";
+import type { PersonaSelection } from "@yumina/shared";
 import type { SessionPickerModalProps } from "./session-picker-modal";
 
 for (const mode of ["single", "language", "versions"] as const) {
@@ -31,7 +32,14 @@ for (const mode of ["single", "language", "versions"] as const) {
       "@/lib/feedback": { feedback: {} }, "@/lib/playtime": {}, "@/lib/format-time": {},
       "@/lib/languages": { LANGUAGE_SHORT: {}, variantRowLabels: () => new Map() },
       "@/components/session-modal-styles": {},
-      "@/features/personas/story-persona-picker": { StoryPersonaPicker: () => null },
+      "@/components/ui/hold-to-confirm": { HoldToConfirm: "button" },
+      "@/components/ui/dialog": { ModalFrame: "div", ModalPanel: "section" },
+      "./ui/modal-surface": { ModalHeader: ({ children }: { children: React.ReactNode }) => children },
+      "@/features/personas/story-persona-picker": {
+        StoryPersonaPicker: ({ onChange }: { onChange: (selection: PersonaSelection) => void }) =>
+          createElement("button", { onClick: () => onChange({ kind: "player", id: "alice" }) }, "Choose Alice"),
+      },
+      "@/features/sessions/session-name-sync": {},
       "@/components/version-picker-modal": { soleCurrentLanguageVariant: () => mode === "language" ? variants[0] : null },
     };
     const require = createRequire(import.meta.url);
@@ -40,15 +48,17 @@ for (const mode of ["single", "language", "versions"] as const) {
     new Function("require", "module", "exports", transform(source, { transforms: ["typescript", "jsx", "imports"], jsxRuntime: "automatic" }).code)(
       (id: string) => modules[id] ?? require(id), module, module.exports);
     const root = createRoot(dom.window.document.getElementById("root")!);
-    const created: string[] = [];
+    const created: Array<{ id: string; persona?: PersonaSelection }> = [];
     const button = () => Array.from(dom.window.document.querySelectorAll("button")).find((el) => /header\.(newSession|startThisVersion)/.test(el.textContent ?? ""))!;
+    const choose = (label: string) => Array.from(dom.window.document.querySelectorAll("button")).find((el) => el.textContent === label)!.click();
     try {
       await act(async () => root.render(createElement(module.exports.SessionPickerModal, {
-        open: true, onClose() {}, onSelectSession() {}, onCreateSession: (id) => created.push(id),
+        open: true, onClose() {}, onSelectSession() {}, onCreateSession: (id, persona) => created.push({ id, persona }),
         world: { id: "world", name: "World", languageGroupId: "group" }, variants: variants as SessionPickerModalProps["variants"],
       })));
       // Main opens the version picker for either multilingual or same-language variants.
       if (mode !== "single") await act(async () => button().click());
+      await act(async () => choose("Choose Alice"));
       await act(async () => {
         store.setState({ savingSelection: true });
         button().click(); // Handler sees live store before disabled renders.
@@ -63,7 +73,13 @@ for (const mode of ["single", "language", "versions"] as const) {
       await act(async () => store.setState({ selectionFailed: false }));
       assert.equal(button().disabled, false);
       await act(async () => button().click());
-      assert.deepEqual(created, ["world"]);
+      assert.deepEqual(created, [{ id: "world", persona: { kind: "player", id: "alice" } }]);
+      if (mode === "versions") {
+        await act(async () => button().click());
+        await act(async () => choose("Second"));
+        await act(async () => button().click());
+        assert.deepEqual(created[1], { id: "other", persona: undefined });
+      }
     } finally {
       await act(async () => root.unmount());
       globalThis.fetch = originalFetch;

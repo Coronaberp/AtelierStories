@@ -146,3 +146,25 @@ test("HTML API failures show an actionable error without changing the scene and 
   assert.deepEqual(await store.getState().generateChoices(opening.id), ["Stay", "Leave"]);
   assert.equal(choiceCalls, 2);
 });
+
+test("sending a player message aborts in-flight choice generation", async () => {
+  const fixtureFetch = globalThis.fetch;
+  let started!: () => void;
+  const ready = new Promise<void>(resolve => { started = resolve; });
+  let signal: AbortSignal | undefined;
+  globalThis.fetch = async (input, init) => {
+    if (String(input).endsWith("/generate-choices")) {
+      signal = init?.signal as AbortSignal;
+      started();
+      return new Promise<Response>((_resolve, reject) => signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))));
+    }
+    return fixtureFetch(input, init);
+  };
+  const pending = store.getState().generateChoices(opening.id);
+  await ready;
+  const rejected = assert.rejects(pending, /abort/i);
+  const reply = await completeStream(() => store.getState().sendMessage("My own action"));
+  await rejected;
+  assert.equal(signal?.aborted, true);
+  assert.equal(reply.content, "A freshly finished scene");
+});

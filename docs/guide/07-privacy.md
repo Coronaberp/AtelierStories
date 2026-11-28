@@ -1,6 +1,6 @@
 # Privacy
 
-Yumina is built so you decide what's public, what's private, and -- if you want -- where your AI conversations actually go. This page covers every privacy knob you can flip.
+AtelierStories is built so you decide what's public, what's private, and -- if you want -- where your AI conversations actually go. This page covers every privacy knob you can flip.
 
 ## Profile privacy
 
@@ -25,7 +25,7 @@ Anonymous is per-tip, so you can be public on one world and private on another. 
 
 ## AI privacy: Bring Your Own Endpoint
 
-If you don't want your AI chats running through Yumina's billing system, use **Bring Your Own Key** in **Settings → AI Configuration**. Your messages then go directly from your browser to whichever provider you've chosen, with Yumina relaying the request but never charging you mushies for the tokens.
+If you don't want your AI chats running through AtelierStories’ billing system, use **Bring Your Own Key** in **Settings → AI Configuration**. Your messages then go directly from your browser to whichever provider you've chosen, with AtelierStories relaying the request but never charging you mushies for the tokens.
 
 **Supported providers (full list):**
 
@@ -42,7 +42,7 @@ If you don't want your AI chats running through Yumina's billing system, use **B
 - The raw key value is **never** returned from the server after you save it -- only metadata (provider, label, last-4 suffix) is sent back to the browser
 - You can delete a key at any time; deletion removes the encrypted value immediately
 
-**Ollama tip:** if you run Ollama on the same machine as your browser, point Yumina at `http://localhost:11434` and your AI roleplay runs entirely on your own hardware -- nothing leaves the device.
+**Ollama tip:** if you run Ollama on the same machine as your browser, point AtelierStories at `http://localhost:11434` and your AI roleplay runs entirely on your own hardware -- nothing leaves the device.
 
 ## Session privacy
 

@@ -1,6 +1,6 @@
 # How It Works
 
-Every time a player sends a message in Yumina, the same chain of things happens. Once you understand it, you'll know exactly when each word you write and each rule you configure gets used by the engine.
+Every time a player sends a message in AtelierStories, the same chain of things happens. Once you understand it, you'll know exactly when each word you write and each rule you configure gets used by the engine.
 
 ## The Cycle
 

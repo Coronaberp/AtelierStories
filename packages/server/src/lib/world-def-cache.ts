@@ -43,8 +43,8 @@ function setCached(worldId: string, updatedAt: Date | null, worldDef: WorldDefin
  * (never cached — it is theirs alone and rare); everyone else gets the live
  * schema from the version-stamped cache. Null when the world is gone.
  */
-export async function loadSessionWorldDef(worldId: string, viewerId: string): Promise<WorldDefinition | null> {
-  const [meta] = await db
+export async function loadSessionWorldDef(worldId: string, viewerId: string, executor: Pick<typeof db, "select"> = db): Promise<WorldDefinition | null> {
+  const [meta] = await executor
     .select({ id: worlds.id, status: worlds.status, creatorId: worlds.creatorId, updatedAt: worlds.updatedAt })
     .from(worlds)
     .where(eq(worlds.id, worldId))
@@ -52,14 +52,14 @@ export async function loadSessionWorldDef(worldId: string, viewerId: string): Pr
   if (!meta) return null;
 
   if (viewerSeesWorkingCopy(meta.status, meta.creatorId, viewerId)) {
-    const pending = await getPendingEdit(meta.id);
+    const pending = await getPendingEdit(meta.id, executor);
     if (pending?.schema) return migrateWorldDefinition(pending.schema as unknown as WorldDefinition);
   }
 
   const cached = getCached(meta.id, meta.updatedAt);
   if (cached) return cached;
 
-  const [row] = await db.select({ schema: worlds.schema }).from(worlds).where(eq(worlds.id, meta.id)).limit(1);
+  const [row] = await executor.select({ schema: worlds.schema }).from(worlds).where(eq(worlds.id, meta.id)).limit(1);
   if (!row) return null;
   const worldDef = migrateWorldDefinition(row.schema as unknown as WorldDefinition);
   setCached(meta.id, meta.updatedAt, worldDef);

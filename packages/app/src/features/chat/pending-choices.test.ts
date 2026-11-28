@@ -18,3 +18,9 @@ test("empty metadata cannot mask raw choices, while explicit empty raw blocks st
   current.swipes[1]!.rawContent = "No raw choices";
   assert.deepEqual(pendingChoicesFromMessages([current]), ["stale A", "stale B"]);
 });
+
+
+test("classic chat recovers overescaped choices from an already-saved provider reply", () => {
+  const rawContent = '[SPEAKER:Narrator:normal]\n*The key waits.*\n' + String.raw`[CHOICES:["\\"I will wait.\\"", "*Say \\"Engage\\" and wait*"]]`;
+  assert.deepEqual(pendingChoicesFromMessages([{ role: 'assistant', content: rawContent, activeSwipeIndex: 0, swipes: [{ rawContent, choices: [] }] }]), ['"I will wait."', '*Say "Engage" and wait*']);
+});

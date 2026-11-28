@@ -85,7 +85,7 @@ const envSchema = z.object({
   // Key material for encrypting stored BYOK API keys. Unset = derived from
   // BETTER_AUTH_SECRET (the historical behaviour, kept so existing rows keep
   // decrypting). Set it on a fresh install so rotating the auth secret never
-  // bricks every stored provider key. Changing it AFTER keys exist invalidates them.
+  // bricks every stored provider key.
   ENCRYPTION_KEY: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
   // Comma-separated retired key material, tried after ENCRYPTION_KEY when
   // decrypting. Rotate by moving the old value here (for a deployment that
@@ -105,16 +105,16 @@ const envSchema = z.object({
   DISCORD_CLIENT_SECRET: z.string().default(""),
   TWITTER_CLIENT_ID: z.string().default(""),
   TWITTER_CLIENT_SECRET: z.string().default(""),
-  // krew.io inside Yumina (docs/superpowers/specs/2026-09-12-krew-yumina-identity-handoff-design.md).
+  // krew.io inside AtelierStories (docs/superpowers/specs/2026-09-12-krew-yumina-identity-handoff-design.md).
   // KREW_CLIENT_ORIGIN = the origin the /krew page frames (prod: https://play.krew.io).
   // Empty = the /krew page reports "not available" and the token endpoint 404s,
   // so the feature is dark until the env is set — a kill switch without a deploy.
   KREW_CLIENT_ORIGIN: z.string().default(""),
   // Krew's API origin, echoed in the public config for the client's benefit.
-  // Yumina never calls it; the frame talks to it directly.
+  // AtelierStories never calls it; the frame talks to it directly.
   KREW_API_ORIGIN: z.string().default("https://game.krew.io"),
   // The krew TEST stack's client origin. `/krew?env=test` frames this instead of
-  // KREW_CLIENT_ORIGIN so testers sign in through Yumina as usual while the game
+  // KREW_CLIENT_ORIGIN so testers sign in through AtelierStories as usual while the game
   // runs on the hidden test servers. Empty = no test variant.
   KREW_TEST_CLIENT_ORIGIN: z.string().default("https://test.krew.io"),
   // `aud` claim krew checks on the identity token.
@@ -133,7 +133,7 @@ const envSchema = z.object({
   RESEND_API_KEY: process.env.NODE_ENV === "production" && !IS_LOCAL
     ? z.string().min(1, "RESEND_API_KEY is required in production")
     : z.string().default(""),
-  // Official Yumina API keys (regular = self-signup users, invite = invite code users)
+  // Official AtelierStories API keys (regular = self-signup users, invite = invite code users)
   YUMINA_OPENROUTER_KEY: z.string().default(""),
   YUMINA_INVITE_OPENROUTER_KEY: z.string().default(""),
   // Stripe

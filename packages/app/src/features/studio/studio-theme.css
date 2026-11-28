@@ -16,7 +16,7 @@
 .studio-markdown th{font-weight:600;background:var(--color-muted);text-align:left}
 .studio-markdown [align=center]{text-align:center}.studio-markdown [align=right]{text-align:right}
 
-/* Dockview theme — maps Yumina dark theme to dockview CSS variables.
+/* Dockview theme — maps AtelierStories dark theme to dockview CSS variables.
    We use !important on every variable to guarantee our overrides survive
    production CSS-chunk reordering (Vite may place dockview.css after this). */
 

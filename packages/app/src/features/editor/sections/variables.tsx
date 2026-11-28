@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,6 @@ import { DOCS_URLS } from "@/lib/docs-urls";
 import { useEditorStore } from "@/stores/editor";
 import type { Variable, VariableActivation } from "@yumina/engine";
 import { Select } from "@/components/ui/select";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 import { NumberInput } from "@/components/ui/number-input";
 import { DebouncedInput, DebouncedTextarea } from "../components/debounced-field";
 import { OpeningValuesMatrix } from "../components/opening-values-matrix";
@@ -319,18 +319,17 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
               </button>
               <div className="mb-8 flex max-w-3xl items-center justify-between">
                 <h2 className="text-xl font-bold text-foreground">{t("variables.editVariable")}</h2>
-                <TwoTapDeleteButton
-                  onConfirm={() => {
+                <EditorDeleteControl
+                  onClick={() => {
                     removeVariableAt(clampedIdx);
                     const vars =
                       useEditorStore.getState().worldDraft.variables;
                     selectVariable(vars.length > 0 ? 0 : null);
                   }}
                   className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
-                  armedChildren={<><Trash2 className="h-4 w-4" /> {t("twoTapConfirm")}</>}
                 >
                   <Trash2 className="h-4 w-4" /> {t("variables.delete")}
-                </TwoTapDeleteButton>
+                </EditorDeleteControl>
               </div>
 
               <div className={cn("max-w-3xl space-y-8", expandedJsonId === selected.id && selected.type === "json" && "[&>div:not([data-json-default])]:hidden")} data-tour="vars-form">

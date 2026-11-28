@@ -90,7 +90,9 @@ userAssetRoutes.get("/hub", async (c) => {
 });
 
 userAssetRoutes.use("/*", authMiddleware);
-userAssetRoutes.route("/import-image", createImageImportRoutes({ rateLimit: userId => checkRateLimit(`image-import:${userId}`, 30) }));
+// A still image is validated before cropping and encoded again afterwards;
+// leave room for a full 30-image batch while retaining per-user rate limiting.
+userAssetRoutes.route("/import-image", createImageImportRoutes({ rateLimit: userId => checkRateLimit(`image-import:${userId}`, 120) }));
 
 // ─── Constants ──────────────────────────────────────────────────────
 

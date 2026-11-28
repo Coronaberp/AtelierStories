@@ -13,7 +13,7 @@
 export const STRATA_LOCAL_ENDPOINT = "http://127.0.0.1:8080/v1";
 
 /** Match only Strata's loopback API endpoint. Used to grant a narrow exception
- * for a local Yumina server; callers must still require the local edition. */
+ * for a local AtelierStories server; callers must still require the local edition. */
 export function isStrataLocalEndpoint(raw: string): boolean {
   try {
     const parsed = new URL(raw.trim());

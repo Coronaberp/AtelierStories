@@ -13,7 +13,7 @@ const items: SettingsSearchItem<"account" | "display" | "privacy">[] = [
     sectionId: "display",
     targetId: "settings-target-display-language",
     title: "Language",
-    description: "Choose the language used throughout Yumina.",
+    description: "Choose the language used throughout AtelierStories.",
     category: "Display / Language",
     keywords: ["English", "简体中文", "日本語"],
   },
@@ -69,7 +69,7 @@ test("matches non-Latin setting titles", () => {
       sectionId: "display",
       targetId: "settings-target-display-language",
       title: "语言",
-      description: "选择梦坞的显示语言。",
+      description: "选择AtelierStories的显示语言。",
       category: "显示",
     },
   ];

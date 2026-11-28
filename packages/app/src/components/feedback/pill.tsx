@@ -1,15 +1,18 @@
-import { AlertCircle, Loader2, X } from "lucide-react";
+import { HoldToConfirm } from "../ui/hold-to-confirm";
+import { AlertCircle, Check, Loader2, X } from "lucide-react";
 import i18n from "@/lib/i18n";
 
 export type PillKind = "plain" | "error" | "progress" | "persistent";
 
 export interface PillAction {
+  requireHold?: boolean;
   label: string;
   onClick: () => void;
 }
 
 export interface PillProps {
   kind: PillKind;
+  completed?: boolean;
   text: string;
   action?: PillAction;
   /** Body-tap dismissal is disabled when expanded so text can be selected. */
@@ -26,17 +29,18 @@ export interface PillProps {
  * The one feedback shape. Rendered by lib/feedback.tsx inside Sonner's <li>.
  * Styling lives in globals.css under "Feedback pills".
  */
-export function Pill({ kind, text, action, onClose, showClose, busy, expanded }: PillProps) {
+export function Pill({ kind, completed, text, action, onClose, showClose, busy, expanded }: PillProps) {
   const closeLabel = (i18n.t as (k: string, o?: Record<string, unknown>) => string)("common:action.close", {
     defaultValue: "Close",
   });
   return (
     <div className="yp-pill" data-kind={kind} data-expanded={expanded || undefined} onClick={kind === "persistent" || expanded ? undefined : onClose}>
       {kind === "error" && <AlertCircle className="yp-pill-icon" aria-hidden="true" />}
+      {completed && <Check className="yp-pill-icon" aria-hidden="true" />}
       {busy && <Loader2 className="yp-pill-icon yp-pill-spin" aria-hidden="true" />}
       <span className="yp-pill-text">{text}</span>
       {action && (
-        <button
+        <HoldToConfirm requireHold={!!action.requireHold}
           type="button"
           className="yp-pill-action"
           onClick={(e) => {
@@ -48,7 +52,7 @@ export function Pill({ kind, text, action, onClose, showClose, busy, expanded }:
           }}
         >
           {action.label}
-        </button>
+        </HoldToConfirm>
       )}
       {showClose && (
         <button

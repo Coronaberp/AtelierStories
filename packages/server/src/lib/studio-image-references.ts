@@ -38,7 +38,7 @@ const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif
 function ownedKey(userId: string, key: unknown): asserts key is string {
   const prefix = `studio-chat/${userId}/`;
   const master = typeof key === "string" && key.startsWith(`users/${userId}/image-masters/public/`) && isImageMasterKey(key);
-  if (!master && (typeof key !== "string" || !key.startsWith(prefix) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp|gif)$/i.test(key.slice(prefix.length))))
+  if (!master && (typeof key !== "string" || !key.startsWith(prefix) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp|gif)(?:\.lossless\.webp)?$/i.test(key.slice(prefix.length))))
     throw new GenerationError("INVALID_REFERENCE", "Use only your own uploaded images as references.");
 }
 

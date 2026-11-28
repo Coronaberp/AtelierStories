@@ -1,3 +1,5 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -49,20 +51,20 @@ export function UpdateNotifyDialog({ worldId, worldName, onClose, held = false }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-xl border border-zinc-700/50 bg-zinc-900 p-6 shadow-2xl">
-        <div className="flex items-center justify-between mb-4">
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={t("updateNotify.title")} overlayClassName="z-50" className="max-w-md p-6 gap-0 z-50">
+        <ModalHeader asChild><div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Megaphone className="h-5 w-5 text-blue-400" />
-            <h3 className="text-lg font-semibold text-zinc-100">{t("updateNotify.title")}</h3>
+            <Megaphone className="h-5 w-5 text-primary" />
+            <h3 className="text-lg font-semibold text-foreground">{t("updateNotify.title")}</h3>
           </div>
-          <button onClick={onClose} className="text-zinc-500 hover:text-zinc-300 transition-colors">
+          <button data-vn-dialog-close="" aria-label={t("common:action.close", "Close")} onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X className="h-5 w-5" />
           </button>
-        </div>
+        </div></ModalHeader>
 
         {held && (
-          <p className="text-sm text-zinc-400 mb-4">
+          <p className="text-sm text-muted-foreground mb-4">
             {t("updateNotify.heldDescription", { worldName, defaultValue: "These changes need review. Write a note for your players — it'll be posted when your update is approved and goes live." })}
           </p>
         )}
@@ -74,7 +76,7 @@ export function UpdateNotifyDialog({ worldId, worldName, onClose, held = false }
           placeholder={t("updateNotify.placeholder")}
           aria-label={t("updateNotify.placeholder")}
           maxLength={MAX_WORLD_UPDATE_TITLE}
-          className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="w-full rounded-lg border border-border bg-inset px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
         />
 
         <textarea
@@ -85,16 +87,16 @@ export function UpdateNotifyDialog({ worldId, worldName, onClose, held = false }
           maxLength={MAX_WORLD_UPDATE_CONTENT}
           rows={4}
           disabled={sending}
-          className="mt-3 w-full resize-none rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="mt-3 w-full resize-none rounded-lg border border-border bg-inset px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
         />
 
-        <label className="mt-3 flex items-center gap-2 text-sm text-zinc-400 cursor-pointer">
+        <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
           <Checkbox
 
             checked={isMajor}
             onCheckedChange={(checked) => setIsMajor((checked === true))}
             disabled={sending}
-            className="rounded border-zinc-600 bg-zinc-800 text-blue-500 focus:ring-blue-500"
+            className="rounded border-border bg-inset text-primary focus:ring-ring"
           />
           {t("updateNotify.majorUpdate")}
         </label>
@@ -104,14 +106,14 @@ export function UpdateNotifyDialog({ worldId, worldName, onClose, held = false }
         <div className="mt-5 flex justify-end gap-2">
           <button
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+            className="rounded-lg px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             {t("updateNotify.skip")}
           </button>
           <button
             onClick={handleNotify}
             disabled={!title.trim() || sending}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {sending
               ? t("updateNotify.sending")
@@ -120,7 +122,7 @@ export function UpdateNotifyDialog({ worldId, worldName, onClose, held = false }
                 : t("updateNotify.notify")}
           </button>
         </div>
-      </div>
-    </div>
+      </ModalPanel>
+    </ModalFrame>
   );
 }

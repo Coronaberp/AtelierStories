@@ -24,7 +24,7 @@ interface ExportCardMenuProps {
 /**
  * "Export card" — stands where the Publish / review-state control sits when
  * the edition has no hub to publish to (the open-source build). Downloads the
- * saved world as a Yumina PNG card or as JSON via the existing helpers.
+ * saved world as an AtelierStories PNG card or as JSON via the existing helpers.
  */
 export function ExportCardMenu({ worldId, worldName, size = "md", disabled, className }: ExportCardMenuProps) {
   const { t } = useTranslation("editor");

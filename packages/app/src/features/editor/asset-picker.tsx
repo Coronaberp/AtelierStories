@@ -1,3 +1,5 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useEffect, useLayoutEffect, useRef, useCallback, useState } from "react";
 import {
   X,
@@ -183,27 +185,18 @@ export function AssetPicker({ worldId, filterType, onSelect, onClose }: AssetPic
   const isLoading = loading || globalLoading;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={close} />
-
-      {/* Panel */}
-      <div
-        className="relative mx-4 flex max-h-[70vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-        onDragOver={handlePanelDragOver}
-        onDragLeave={handlePanelDragLeave}
-        onDrop={(e) => void handlePanelDrop(e)}
-      >
+    <ModalFrame onDismiss={close}>
+        <ModalPanel aria-label={t("assetPicker.assetsTitle")} overlayClassName="z-50" className="flex max-h-[70vh] max-w-lg flex-col overflow-hidden p-0 gap-0 z-50" onDragOver={handlePanelDragOver} onDragLeave={handlePanelDragLeave} onDrop={(e) => void handlePanelDrop(e)}>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <ModalHeader asChild><div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h3 className="text-sm font-semibold text-foreground">{t("assetPicker.assetsTitle")}</h3>
-          <button
+          <button data-vn-dialog-close="" aria-label={t("common:action.close", "Close")}
             onClick={close}
             className="rounded-full p-1.5 text-muted-foreground/40 transition-colors hover:bg-accent hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </div></ModalHeader>
 
         {/* Search + Upload */}
         <div className="flex items-center gap-2 border-b border-border px-4 py-2">
@@ -335,9 +328,9 @@ export function AssetPicker({ worldId, filterType, onSelect, onClose }: AssetPic
             </div>
           </div>
         )}
-      </div>
+      </ModalPanel>
       {imageSources?.scope === scope && <ImageImportDialog key={scope} initialFiles={imageSources.files} onClose={() => setImageSources(null)} onImport={async (files, context) => { if (!await uploadSingleFile(files[0]!, context)) throw Error(t("imageImport.failed")); }} />}
-    </div>
+    </ModalFrame>
   );
 }
 

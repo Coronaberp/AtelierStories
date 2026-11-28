@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,7 +26,6 @@ import { StyledCheckbox } from "../components/styled-checkbox";
 import { BgmConfigPanel } from "../components/bgm-config-panel";
 import { NumberInput } from "@/components/ui/number-input";
 import type { AudioTrack } from "@yumina/engine";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 
 const TRACK_TYPES: { value: AudioTrack["type"]; labelKey: string; badgeColor: string }[] = [
   { value: "bgm", labelKey: "audio.trackTypes.bgm", badgeColor: "border-border bg-secondary text-muted-foreground" },
@@ -168,7 +168,7 @@ export function AudioSection({ compact, mobileListMode }: { compact?: boolean; m
   }
 
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col">
+    <div data-audio-section="" className="@container flex min-h-0 flex-1 flex-col">
       {/* ── Header (full editor only) ── */}
       {!compact && (
         <div className="shrink-0 border-b border-border bg-card px-6 py-4">
@@ -180,19 +180,29 @@ export function AudioSection({ compact, mobileListMode }: { compact?: boolean; m
                 <a href={DOCS_URLS.audio} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{t("audio.learnMore")}</a>
               </p>
             </div>
-            <button
+            {(audioTracks.length > 0 || showBgmPanel) && <button
               onClick={handleAddTrack}
               data-tour="audio-add"
               className="flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_0_15px_hsl(var(--primary)/0.3)] transition-colors hover:bg-primary/90"
             >
               <Plus className="h-3.5 w-3.5" />
               {t("audio.addTrack")}
-            </button>
+            </button>}
           </div>
         </div>
       )}
 
-      {/* ── Body: two-panel ── */}
+      {audioTracks.length === 0 && !showBgmPanel ? (
+        <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <Music aria-hidden="true" className="h-7 w-7 text-primary/70" />
+          <p className="text-base text-foreground">{t("audio.noTracks")}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t("audio.noTracksDesc")}</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button type="button" onClick={handleAddTrack} data-tour="audio-add" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{t("audio.addTrack")}</button>
+            <button type="button" onClick={showBgmConfig} className="rounded-lg border border-border px-4 py-2 text-sm">{t("audio.bgmConfigTitle")}</button>
+          </div>
+        </div>
+      ) : (
       <div className="flex flex-col @[640px]:flex-row flex-1 min-h-0">
         {/* Left list */}
         <div className={cn(
@@ -256,14 +266,6 @@ export function AudioSection({ compact, mobileListMode }: { compact?: boolean; m
               </div>
             </button>
 
-            {audioTracks.length === 0 && (
-              <div className="rounded-xl border border-dashed border-border py-12 text-center">
-                <Music className="mx-auto h-8 w-8 text-muted-foreground/20" />
-                <p className="mt-2 text-sm text-muted-foreground/40">{t("audio.noTracks")}</p>
-                <p className="mt-1.5 max-w-xs mx-auto text-xs text-muted-foreground/30">{t("audio.noTracksDesc")}</p>
-                <a href={DOCS_URLS.audio} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary hover:underline">{t("audio.learnMore")}</a>
-              </div>
-            )}
             {filteredTracks.map((track) => {
               const typeInfo = TRACK_TYPES.find((t) => t.value === track.type);
               const isActive = view === "track" && selectedId === track.id;
@@ -311,7 +313,7 @@ export function AudioSection({ compact, mobileListMode }: { compact?: boolean; m
           !selected && !showBgmPanel && "hidden @[640px]:flex"
         )}>
           {showBgmPanel ? (
-            <BgmConfigPanel />
+            <div className="w-full"><button type="button" onClick={() => selectTrack(null)} className="m-4 inline-flex items-center gap-2 text-sm text-muted-foreground @[640px]:hidden"><ArrowLeft size={16}/>{t("audio.back")}</button><BgmConfigPanel /></div>
           ) : selected ? (
             <div className="p-8 lg:p-12">
               {/* Back button — narrow mode only */}
@@ -335,14 +337,13 @@ export function AudioSection({ compact, mobileListMode }: { compact?: boolean; m
                       className={cn(inputClass, "font-bold")}
                     />
                   </div>
-                  <TwoTapDeleteButton
-                    onConfirm={() => handleDeleteTrack(selected.id)}
+                  <HoldToConfirm
+                    onClick={() => handleDeleteTrack(selected.id)}
                     className="flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-destructive transition-colors hover:bg-destructive/10 mt-6"
-                    armedChildren={<><Trash2 className="h-3.5 w-3.5" />{t("twoTapConfirm")}</>}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     {t("audio.delete")}
-                  </TwoTapDeleteButton>
+                  </HoldToConfirm>
                 </div>
 
                 <div className="space-y-1.5">
@@ -557,6 +558,8 @@ export function AudioSection({ compact, mobileListMode }: { compact?: boolean; m
           )}
         </div>
       </div>
+
+      )}
 
       {showPicker && (serverWorldId || useEditorStore.getState().serverWorldId) && selected && (
         <AssetPicker

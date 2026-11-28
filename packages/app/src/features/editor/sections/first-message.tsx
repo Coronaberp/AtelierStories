@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, MessageCircle, BookOpen, Eye } from "lucide-react";
@@ -47,7 +48,6 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [preview, setPreview] = useState<GreetingPreviewSnapshot | null>(null);
 
   const sensors = useSensors(
@@ -77,7 +77,7 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
     const newIndex = ids.indexOf(String(over.id));
     if (oldIndex < 0 || newIndex < 0) return;
     handleReorderGreetings(arrayMove(ids, oldIndex, newIndex));
-    setConfirmDelete(false);
+
   }
 
   // Clamp activeIndex to valid range
@@ -96,6 +96,7 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
       const greetingCount = entries.filter((e) => e.role === "greeting").length;
       updateEntry(newEntry.id, {
         name: `Greeting ${greetingCount}`,
+        position: Math.max(newEntry.position ?? 0, ...greetings.map(g => (g.position ?? 0) + 1)),
         role: "greeting",
         apiRole: "assistant",
         alwaysSend: true,
@@ -105,17 +106,13 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
     }
     // Switch to the new tab (greetings.length is pre-add, which equals the new last index)
     setActiveIndex(greetings.length);
-    setConfirmDelete(false);
+
   }
 
   function handleDelete() {
     if (!activeGreeting) return;
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
     removeEntry(activeGreeting.id);
-    setConfirmDelete(false);
+
     // Adjust index
     if (clampedIndex >= greetings.length - 1) {
       setActiveIndex(Math.max(0, clampedIndex - 1));
@@ -179,7 +176,7 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
                           id={g.id}
                           label={g.name.trim() || String(i + 1)}
                           active={i === clampedIndex}
-                          onSelect={() => { setActiveIndex(i); setConfirmDelete(false); }}
+                          onSelect={() => { setActiveIndex(i); }}
                         />
                       ))}
                     </div>
@@ -189,7 +186,14 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
               </div>
             )}
 
-            {activeGreeting && <GreetingNameField greeting={activeGreeting} onCommit={(name) => updateEntry(activeGreeting.id, { name })} />}
+            {activeGreeting && <GreetingNameField
+              greeting={activeGreeting}
+              onCommit={(name) => updateEntry(activeGreeting.id, { name })}
+              action={<EditorDeleteControl key={activeGreeting.id} onClick={handleDelete}
+                aria-label={`${t("firstMessage.deleteGreeting")} · ${activeGreeting.name}`}>
+                <Trash2 aria-hidden="true" />{t("firstMessage.deleteGreeting")}
+              </EditorDeleteControl>}
+            />}
 
             {/* Content textarea */}
             {activeGreeting && (
@@ -304,24 +308,7 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
               );
             })()}
 
-            {/* Delete */}
-            {activeGreeting && (
-              <div className="border-t border-border pt-6">
-                <button
-                  onClick={handleDelete}
-                  onBlur={() => setConfirmDelete(false)}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                    confirmDelete
-                      ? "bg-destructive text-destructive-foreground"
-                      : "text-destructive hover:bg-destructive/10"
-                  )}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {confirmDelete ? t("firstMessage.confirmDelete") : t("firstMessage.deleteGreeting")}
-                </button>
-              </div>
-            )}
+
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 px-8 py-16 text-center">

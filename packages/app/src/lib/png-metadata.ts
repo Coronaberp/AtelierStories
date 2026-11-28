@@ -3,7 +3,7 @@
  *
  * Used for SillyTavern-style character cards (PNG with JSON metadata
  * embedded in a tEXt chunk) — both for importing existing ST cards
- * and for exporting Yumina worlds as PNG-with-cover.
+ * and for exporting AtelierStories worlds as PNG-with-cover.
  *
  * Spec: https://www.w3.org/TR/PNG/#11textinfo
  *   - tEXt chunk = keyword (1-79 Latin-1) + 0x00 + Latin-1 text
@@ -114,7 +114,7 @@ function buildTextChunk(keyword: string, text: string): Uint8Array {
     throw new Error("Invalid PNG tEXt keyword length");
   }
   // Both keyword and text must be Latin-1 representable. Caller ensures.
-  // (For Yumina export, text is always base64 → ASCII subset → safe.)
+  // (For AtelierStories export, text is always base64 → ASCII subset → safe.)
   const enc = new TextEncoder();
   const keywordBytes = enc.encode(keyword);
   const textBytes = enc.encode(text);

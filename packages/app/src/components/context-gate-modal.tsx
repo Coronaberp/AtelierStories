@@ -1,3 +1,5 @@
+import { ModalHeader } from "./ui/modal-surface";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Info, X } from "lucide-react";
@@ -49,10 +51,9 @@ export function ContextGateModal({ worldName, gate, onIgnore, onRaise, onUpgrade
   const currentPercent = Math.min(100, Math.max(4, (effective / required) * 100));
 
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-md rounded-2xl border border-gold/35 bg-card p-5 shadow-[0_24px_80px_rgba(201,162,94,0.16)] sm:p-6">
-        <button
+    <ModalFrame onDismiss={onClose}>
+        <ModalPanel aria-label={t("contextGate.title")} overlayClassName="z-[120]" className="max-w-md p-5 sm:p-6 gap-0 z-[120]">
+        <button data-vn-dialog-close=""
           onClick={onClose}
           className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-sub/50 transition-colors hover:bg-gold/10 hover:text-action-primary focus:outline-none focus:ring-2 focus:ring-gold/50"
           aria-label={t("contextGate.close")}
@@ -60,7 +61,7 @@ export function ContextGateModal({ worldName, gate, onIgnore, onRaise, onUpgrade
           <X className="h-4 w-4" />
         </button>
 
-        <div className="mb-4 flex items-start gap-3">
+        <ModalHeader asChild><div className="mb-4 flex items-start gap-3">
           <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold/35 bg-gold/15">
             <Info className="h-5 w-5 text-gold" />
           </div>
@@ -74,7 +75,7 @@ export function ContextGateModal({ worldName, gate, onIgnore, onRaise, onUpgrade
               })}
             </p>
           </div>
-        </div>
+        </div></ModalHeader>
 
         <div className="mb-4 rounded-xl border border-gold/25 bg-gold/[0.05] p-3">
           <div className="mb-2 flex items-center justify-between text-[11px]">
@@ -140,8 +141,8 @@ export function ContextGateModal({ worldName, gate, onIgnore, onRaise, onUpgrade
             </button>
           )}
         </div>
-      </div>
-    </div>,
+      </ModalPanel>
+    </ModalFrame>,
     document.body
   );
 }

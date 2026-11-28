@@ -41,7 +41,8 @@ export function switchInterface(world: WorldDefinition, id: string, preset: Inte
   const drafts = { ...world.interfaceDrafts, [interfaceKey(current)]: snapshot };
   const cached = drafts[id];
   let next: RootComponent = { ...(cached ?? preset), id: current.id, interfaceId: id, updatedAt: new Date().toISOString() };
-  if (id === "vn" && !cached && next.files[STATUS_CONFIG_FILE]) next = { ...next, files: { ...next.files, [STATUS_CONFIG_FILE]: writeStatusConfig(initialStatusConfig(world.variables)) } };
+  if (current.files[STATUS_CONFIG_FILE]) next = { ...next, files: { ...next.files, [STATUS_CONFIG_FILE]: current.files[STATUS_CONFIG_FILE] } };
+  else if (id === "vn" && !cached && next.files[STATUS_CONFIG_FILE]) next = { ...next, files: { ...next.files, [STATUS_CONFIG_FILE]: writeStatusConfig(initialStatusConfig(world.variables)) } };
   if (id === "vn" && preset.files["status-widgets.tsx"]) next = { ...next, files: upgradeStatusFiles(next.files, preset.files), compiled: undefined };
   if (compose) next = withCurrentBundles(next, current, compose);
   return { ...world, interfaceDrafts: drafts, rootComponent: { ...next, compiled: undefined } };

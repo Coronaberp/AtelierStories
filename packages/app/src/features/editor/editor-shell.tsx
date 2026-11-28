@@ -66,8 +66,9 @@ import { VnSpritesSection, VnBackgroundsSection } from "./sections/visual-novel"
 import { isVnInterface } from "./lib/vn-assets";
 import { OverviewSection } from "./sections/overview";
 import { BundlesSection, GenerationEditorSection, WorldPublishModal } from "@/edition/slots";
-import { useEdition } from "@/edition/edition";
+import { getEditionInfo, useEdition } from "@/edition/edition";
 import { ExportCardMenu } from "./export-card-menu";
+import { LocalPublicationControl } from "./local-publication-control";
 import { UpdateNotifyDialog } from "./update-notify-dialog";
 import { isEditorTourDone } from "./tour/tour-state";
 import { importWithChunkRecovery } from "@/lib/stale-chunk-reload";
@@ -403,7 +404,7 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
     // publish modal optimistically flips it while the card is still
     // pending_review, and a save during review must not prompt a player
     // notification (the server would reject it anyway).
-    if (success && useEditorStore.getState().worldStatus === "published") {
+    if (success && getEditionInfo().features.publishing && useEditorStore.getState().worldStatus === "published") {
       setShowUpdateNotify(true);
     }
   };
@@ -448,7 +449,7 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
         const state = useEditorStore.getState();
         if (!state.saving) {
           state.saveDraft().then((ok) => {
-            if (ok && useEditorStore.getState().worldStatus === "published") {
+            if (ok && getEditionInfo().features.publishing && useEditorStore.getState().worldStatus === "published") {
               setShowUpdateNotify(true);
             }
           });
@@ -569,7 +570,10 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
             </span>
           )}
           {!readOnlyInspect && !features.publishing && (
-            <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="sm" disabled={saving} />
+            <>
+              <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="sm" disabled={saving} />
+              <LocalPublicationControl size="sm" />
+            </>
           )}
 
           {!readOnlyInspect && (
@@ -662,7 +666,7 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
           </div>
         </div>
 
-        {showUpdateNotify && serverWorldId && (
+        {features.publishing && showUpdateNotify && serverWorldId && (
           <UpdateNotifyDialog
             worldId={serverWorldId}
             worldName={worldDraft.name || "Untitled World"}
@@ -857,7 +861,10 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
                   </span>
                 )}
                 {canPublishHere && !features.publishing && (
-                  <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="md" disabled={saving} />
+                  <>
+                    <ExportCardMenu worldId={serverWorldId} worldName={worldDraft.name} size="md" disabled={saving} />
+                    <LocalPublicationControl />
+                  </>
                 )}
               </>
             )}
@@ -1006,7 +1013,7 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
       </div>
 
       {/* Update notification dialog — shown after saving a published world */}
-      {showUpdateNotify && serverWorldId && (
+      {features.publishing && showUpdateNotify && serverWorldId && (
         <UpdateNotifyDialog
           worldId={serverWorldId}
           worldName={worldDraft.name || "Untitled World"}

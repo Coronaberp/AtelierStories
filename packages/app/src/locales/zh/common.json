@@ -71,9 +71,9 @@
     "sidebarCollapse": "将鼠标悬停在左侧边缘以显示菜单"
   },
   "installApp": {
-    "title": "添加 Yumina 到主屏幕",
-    "alreadyInstalled": "Yumina 已经在主屏幕上了。",
-    "installed": "Yumina 已准备好从主屏幕打开。",
+    "title": "添加 AtelierStories 到主屏幕",
+    "alreadyInstalled": "AtelierStories 已经在主屏幕上了。",
+    "installed": "AtelierStories 已准备好从主屏幕打开。",
     "dismissed": "已取消安装。",
     "iosInstructions": "在 iOS 上，请点 Safari 的分享按钮，然后选择「添加到主屏幕」。",
     "browserInstructions": "请打开浏览器菜单，选择「安装应用」或「添加到主屏幕」。"
@@ -83,6 +83,7 @@
     "followFailed": "关注操作失败，请重试"
   },
   "action": {
+    "deleted": "已删除",
     "save": "保存",
     "cancel": "取消",
     "exit": "退出",
@@ -115,14 +116,14 @@
   },
   "notifications": {
     "settings": "通知设置",
-    "socialEventAnnouncement": "YUMINA 分享活动规则已更新，点击查看参与详情。",
+    "socialEventAnnouncement": "AtelierStories 分享活动规则已更新，点击查看参与详情。",
     "socialEventInitialApproved": "你的社媒帖子已通过初审，并发放 {{amount}} Mushies。",
     "socialEventNeedsChanges": "你的活动投稿需要修改，点此查看审核意见。",
     "socialEventInitialRejected": "你的活动投稿未通过初审。",
     "socialEventDisqualified": "你的活动投稿已被取消资格。",
-    "socialEventSettled": "你的 YUMINA 分享活动奖励已经完成结算。",
-    "socialEventFinalDataReminder": "活动已进入官方核验阶段。无需进行任何操作，YUMINA 将按你最初提交的公开链接核验。",
-    "socialEventRewardFailed": "活动结果已保存，但有一项奖励仍在处理中，YUMINA 会安全重试。",
+    "socialEventSettled": "你的 AtelierStories 分享活动奖励已经完成结算。",
+    "socialEventFinalDataReminder": "活动已进入官方核验阶段。无需进行任何操作，AtelierStories 将按你最初提交的公开链接核验。",
+    "socialEventRewardFailed": "活动结果已保存，但有一项奖励仍在处理中，AtelierStories 会安全重试。",
     "socialEventRewardRecovered": "此前延迟的活动奖励现已成功到账。",
     "title": "通知",
     "centerTitle": "消息",
@@ -475,13 +476,13 @@
     "invited": "已邀请 ✓",
     "searchPlaceholder": "搜索好友",
     "noMatches": "没有匹配的好友",
-    "emptyTeach": "在 yumina 上互相关注即成为好友。打完一局后，打开对手的主页回关一下——他们就会出现在这里，一键即可邀请。"
+    "emptyTeach": "在 AtelierStories 上互相关注即成为好友。打完一局后，打开对手的主页回关一下——他们就会出现在这里，一键即可邀请。"
   },
   "communityMuted": "你已被禁言，暂时无法在社区和评论区发言。解禁时间：{{date}}。",
   "krew": {
     "title": "Krew.io",
     "loading": "正在启航…",
-    "unavailable": "Krew.io 尚未在 Yumina 上线。",
+    "unavailable": "Krew.io 尚未在 AtelierStories 上线。",
     "unavailableHint": "请稍后再来。",
     "backToDiscover": "返回发现",
     "frameTitle": "Krew.io 游戏",

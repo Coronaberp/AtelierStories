@@ -11,7 +11,7 @@ for (const imageKind of ["sprite", "background"] as const) test(`queued NSFW ${i
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "NSFW selection QA", email: `${uid}@test.local` });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   const jobs = createConfiguredImageJobs(async () => assert.fail("Selection must not start generation"));
   t.after(async () => { jobs.stop(); await db.delete(user).where(eq(user.id, uid)); });
   const adultModel = "anima-nsfw.safetensors", safeModel = "anima-base.safetensors";
@@ -36,7 +36,7 @@ test("approved image queues immediately, continues independently, and replay nev
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID(), aid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "Background image QA", email: uid + "@test.local" });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   let finish!: (image: GeneratedAsset) => void, generations = 0;
   const jobs = createConfiguredImageJobs(async (_user, input) => {
     generations++; assert.equal(input.provider, "codex");assert.ok(input.signal);
@@ -65,7 +65,7 @@ test("NSFW image rejection persists as a failed job with no output", async t => 
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "Refusal QA", email: uid + "@test.local" });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   const jobs = createConfiguredImageJobs(async () => { throw new Error("Image generation is disabled for NSFW requests. No image was generated."); });
   t.after(async () => { jobs.stop();await db.delete(user).where(eq(user.id, uid)); });
   const submitted = await jobs.submit({ userId: uid, worldId: wid, runId: rid, callId: "blocked", proposal: {
@@ -79,7 +79,7 @@ test("cancelling a running image aborts its worker, and cancelling queued work p
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "Cancel QA", email: uid + "@test.local" });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   let signal: AbortSignal | undefined, calls = 0;
   const jobs = createConfiguredImageJobs(async (_user, input) => {
     signal = input.signal;calls++;
@@ -102,7 +102,7 @@ test("cancelling after the image save committed returns the finished picture ins
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID(), aid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "Late cancel QA", email: uid + "@test.local" });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   await db.insert(userAssets).values({ id: aid, userId: uid, type: "image", filename: "saved.png", url: `users/${uid}/saved.png` });
   const jobs = createConfiguredImageJobs(async () => assert.fail("No replacement generation"));
   t.after(async () => { jobs.stop();await db.delete(user).where(eq(user.id, uid)); });
@@ -119,7 +119,7 @@ test("one creator fans out four independent image workers and cancelling one lea
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "Fan out QA", email: `${uid}@test.local` });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   const calls: Array<{ requestId?: string; signal: AbortSignal }> = [];
   const jobs = createConfiguredImageJobs(async (_user, input) => {
     calls.push({ requestId: input.requestId, signal: input.signal! });
@@ -142,7 +142,7 @@ test("Codex admission limits keep an image queued without resubmitting before it
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "Admission QA", email: `${uid}@test.local` });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   let attempts = 0;
   const jobs = createConfiguredImageJobs(async () => { attempts++;throw new GenerationError("GENERATION_BUSY", "No provider submission", 429); });
   t.after(async () => { jobs.stop();await jobs.drain(1000);await db.delete(user).where(eq(user.id, uid)); });
@@ -162,7 +162,7 @@ test("Anima checkpoint choice is owner-checked and only editable during the queu
   const uid = crypto.randomUUID(), wid = crypto.randomUUID(), rid = crypto.randomUUID();
   await db.insert(user).values({ id: uid, name: "Anima model QA", email: `${uid}@test.local` });
   await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+  await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   const jobs = createConfiguredImageJobs(async () => assert.fail("Preparation should hold the image"));
   t.after(async () => { jobs.stop();await db.delete(user).where(eq(user.id, uid)); });
   const submitted = await jobs.submit({ userId: uid, worldId: wid, runId: rid, callId: "anima-choice", proposal: {
@@ -185,7 +185,7 @@ test("ComfyUI jobs are limited to one active GPU workflow across creators", asyn
   for (const [index, { uid, wid, rid }] of identities.entries()) {
     await db.insert(user).values({ id: uid, name: `Comfy owner ${index}`, email: `${uid}@test.local` });
     await db.insert(worlds).values({ id: wid, creatorId: uid, name: "QA", status: "draft", schema: {} });
-    await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6-luna" });
+    await db.insert(agentRuns).values({ id: rid, userId: uid, worldId: wid, model: "codex/gpt-6.2-astra" });
   }
   const started: string[] = [];
   const jobs = createConfiguredImageJobs(async (_user, input) => {

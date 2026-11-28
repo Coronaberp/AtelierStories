@@ -482,6 +482,19 @@ if (process.env.NODE_ENV === "production") {
       c.header("CDN-Cache-Control", "no-store");
     }
   });
+  // serveStatic would otherwise serve /index.html directly and bypass SEO
+  // injection for the site's most commonly shared URL.
+  if (indexHtml) {
+    const serveHome = async (c: Context) => {
+      const html = injectMeta(indexHtml, await getMetaForPath("/"));
+      c.header("Cache-Control", "no-store, no-cache, must-revalidate");
+      c.header("CDN-Cache-Control", "no-store");
+      c.header("Surrogate-Control", "no-store");
+      return c.html(html);
+    };
+    app.get("/", serveHome);
+    app.get("/index.html", serveHome);
+  }
   app.use("/*", serveStatic({
     root: "./public",
     // Set Cache-Control DURING serving (onFound) so it sticks. A post-next() header
@@ -596,7 +609,7 @@ if (process.env.NODE_ENV === "production") {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Yumina Dev Proxy</title>
+    <title>AtelierStories Dev Proxy</title>
     <style>
       body { font-family: ui-sans-serif, system-ui, sans-serif; background:#111; color:#f5f5f5; padding:2rem; line-height:1.6; }
       code { background:#1f1f1f; padding:0.15rem 0.35rem; border-radius:0.35rem; }
@@ -759,7 +772,7 @@ async function start() {
       ...(BIND_HOST ? { hostname: BIND_HOST } : {}),
     },
     (info) => {
-      console.log(`Yumina server (${edition.name} edition) running on http://${BIND_HOST ?? "localhost"}:${info.port}`);
+      console.log(`AtelierStories server (${edition.name} edition) running on http://${BIND_HOST ?? "localhost"}:${info.port}`);
       console.log(`[STARTUP] features: bundle-likes`);
       if (env.RUNTIME_CPU_PROFILE_SECONDS > 0) {
         void captureBoundedCpuProfile(env.RUNTIME_CPU_PROFILE_SECONDS * 1000)

@@ -47,7 +47,7 @@ import { serveDiscoveryFeed, DISCOVERY_POLICY_VERSION, DiscoveryCursorError, Dis
 import { edition } from "../edition/index.js";
 import { sanitizeContent } from "../lib/sanitize.js";
 import { createWorldSchema, updateWorldSchema } from "@yumina/shared";
-import { hasPublishableCover, isDefaultWorldName } from "@yumina/shared";
+import { foreignGamePath, hasPublishableCover, isDefaultWorldName } from "@yumina/shared";
 import { scanWorldSchemaForInlineAssets } from "../lib/asset-validation.js";
 import {
   notify,
@@ -81,6 +81,7 @@ import {
   applyHoldPlan,
   summarizePendingEdit,
   resolveWorldCopyMaterial,
+  publishLocalPendingEdit,
   submitPendingEdit,
   withdrawPendingEdit,
   setPendingEditUpdateNote,
@@ -93,6 +94,7 @@ import { WORLD_STATUS_TAKEN_DOWN } from "../lib/fork-orphan.js";
 import { estimateWorldCopyTokens } from "../lib/world-copy-material.js";
 import { parseWorldUpdateNoteBody } from "../lib/world-update-note.js";
 import { createWorldUpdateEditRoutes } from "./world-update-edits.js";
+import { prepareAgentCardImport } from "../lib/agent-card-import.js";
 import {
   canReadWorldUpdateHistory,
   hasMoreWorldUpdates,
@@ -349,6 +351,7 @@ worldRoutes.get("/", authMiddleware, async (c) => {
       name: worlds.name,
       description: worlds.description,
       thumbnailUrl: worlds.thumbnailUrl,
+      bannerImageUrl: sql<string | null>`${worlds.schema}->>'bannerImageUrl'`,
       coverCrop: coverCropCols.coverCrop,
       galleryCoverCrop: coverCropCols.galleryCoverCrop,
       isPublished: worlds.isPublished,
@@ -417,13 +420,14 @@ worldRoutes.get("/", authMiddleware, async (c) => {
   const ownedIds = result.filter((w) => w.creatorId === currentUser.id).map((w) => w.id);
   const pendingEditMap = await getPendingEditSummaries(ownedIds);
 
-  // Only resolve thumbnails for list view — gallery images resolved lazily in GET /:id
+  // Resolve only the portrait and banner for list view — gallery images resolve lazily in GET /:id.
   // My Projects is a creator view and shows each primary variant as-is.
   const resolved = await Promise.all(result.map(async (w) => ({
     ...w,
     editingLocked: await isWorldEditLockedForUser(w.id, currentUser.id, w),
     sharedInLibrary: isInstallationSharedWorld(w.id, w.status),
     thumbnailUrl: resolveImageCdn(w.thumbnailUrl),
+    bannerImageUrl: resolveImageCdn(w.bannerImageUrl),
     pendingEdit: w.creatorId === currentUser.id ? pendingEditMap.get(w.id) ?? null : null,
   })));
 
@@ -1649,6 +1653,20 @@ worldRoutes.get("/:id/context-requirement", optionalAuthMiddleware, async (c) =>
   return c.json({ data: requirement });
 });
 
+// Agent-friendly JSON import. Delegate creation to the normal world endpoint so
+// account restrictions, rate limits, validation and draft ownership stay identical.
+worldRoutes.post("/agent-import/ccv2", authMiddleware, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const result = prepareAgentCardImport(body);
+  if (!result.success) return c.json({ error: "Invalid CCV2 card", details: result.details }, 400);
+  const headers = new Headers(c.req.raw.headers);
+  headers.delete("content-length");
+  headers.set("content-type", "application/json");
+  return worldRoutes.fetch(new Request(new URL("/", c.req.url), {
+    method: "POST", headers, body: JSON.stringify(result.world),
+  }), c.env);
+});
+
 // POST /api/worlds (auth required)
 worldRoutes.post("/", authMiddleware, rateLimitMiddleware("content-creation"), async (c) => {
   const currentUser = c.get("user");
@@ -1664,7 +1682,7 @@ worldRoutes.post("/", authMiddleware, rateLimitMiddleware("content-creation"), a
 
   const body = await c.req.json();
   if (body?.schema && !pageBannerMetadataSchema.safeParse(body.schema).success) return c.json({ error: "Invalid page banner. Use an uploaded image reference and valid crop framing." }, 400);
-  if (body?.schema?.personaPresets !== undefined && !personaPresetsSchema.safeParse(body.schema.personaPresets).success) return c.json({ error: "Invalid creator personas. Personas contain identity details only, without stats or status values." }, 400);
+  if (body?.schema?.personaPresets !== undefined && !personaPresetsSchema.safeParse(body.schema.personaPresets).success) return c.json({ error: "Invalid creator persona profile or starting stats." }, 400);
   if (body?.schema?.cardShowcase !== undefined && !cardShowcaseSchema.safeParse(body.schema.cardShowcase).success) return c.json({ error: "Invalid card showcase. Use HTML up to 100,000 characters and CSS up to 30,000 characters." }, 400);
   const parsed = createWorldSchema.safeParse(body);
 
@@ -1740,6 +1758,62 @@ worldRoutes.patch("/:id/editing-lock", authMiddleware, async c => {
   return c.json({ data: { id: saved.id, editingLocked: saved.editingLocked } });
 });
 
+// PATCH /api/worlds/:id/local-publication — publish directly on this installation.
+// Hosted publication continues through the review/status routes below.
+worldRoutes.patch("/:id/local-publication", authMiddleware, async (c) => {
+  if (edition.info().edition !== "local") return c.notFound();
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.published !== "boolean" || Object.keys(body).some(key => key !== "published")) {
+    return c.json({ error: "Choose whether the card is published" }, 400);
+  }
+
+  const currentUser = c.get("user");
+  const now = new Date();
+  const ownedWorld = and(eq(worlds.id, c.req.param("id")), eq(worlds.creatorId, currentUser.id));
+  const publication = await db.transaction(async (tx) => {
+    // Lock the row so either required image cannot be removed between validation and publish.
+    const [current] = await tx.select({ thumbnailUrl: worlds.thumbnailUrl, schema: worlds.schema })
+      .from(worlds).where(ownedWorld).for("update");
+    if (!current) return { kind: "missing" } as const;
+    if (body.published && foreignGamePath(current.schema)) return { kind: "foreign-game" } as const;
+    if (body.published && !hasPublishableCover(current.thumbnailUrl)) return { kind: "cover-required" } as const;
+    const banner = current.schema?.bannerImageUrl;
+    if (body.published && (typeof banner !== "string" || !hasPublishableCover(banner) || !pageBannerMetadataSchema.shape.bannerImageUrl.safeParse(banner).success)) {
+      return { kind: "banner-required" } as const;
+    }
+    const [saved] = await tx.update(worlds)
+      .set({
+        status: body.published ? "published" : "unpublished",
+        isPublished: body.published,
+        ...(body.published ? { visibility: "public" } : {}),
+        ...(body.published ? { publishedAt: sql`COALESCE(${worlds.publishedAt}, ${now.toISOString()}::timestamp)` } : {}),
+        updatedAt: now,
+      })
+      .where(ownedWorld).returning();
+    return { kind: "saved", saved: saved! } as const;
+  });
+  if (publication.kind === "missing") return c.json({ error: "World not found" }, 404);
+  if (publication.kind === "foreign-game") return c.json({ error: "Choose a platform game page before publishing.", code: "GAME_PATH_NOT_ALLOWED" }, 400);
+  if (publication.kind === "cover-required") return c.json({
+    error: "Add a portrait card cover in Overview before publishing.",
+    code: "COVER_REQUIRED",
+  }, 400);
+  if (publication.kind === "banner-required") return c.json({
+    error: "Add a page banner in Overview before publishing.",
+    code: "BANNER_REQUIRED",
+  }, 400);
+  const { saved } = publication;
+  await flagWrite(currentUser.id);
+  c.header("Cache-Control", "private, no-store");
+  return c.json({ data: {
+    id: saved.id,
+    status: saved.status,
+    isPublished: saved.isPublished,
+    publishedAt: saved.publishedAt,
+    updatedAt: saved.updatedAt,
+  } });
+});
+
 // PATCH /api/worlds/:id — update world (owner only, auth required)
 worldRoutes.patch("/:id", authMiddleware, async (c) => {
   const currentUser = c.get("user");
@@ -1755,7 +1829,7 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
       : null;
 
   if (body?.schema && !pageBannerMetadataSchema.safeParse(body.schema).success) return c.json({ error: "Invalid page banner. Use an uploaded image reference and valid crop framing." }, 400);
-  if (body?.schema?.personaPresets !== undefined && !personaPresetsSchema.safeParse(body.schema.personaPresets).success) return c.json({ error: "Invalid creator personas. Personas contain identity details only, without stats or status values." }, 400);
+  if (body?.schema?.personaPresets !== undefined && !personaPresetsSchema.safeParse(body.schema.personaPresets).success) return c.json({ error: "Invalid creator persona profile or starting stats." }, 400);
   if (body?.schema?.cardShowcase !== undefined && !cardShowcaseSchema.safeParse(body.schema.cardShowcase).success) return c.json({ error: "Invalid card showcase. Use HTML up to 100,000 characters and CSS up to 30,000 characters." }, 400);
   const parsed = updateWorldSchema.safeParse(body);
   if (!parsed.success) {
@@ -1785,7 +1859,7 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
   // Hub Translation (multilanguage_overview) is retired — never persist it,
   // regardless of what a stale client bundle still sends in the PATCH body.
   delete (parsed.data as Record<string, unknown>).multilanguageOverview;
-  // Publish state is owned by POST /:id/status — never let the metadata PATCH set
+  // Publish state is owned by the status/local-publication routes — never let the metadata PATCH set
   // it, even from a forged/stale request (Zod already strips these since they were
   // removed from updateWorldSchema; this is defense-in-depth).
   delete (parsed.data as Record<string, unknown>).status;
@@ -1865,8 +1939,12 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
   // still-submitted hold — so this keeps "review = latest" while removing the
   // withdraw-first friction. We mark the in-flight submission withdrawn inside
   // the same transaction as the hold write below.
-  const isPublishedWorld = liveRow?.status === "published";
-  let existingPending = isPublishedWorld ? await getPendingEdit(worldId) : null;
+  // Local saves write through unless Studio or a version restore already made
+  // a working copy. Further saves must stay in that copy until Publish update.
+  const isPublished = liveRow?.status === "published";
+  const requiresPublishedReview = isPublished && edition.info().edition === "hosted";
+  const existingPending = isPublished ? await getPendingEdit(worldId) : null;
+  const usesWorkingCopy = requiresPublishedReview || !!existingPending;
   if (parsed.data.schema) {
     const previous = (existingPending?.schema ?? liveRow?.schema ?? {}) as Record<string, any>;
     const next = parsed.data.schema as Record<string, any>;
@@ -1903,7 +1981,7 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
         return c.json(
           {
             error: "Save rejected: new inline base64 data URIs",
-            message: `This save would add ${addedCount} new inline base64 data URI(s) (total ~${newTotalKb}KB across: ${details}${moreNote}). Yumina uses @asset:{assetId} (CDN-backed) or external https:// URLs — inline data URIs defeat CDN caching and bloat your world on every load. Upload each embedded asset via the Library, then reference it with @asset:{assetId}. (Existing data URIs in your world are still allowed — this check only blocks new ones.)`,
+            message: `This save would add ${addedCount} new inline base64 data URI(s) (total ~${newTotalKb}KB across: ${details}${moreNote}). AtelierStories uses @asset:{assetId} (CDN-backed) or external https:// URLs — inline data URIs defeat CDN caching and bloat your world on every load. Upload each embedded asset via the Library, then reference it with @asset:{assetId}. (Existing data URIs in your world are still allowed — this check only blocks new ones.)`,
             issues: newInline,
           },
           400
@@ -1924,7 +2002,7 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
   // the SAME transaction as the live worlds UPDATE so the hold and the patch
   // commit atomically (no orphaned hold / lost draft on a mid-write failure).
   let holdPlan: ReturnType<typeof planMaterialHold> | null = null;
-  if (isPublishedWorld && liveRow) {
+  if (usesWorkingCopy && liveRow) {
     const base = existingPending ?? {
       schema: liveRow.schema,
       thumbnailUrl: liveRow.thumbnailUrl,
@@ -1952,7 +2030,11 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
       // Coerce a submitted hold to 'draft' so a revert-to-live correctly CLEARS
       // it (planMaterialHold only clears non-pending holds) and a re-edit lands
       // as a fresh draft — the submission row is marked withdrawn in the tx below.
-      existing: existingPending ? { ...existingPending, status: "draft" } : null,
+      existing: existingPending ? {
+        ...existingPending,
+        status: "draft",
+        preserveDraft: !requiresPublishedReview || existingPending.preserveDraft,
+      } : null,
     });
     heldReasons = holdPlan.reasons;
 
@@ -1971,9 +2053,6 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
       delete (parsed.data as Record<string, unknown>).thumbnailUrl;
       delete (parsed.data as Record<string, unknown>).ageRating;
       delete (parsed.data as Record<string, unknown>).isNsfw;
-    } else {
-      // No material divergence from live: any stale draft hold was just cleared.
-      existingPending = null;
     }
   }
 
@@ -2009,6 +2088,12 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
     if (lockedWorld && (lockedWorld.updatedAt?.getTime() !== liveRow?.updatedAt?.getTime()
       || (body.schema && clientBaseUpdatedAt && lockedWorld.updatedAt?.toISOString() !== clientBaseUpdatedAt))) {
       return { conflict: true as const, currentUpdatedAt: lockedWorld.updatedAt?.toISOString() };
+    }
+    if (lockedWorld && existingPending && !requiresPublishedReview) {
+      const lockedDraft = await lockVersionDraft(tx, worldId);
+      if (!lockedDraft || lockedDraft.updatedAt?.getTime() !== existingPending.updatedAt?.getTime()) {
+        return { conflict: true as const, currentUpdatedAt: lockedWorld.updatedAt?.toISOString() };
+      }
     }
     const savePublishVersion = body.saveVersionOnPublish === true;
 
@@ -2112,7 +2197,7 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
   // metadata PATCH no longer carries status/isPublished (removed from
   // updateWorldSchema), so this was both dead and the moderation-bypass vector
   // (a forged PATCH could flip a whole variant group live without review).
-  // Publish/unpublish + the sibling fan-out live solely in POST /:id/status.
+  // Hosted publish/unpublish + the sibling fan-out live solely in POST /:id/status.
   const updated = result[0]!;
 
   // (主/副 rebalance after a language change now runs INSIDE the transaction
@@ -2121,10 +2206,10 @@ worldRoutes.patch("/:id", authMiddleware, async (c) => {
   // Tell the editor whether any material change was held back from the live
   // card (so it can show the "changes held for review" banner + a Submit
   // button) and surface the current held-edit state.
-  if (isPublishedWorld) {
+  if (usesWorkingCopy) {
     const pend = await getPendingEdit(worldId);
     (updated as any).pendingEdit = pend ? summarizePendingEdit(pend) : null;
-    (updated as any).heldForReview = heldReasons.length > 0 ? heldReasons : undefined;
+    (updated as any).heldForReview = requiresPublishedReview && heldReasons.length > 0 ? heldReasons : undefined;
     // Editing pulled an in-review submission back to draft — the editor toasts
     // this so the creator knows they must re-submit to re-enter the queue.
     (updated as any).supersededReview = supersededReview ? true : undefined;
@@ -2364,15 +2449,21 @@ worldRoutes.post("/:id/status", authMiddleware, rateLimitMiddleware("publishing"
       }, 400);
     }
 
-    // Every card entering review must carry a cover (rule since 2026-09-05).
-    // Cards published before the rule are untouched — this only runs on new
-    // submissions. The publish modal mirrors the check with hasPublishableCover
-    // and offers an inline upload, so a creator normally never sees this 400.
+    // Every card entering review must carry a portrait cover and page banner.
+    // Cards already published are untouched — this only runs on new submissions.
     const coverless = submittable.find((s) => !hasPublishableCover(s.thumbnailUrl));
     if (coverless) {
       return c.json({
         error: "Add a cover image before publishing — every published card needs one. Upload it in the editor's Overview section, then submit again.",
         code: "COVER_REQUIRED",
+      }, 400);
+    }
+    const bannerless = submittable.find((s) => !hasPublishableCover(s.bannerImageUrl)
+      || !pageBannerMetadataSchema.shape.bannerImageUrl.safeParse(s.bannerImageUrl).success);
+    if (bannerless) {
+      return c.json({
+        error: "Add a page banner in the editor's Overview section before publishing, then submit again.",
+        code: "BANNER_REQUIRED",
       }, 400);
     }
 
@@ -2668,6 +2759,23 @@ worldRoutes.post("/:id/pending/submit", authMiddleware, rateLimitMiddleware("pub
   // autoApproved=true → trusted (skip-review) creator: the edit went live
   // immediately, so the client shows "approved & live" instead of "submitted".
   return c.json({ data: { submitted: true, autoApproved: res.autoApproved, pendingEdit: pend ? summarizePendingEdit(pend) : null } });
+});
+
+// Publish a local card's working copy after the owner explicitly confirms it.
+worldRoutes.post("/:id/pending/publish", authMiddleware, async (c) => {
+  if (edition.info().edition !== "local") return c.notFound();
+  const body = await c.req.json().catch(() => null);
+  const expectedUpdatedAt = body?.expectedUpdatedAt;
+  if (expectedUpdatedAt !== null && (typeof expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(expectedUpdatedAt)))) {
+    return c.json({ error: "The saved update version is required" }, 400);
+  }
+  const worldId = c.req.param("id");
+  const creatorId = c.get("user").id;
+  const result = await publishLocalPendingEdit({ worldId, creatorId, expectedUpdatedAt });
+  if (!result.ok) return c.json({ error: result.error, code: result.code }, result.status);
+  await flagWrite(creatorId);
+  c.header("Cache-Control", "private, no-store");
+  return c.json({ data: { published: true } });
 });
 
 // POST /api/worlds/:id/pending/withdraw — pull a submitted held edit back out

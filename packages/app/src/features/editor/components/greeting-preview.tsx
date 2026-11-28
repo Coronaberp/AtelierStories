@@ -57,7 +57,7 @@ function GreetingChatFrame({ world, greeting }: GreetingPreviewSnapshot) {
     }, version);
   }, [sample, greeting.id, world, i18n.resolvedLanguage, pushChannel]);
   const error = compiled.error || runtimeError;
-  return <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
+  return <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
     {error && <p role="alert" className="shrink-0 p-4 text-sm text-destructive">{t("firstMessage.previewError")}</p>}
     {!error && assetError && <p role="alert" className="shrink-0 p-4 text-sm text-destructive">{t("firstMessage.previewAssetError")}</p>}
     {!error && !assetError && !rendered && <p role="status" className="shrink-0 p-4 text-sm text-muted-foreground">{t("firstMessage.previewLoading")}</p>}
@@ -69,12 +69,14 @@ function GreetingChatFrame({ world, greeting }: GreetingPreviewSnapshot) {
 export function GreetingPreviewModal({ snapshot, onClose }: { snapshot: GreetingPreviewSnapshot; onClose: () => void }) {
   const { t } = useTranslation("editor");
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className="flex h-[min(85dvh,760px)] max-w-4xl flex-col overflow-hidden p-4 sm:p-6">
-      <DialogHeader className="shrink-0 pr-7">
+    <DialogContent mobileSheet className="flex h-[min(85dvh,760px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+      <DialogHeader>
         <DialogTitle>{t("firstMessage.previewTitle")}</DialogTitle>
+      </DialogHeader>
+      <div className="shrink-0 border-b border-border px-4 py-3">
         <p className="text-sm font-medium text-foreground">{snapshot.greeting.name}</p>
         <DialogDescription>{t("firstMessage.previewDescription")}</DialogDescription>
-      </DialogHeader>
+      </div>
       {snapshot.greeting.content.trim() ? <GreetingChatFrame {...snapshot} />
         : <p className="py-10 text-center text-sm text-muted-foreground">{t("firstMessage.previewEmpty")}</p>}
     </DialogContent>

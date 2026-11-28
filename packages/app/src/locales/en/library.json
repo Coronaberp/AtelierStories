@@ -628,7 +628,7 @@
       "empty": "Nothing shared yet",
       "emptyHint": "Share one of your models and it shows up here for everyone.",
       "byAuthor": "by {{name}}",
-      "byPlatform": "by Yumina",
+      "byPlatform": "by AtelierStories",
       "collectors": "{{count}} using",
       "collect": "Add",
       "collected": "Added",
@@ -754,7 +754,7 @@
       "PROVIDER_REQUEST": "The model did not accept these settings. Change the model or image settings.",
       "PROVIDER_TIMEOUT": "The model took too long and timed out. You were not charged. Try a faster model or a lower resolution.",
       "PROVIDER_REJECTED": "The model declined this request. You were not charged. Try another model.",
-      "CONTENT_FILTERED": "The model provider refused this one — not a Yumina restriction. You were not charged; try another model or reword the description."
+      "CONTENT_FILTERED": "The model provider refused this one — not an AtelierStories restriction. You were not charged; try another model or reword the description."
     },
     "queue": {
       "waiting": "Waiting in queue…",

@@ -2349,6 +2349,7 @@ export const userWorldPersonas = pgTable(
     personaId: text("persona_id")
       .notNull()
       .references(() => userPersonas.id, { onDelete: "cascade" }),
+    startingStats: jsonb("starting_stats").$type<Record<string, number | string | boolean>>().notNull().default({}),
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow(),
   },

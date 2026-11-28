@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { personaSpritesSchema } from "@yumina/shared";
 
-/** Public player identity only. World variables and effects belong to the creator's story rules. */
+/** Creator-authored identity and optional opening variable overrides. */
 export const personaPresetSchema = z.object({
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(50),
   avatarUrl: z.string().max(2048).nullable().optional(),
+  startingStats: z.record(z.string().min(1).max(300), z.union([z.number().finite(), z.boolean(), z.string().max(100)])).optional(),
   sprites: personaSpritesSchema.optional(),
   appearance: z.string().max(2000).nullable().optional(),
   personality: z.string().max(2000).nullable().optional(),

@@ -15,6 +15,9 @@ export const requestBodyLimit: MiddlewareHandler = async (c, next) => {
   // Full-save imports already have a dedicated 512 MiB bodyLimit on their route.
   // Avoid buffering the archive twice or reducing that existing budget to 5 MiB.
   if (/^\/api\/session-archives\/import\/?$/.test(c.req.path)) return next();
+  // The image importer has its own bounded streaming reader (20 MB for raster,
+  // 8 KB for URLs). Do not buffer or impose the generic 5 MB limit first.
+  if (c.req.method === "POST" && /^\/api\/user-assets\/import-image\/?$/.test(c.req.path)) return next();
   const limit = requestBodyLimitBytes(c.req.method, c.req.path);
   const reject = () => c.json({ error: `Request body too large (max ${limit / 1024 / 1024} MB)` }, 413);
   const declared = Number(c.req.header("content-length"));

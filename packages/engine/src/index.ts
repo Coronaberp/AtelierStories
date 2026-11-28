@@ -142,6 +142,7 @@ export { createEmptyRuleState } from "./rules/rule-state.js";
 
 // Prompts
 export { PromptBuilder } from "./prompts/prompt-builder.js";
+export { historicalCharacterEncounters } from "./parser/character-encounters.js";
 export {
   NARRATOR_SPEAKER,
   portraitCharacters,
@@ -266,7 +267,7 @@ export {
   exportUIPackageFromWorld,
 } from "./ui-package/tools.js";
 
-// Import (ST card importer removed — only native Yumina JSON import supported)
+// Import (ST card importer removed — only native AtelierStories JSON import supported)
 
 // ── Event System (extensible engine core) ──
 

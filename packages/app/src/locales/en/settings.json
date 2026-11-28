@@ -1,6 +1,6 @@
 {
   "imageGeneration": {
-    "serverUrlHint": "The image server must be reachable from the Yumina server. localhost refers to that machine.",
+    "serverUrlHint": "The image server must be reachable from the AtelierStories server. localhost refers to that machine.",
     "forgeNeoServerHint": "Use the Forge Neo root URL and start Forge Neo with --api. Do not append /sdapi/v1.",
     "title": "Image generation",
     "description": "Choose the default generator for the Studio agent. The creator confirms each generation before any provider request is made.",
@@ -23,7 +23,7 @@
     "testFailed": "Connection test failed",
     "clear": "Clear profile",
     "comfyHint": "Sprites use Danbooru-style tags, a solid green background, and green removal to create a transparent PNG.",
-    "forgeNeoHint": "Uses the checkpoint loaded in Forge Neo. Sprites use a green background that Yumina removes to create a transparent PNG.",
+    "forgeNeoHint": "Uses the checkpoint loaded in Forge Neo. Sprites use a green background that AtelierStories removes to create a transparent PNG.",
     "workflowRequired": "ComfyUI workflow JSON must contain {{prompt}} in the positive CLIP text field.",
     "savedKey": "A key is saved and is never shown. Enter a new key only to replace it.",
     "noKey": "No key is saved yet.",
@@ -133,7 +133,7 @@
         "content": "Your worlds, bundles, published content, playthroughs, messages, personas, and uploads will be deleted.",
         "community": "Other players may lose playthroughs, reviews, or replies attached to content you created.",
         "billing": "Any active subscription will end immediately. Remaining plan time and Mushies are not refunded.",
-        "records": "Payment processors may retain billing and identity records as legally required for accounting or fraud prevention; they will no longer be linked to an active Yumina account.",
+        "records": "Payment processors may retain billing and identity records as legally required for accounting or fraud prevention; they will no longer be linked to an active AtelierStories account.",
         "antiAbuse": "Pseudonymous security logs and limited analytics may be retained for required periods to prevent abuse and operate the service.",
         "cache": "Stored uploads are deleted, but existing browser or delivery-network caches may remain visible until their previous cache lifetime expires."
       },
@@ -395,6 +395,26 @@
     "set": "Set",
     "unknown": "Unknown",
     "presets": {
+      "atelierNight": {
+        "label": "Castle Nocturne",
+        "description": "A distant castle under sweeping stars and autumn branches."
+      },
+      "academyRain": {
+        "label": "Academy After Rain",
+        "description": "A quiet library, rain-streaked windows and a place to write."
+      },
+      "shrineDusk": {
+        "label": "Shrine at Dusk",
+        "description": "Red torii, wet stone steps and the first lanterns of evening."
+      },
+      "storyObservatory": {
+        "label": "The Story Observatory",
+        "description": "Books, a brass telescope and an open sky full of possibilities."
+      },
+      "canalLanterns": {
+        "label": "Lanterns on the Canal",
+        "description": "A footbridge, timber houses and blue water beneath a peach evening sky."
+      },
       "starryNight": {
         "label": "Starry Night",
         "description": "Blue-gold night sky"
@@ -412,11 +432,11 @@
   "about": {
     "title": "About",
     "version": "Version",
-    "versionValue": "Yumina v1.0.0",
+    "versionValue": "AtelierStories v1.0.0",
     "termsOfService": "Terms of Service",
     "privacyPolicy": "Privacy Policy",
     "licenses": "GitHub OSS",
-    "contactSupport": "Contact Yumina",
+    "contactSupport": "Contact AtelierStories",
     "messageOfficial": "Message {{username}}",
     "emailSupport": "Email support",
     "emailCopied": "Email copied: {{email}}"

@@ -96,7 +96,7 @@ Keep it small and never interrupt play with it. A support prompt shown mid-scene
 
 ## Tax
 
-Stripe Express handles tax forms (1099-NEC for US, the equivalent for other regions) once your annual earnings cross the local reporting threshold. You can find the forms in your Stripe Dashboard. Yumina does not produce separate tax documents.
+Stripe Express handles tax forms (1099-NEC for US, the equivalent for other regions) once your annual earnings cross the local reporting threshold. You can find the forms in your Stripe Dashboard. AtelierStories does not produce separate tax documents.
 
 ## See also
 

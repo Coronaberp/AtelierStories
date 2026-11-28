@@ -1,9 +1,9 @@
-import { Play, Heart, Trash2, Download, Pencil, Check, Loader2, Lock, Copy } from "lucide-react";
+import { CardFormatTitle } from "@/components/card-format-title";
+import { Play, Heart, Trash2, Download, Pencil, Check, Loader2, Lock, Copy, MoreHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { WorldItem } from "@/stores/worlds";
 import { CroppedImage } from "@/lib/cover-crop";
-
-const CASTLE_ICON = "\u{1F3F0}";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
 interface LibraryGameCardProps {
   item: Pick<WorldItem, "id" | "name" | "thumbnailUrl" | "coverCrop" | "editingLocked">;
@@ -67,7 +67,7 @@ export function LibraryGameCard({
   };
   return (
     <div
-      className={`group flex cursor-pointer flex-col text-left transition-all duration-200 ${
+      className={`library-game-card group flex cursor-pointer flex-col rounded-xl text-left transition-all duration-200 ${
         selectable
           ? selected
             ? "scale-[0.97]"
@@ -101,11 +101,20 @@ export function LibraryGameCard({
               height={400}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#2a2a2e] to-[#181818] text-[#f2e8cf]/70 transition-[transform,filter] duration-700 ease-out group-hover:scale-105 group-hover:blur-[2px]">
-              <span className="text-[2.55rem] leading-none">{CASTLE_ICON}</span>
+            <div aria-hidden="true" className="atelier-cover-fallback flex h-full w-full flex-col items-center justify-center gap-4 px-5 text-center transition-[transform,filter] duration-700 ease-out group-hover:scale-105 group-hover:blur-[2px]">
+              <img src="/atelierstories-mark.svg" alt="" className="h-14 w-14 opacity-80" />
+              <span className="atelier-cover-fallback__title"><CardFormatTitle name={item.name} /></span>
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          className="library-card-open absolute inset-0 z-[15] rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
+          aria-label={item.name}
+          aria-pressed={selectable ? !!selected : undefined}
+          onClick={(event) => { event.stopPropagation(); handleCardClick(event); }}
+        />
 
         {hasUpdate && !selectable && (
           <div className="absolute top-2 right-2 z-20 h-3 w-3 rounded-full bg-blue-500 ring-2 ring-zinc-900" />
@@ -156,7 +165,7 @@ export function LibraryGameCard({
               onToggleFavorite();
             }}
             className={`library-game-card-favorite touch-reveal absolute z-20 inline-flex h-11 w-11 items-center justify-center transition-opacity ${
-              isFavorited ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+              isFavorited ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
             } hover:scale-110`}
             style={{ top: 0, right: 0 }}
             aria-label={isFavorited ? t("card.unfavorite") : t("card.favorite")}
@@ -177,7 +186,7 @@ export function LibraryGameCard({
 
         {onPlay && !selectable && (
           <div
-            className={`library-game-card-play touch-reveal pointer-events-none absolute inset-0 z-20 flex items-center justify-center transition-opacity duration-300 group-hover:opacity-100 ${
+            className={`library-game-card-play touch-reveal pointer-events-none absolute inset-0 z-20 flex items-center justify-center transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 ${
               playPending ? "opacity-100" : "opacity-0"
             }`}
           >
@@ -189,6 +198,7 @@ export function LibraryGameCard({
               }}
               disabled={playPending}
               aria-busy={playPending || undefined}
+              aria-label={t("card.play")}
               className="library-game-card-action-button library-overview-action-button library-overview-action-button--accent pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl transition-transform hover:scale-110 disabled:cursor-progress disabled:hover:scale-100"
               title={t("card.play")}
             >
@@ -201,7 +211,7 @@ export function LibraryGameCard({
           </div>
         )}
 
-        {!selectable && <div className="library-game-card-actions touch-reveal absolute bottom-1.5 right-1.5 z-20 flex items-center gap-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+        {!selectable && <div className="library-game-card-actions touch-reveal absolute bottom-1.5 right-1.5 z-20 flex items-center gap-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
           {onDuplicate && (
             <button
               type="button"
@@ -271,10 +281,43 @@ export function LibraryGameCard({
             </button>
           )}
         </div>}
+
+        {!selectable && (
+          <div className="library-mobile-controls">
+            {onPlay && (
+              <button
+                type="button"
+                disabled={playPending}
+                aria-busy={playPending || undefined}
+                onClick={(event) => { event.stopPropagation(); if (!playPending) onPlay(); }}
+                className="library-mobile-play"
+              >
+                {playPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Play size={14} fill="currentColor" aria-hidden="true" />}
+                {t("card.play")}
+              </button>
+            )}
+            {(onEdit || onCopyToProject || onDuplicate || onDelete || onToggleEditingLock || onDownload) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="library-mobile-more" aria-label={`${t("card.actions", { defaultValue: "Story actions" })}: ${item.name}`} onClick={(event) => event.stopPropagation()}>
+                    <MoreHorizontal size={20} aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-48 [&_[role=menuitem]]:min-h-11" onClick={(event) => event.stopPropagation()}>
+                  {(onEdit || (!isEditingLocked && onCopyToProject)) && <DropdownMenuItem onSelect={() => (onEdit || onCopyToProject)?.()}><Pencil />{isEditingLocked ? t("card.viewEditor", { defaultValue: "View editor (read-only)" }) : onEdit ? t("card.editProject") : t("card.editAsMyProject")}</DropdownMenuItem>}
+                  {onDuplicate && <DropdownMenuItem disabled={duplicateDisabled || duplicatePending} onSelect={onDuplicate}><Copy />{t("card.duplicate")}</DropdownMenuItem>}
+                  {onDownload && <DropdownMenuItem onSelect={onDownload}><Download />{t("detail.download")}</DropdownMenuItem>}
+                  {onToggleEditingLock && <DropdownMenuItem disabled={lockPending} onSelect={onToggleEditingLock}><Lock />{isEditingLocked ? t("card.unlock", { defaultValue: "Unlock card" }) : t("card.lock", { defaultValue: "Lock card" })}</DropdownMenuItem>}
+                  {onDelete && (!isEditingLocked || !!deleteTitle) && <><DropdownMenuSeparator /><DropdownMenuItem className="text-red-300 focus:text-red-200" onSelect={onDelete}><Trash2 />{deleteTitle || t("detail.delete")}</DropdownMenuItem></>}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        )}
       </div>
 
-      <h3 className="w-full truncate text-[13px] font-bold text-foreground transition-colors group-hover:text-primary">
-        {item.name}
+      <h3 className="library-project-title w-full text-[13px] font-bold text-foreground transition-colors group-hover:text-primary">
+        <CardFormatTitle name={item.name} />
       </h3>
     </div>
   );

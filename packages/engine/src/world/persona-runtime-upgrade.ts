@@ -11,7 +11,11 @@ export function upgradePersonaRoot<T extends RootComponent | undefined>(root: T)
     if(spriteFiles!==root.files) return upgradePersonaRoot({...root,files:spriteFiles,compiled:undefined} as T);
   } catch { /* Unknown authored sprite code stays intact for an explicit reviewed update. */ }
   const index = root.files[root.entryFile];
-  if (!index?.includes('function Menu({ api, onClose, setPanel, settings, onSetting, busy, run })')) return root;
+  const menuSignature = [
+    'function Menu({ api, onClose, setPanel, settings, onSetting, busy, run })',
+    'function Menu({ api, onClose, setPanel, settings, onSetting, busy, run, onRestore })',
+  ].find(signature => index?.includes(signature));
+  if (!index || !menuSignature) return root;
   const files = { ...root.files };
   const upgradeFormatting = () => {
     const dependencies = ['presentation-literals.ts', 'presentation-markup.ts', 'vn-dialogue-spans.ts'];
@@ -78,7 +82,7 @@ export function upgradePersonaRoot<T extends RootComponent | undefined>(root: T)
   const settingsRowEnd = '            <button className="vn-menu-item" onClick={() => setPanel("settings")}><MenuIcon api={api} name="settings" /><span>Settings</span></button>\n          </div>';
   if (source.includes(legacyPersona) && source.includes(settingsRowEnd) && !source.includes('vn-menu-persona-row') && !files['persona-menu.ts']) {
     source = 'import { canSelectPersona } from "./persona-menu";\n' + source.replace(legacyPersona, '')
-      .replace('function Menu({ api, onClose, setPanel, settings, onSetting, busy, run }) {', 'function Menu({ api, onClose, setPanel, settings, onSetting, busy, run }) {\n  const personaAvailable = canSelectPersona(api);')
+      .replace(`${menuSignature} {`, `${menuSignature} {\n  const personaAvailable = canSelectPersona(api);`)
       .replace(settingsRowEnd, settingsRowEnd + '\n          <div className="vn-menu-action-row vn-menu-persona-row" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>\n            {personaAvailable && <button className="vn-menu-item vn-menu-persona" onClick={() => { onClose(); api.openPersonaManager(); }}><Icons.UserRound /><span>Persona</span></button>}\n            <button type="button" className="vn-menu-item vn-menu-export" style={{ gridColumn: 2 }} onClick={event => event.stopPropagation()}><Icons.Download /><span>Export</span></button>\n          </div>');
     files['persona-menu.ts'] = personaTemplates['persona-menu.ts']!;
   }

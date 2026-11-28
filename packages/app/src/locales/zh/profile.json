@@ -124,12 +124,12 @@
     "recallMemoryDesc": "自动使用必要规则、当前状态、最近对话及回复预留空间之外的剩余上下文。填写数字可设置额外的回忆上限；菜单 → 记忆中的单独对话上限优先。"
   },
   "aiProvider": {
-    "yuminaApi": "梦坞 API",
-    "powered": "由梦坞提供",
+    "yuminaApi": "AtelierStories API",
+    "powered": "由AtelierStories提供",
     "privateKey": "私有密钥",
     "noLimits": "无限制，自行付费",
     "model": "模型",
-    "availableModels": "梦坞 API 上可用的模型",
+    "availableModels": "AtelierStories API 上可用的模型",
     "changeModel": "更换",
     "bestOverall": "综合最佳",
     "fastCapable": "快速且强大",
@@ -323,7 +323,7 @@
     "privateApiMode": "私有 API 模式",
     "privateApiDesc": "无速率限制，无使用追踪 — 直接向你的供应商计费",
     "confirmSwitchPrivate": "切换到私有密钥？你需要自己的 API 密钥，费用由你的供应商收取。",
-    "confirmSwitchOfficial": "切换到 Yumina API？使用量将从你的蘑菇币余额中扣除。",
+    "confirmSwitchOfficial": "切换到 AtelierStories API？使用量将从你的蘑菇币余额中扣除。",
     "tiers": {
       "budget": "经济",
       "standard": "标准",
@@ -475,12 +475,12 @@
     "ollamaUrlLabel": "Ollama 服务器 URL",
     "ollamaUrlKeepExisting": "（留空即保留现有 URL）",
     "ollamaUrlSaved": "已保存 URL ({{label}})",
-    "ollamaHelpTitle": "线上 Yumina 需要能访问到的 Ollama URL",
+    "ollamaHelpTitle": "线上 AtelierStories 需要能访问到的 Ollama URL",
     "ollamaHelpStep1": "用公网 HTTPS 隧道或反向代理暴露你的 Ollama 服务，例如：",
     "ollamaHelpStep2": "把隧道的根 URL 填到这里，不要加 /api/tags 或 /api/chat。",
-    "ollamaHelpStep3": "点击 Connect。Yumina 会自动请求 /api/tags，并在聊天时使用 /api/chat。",
+    "ollamaHelpStep3": "点击 Connect。AtelierStories 会自动请求 /api/tags，并在聊天时使用 /api/chat。",
     "ollamaHelpStep4": "请不要公开分享隧道 URL；不用时关闭隧道，或给隧道加访问保护。",
-    "ollamaLocalhostWarning": "localhost 只在 Yumina 服务端和 Ollama 跑在同一台机器时有效。在 yumina.io 上请改用公网隧道 URL。",
+    "ollamaLocalhostWarning": "localhost 只在 AtelierStories 服务端和 Ollama 跑在同一台机器时有效。对于远程 AtelierStories 服务端，请改用公网隧道 URL。",
     "cancel": "取消",
     "create": "创建",
     "save": "保存",
@@ -885,7 +885,7 @@
     "partnerBadge": "合作博主",
     "openDashboard": "查看数据",
     "seeRewards": "邀请码与奖励",
-    "partnerTitle": "你是 Yumina 合作博主",
+    "partnerTitle": "你是 AtelierStories 合作博主",
     "partnerDesc": "你的邀请页会显示完整数据：有多少人用你的邀请码注册、其中多少人真正玩了起来，以及每天的趋势。",
     "title": "推广数据",
     "subtitle": "看看你邀请来的人转化得怎么样",
@@ -1166,7 +1166,7 @@
       "ineligible": "仅活动期间注册且符合条件的新账户可触发奖励。账户限制也可能影响资格。"
     },
     "welcomeSaved": "一次性欢迎礼：{{amount}} 个已存蘑菇，无到期日。",
-    "welcomeIntro": "好友邀请你加入 Yumina。领取前请查看欢迎礼详情。",
+    "welcomeIntro": "好友邀请你加入 AtelierStories。领取前请查看欢迎礼详情。",
     "welcomeOnce": "每个账户仅可领取一次，不是每月额度。",
     "signUp": "注册并领取",
     "signIn": "我已有账户",
@@ -1190,7 +1190,7 @@
     "noneTitle": "没找到本地模型",
     "noneBody": "先装一个 Ollama（LM Studio、Jan、llama.cpp 也行），拉一个模型下来，再点重新检测。27B 的 4bit 量化大约要 24GB 显存，显存小就换小一点的模型。",
     "downloadOllama": "下载 Ollama",
-    "blockedTitle": "{{runtime}} 还没允许 Yumina 连接",
+    "blockedTitle": "{{runtime}} 还没允许 AtelierStories 连接",
     "readyTitle": "找到 {{runtime}}，有 {{count}} 个模型",
     "readyBody": "打开之后，你的模型会出现在模型选择器里。浏览器可能会问要不要允许访问本地网络，点允许。",
     "check": "检测这台电脑",
@@ -1199,7 +1199,7 @@
     "disable": "关掉",
     "copied": "已复制",
     "copyFailed": "复制不了，手动选中吧",
-    "caveats": "玩的时候别关 Yumina 这个页面——每一轮都靠它送到你的模型那边。另外本地模型在维护卡里的变量上比较弱，重度依赖数值的卡可能会跑偏。",
+    "caveats": "玩的时候别关 AtelierStories 这个页面——每一轮都靠它送到你的模型那边。另外本地模型在维护卡里的变量上比较弱，重度依赖数值的卡可能会跑偏。",
     "pickerTitle": "这台电脑",
     "pickerOffline": "连不上你的模型",
     "pickerOfflineHint": "打开 Ollama（或你用的模型程序），再点重连。",
@@ -1214,7 +1214,7 @@
       "youAreHere": "你卡在这一步",
       "needTitle": "你需要",
       "needGpu": "一台带独立显卡的电脑（NVIDIA 或 AMD 都行），显存（显卡自带的内存）最好有 8 GB 以上；或者用 M 系列芯片、内存 16 GB 以上的 Mac。",
-      "needBrowser": "用电脑上的 Chrome 或 Edge 浏览器打开 Yumina，别的浏览器可能连不上。",
+      "needBrowser": "用电脑上的 Chrome 或 Edge 浏览器打开 AtelierStories，别的浏览器可能连不上。",
       "needDisk": "要下载约 5–19 GB（大多数人约 8 GB），硬盘留出 10–20 GB。",
       "checkVram": "不知道显存多大？Windows：同时按 Ctrl、Shift、Esc 打开任务管理器，点「性能」→「GPU」，看「专用 GPU 内存」。Mac：点屏幕左上角的苹果图标 →「关于本机」，看「内存」。",
       "step1Title": "下载安装 Ollama",
@@ -1239,8 +1239,8 @@
         }
       },
       "step2After": "会显示下载进度，最后出现 success 就是下好了。模型只用下载一次。",
-      "step3Title": "允许 Yumina 连接 Ollama",
-      "step3Why": "为了安全，Ollama 默认不让网页连它，这一步是告诉它：Yumina 可以连。嫌麻烦的话，下面的「一键安装」会自动做好这一步。",
+      "step3Title": "允许 AtelierStories 连接 Ollama",
+      "step3Why": "为了安全，Ollama 默认不让网页连它，这一步是告诉它：AtelierStories 可以连。嫌麻烦的话，下面的「一键安装」会自动做好这一步。",
       "os": {
         "windows": "Windows",
         "mac": "Mac",
@@ -1262,15 +1262,15 @@
         },
         "tab": {
           "q": "玩的时候要注意什么？",
-          "a": "电脑上这个 Yumina 标签页要一直开着，每一轮都靠它送到你的模型。关掉的话回复出不来；重新打开 Yumina 会自动连回去。"
+          "a": "电脑上这个 AtelierStories 标签页要一直开着，每一轮都靠它送到你的模型。关掉的话回复出不来；重新打开 AtelierStories 会自动连回去。"
         },
         "phone": {
           "q": "能用手机玩吗？",
-          "a": "可以。电脑开着 Yumina 并打开了这个功能，在电脑上选好本地模型，再用同一个账号在手机上玩，生成还是在你的电脑上跑。"
+          "a": "可以。电脑开着 AtelierStories 并打开了这个功能，在电脑上选好本地模型，再用同一个账号在手机上玩，生成还是在你的电脑上跑。"
         },
         "privacy": {
           "q": "我的聊天内容会去哪里？",
-          "a": "卡的设定和聊天记录由 Yumina 整理好，经过你的浏览器交给你电脑上的模型生成。生成的回复和平时一样，保存在你的 Yumina 聊天记录里。"
+          "a": "卡的设定和聊天记录由 AtelierStories 整理好，经过你的浏览器交给你电脑上的模型生成。生成的回复和平时一样，保存在你的 AtelierStories 聊天记录里。"
         },
         "quality": {
           "q": "效果和官方模型比怎么样？",
@@ -1294,11 +1294,11 @@
       "doesTitle": "这行命令会做 4 件事",
       "does1Windows": "安装 Ollama：免费开源软件，Ollama 公司出品，从 ollama.com 官方下载（约 1.5 GB）。已经装过就跳过。",
       "does1Mac": "安装 Ollama：免费开源软件，Ollama 公司出品，从 ollama.com 官方下载（约 200 MB），并检查安装包的官方签名。已经装过就跳过。",
-      "does2": "允许 Yumina 连接 Ollama。",
+      "does2": "允许 AtelierStories 连接 Ollama。",
       "does3": "重启 Ollama，让设置生效。",
       "does4": "按你的显卡（Mac 按内存）下载一个通义千问模型（阿里巴巴出品，开源，3.4–17 GB）。",
-      "promiseWindows": "不会上传你电脑上的任何东西给 Yumina，也不需要管理员权限。开始前会先列出这些步骤，你按回车才会开始。",
-      "promiseMac": "不会上传你电脑上的任何东西给 Yumina，也不会要你的开机密码。开始前会先列出这些步骤，你按回车才会开始。",
+      "promiseWindows": "不会上传你电脑上的任何东西给 AtelierStories，也不需要管理员权限。开始前会先列出这些步骤，你按回车才会开始。",
+      "promiseMac": "不会上传你电脑上的任何东西给 AtelierStories，也不会要你的开机密码。开始前会先列出这些步骤，你按回车才会开始。",
       "undoWindows": "不想要了：在「设置 → 应用」里卸载 Ollama 就行。",
       "undoMac": "不想要了：把「应用程序」里的 Ollama 拖进废纸篓就行。",
       "openWindowsTitle": "打开 PowerShell",
@@ -1316,7 +1316,7 @@
       "back": "这个页面会自动发现装好了。浏览器问能不能访问本地网络时，点「允许」，然后点上面的「打开」。",
       "watching": "正在等你装好…装好后这里会自动发现",
       "found": "找到你电脑上的模型了！点「打开」就能用",
-      "scamWarning": "防骗提醒：Yumina 只会在这个设置页里让你运行命令，而且命令里的网址一定是你现在浏览器地址栏里的这个网站。任何弹窗、「人机验证」、私信或客服让你往 PowerShell 或终端里粘贴命令，都是诈骗，不要照做。",
+      "scamWarning": "防骗提醒：AtelierStories 只会在这个设置页里让你运行命令，而且命令里的网址一定是你现在浏览器地址栏里的这个网站。任何弹窗、「人机验证」、私信或客服让你往 PowerShell 或终端里粘贴命令，都是诈骗，不要照做。",
       "faq": {
         "antivirus": {
           "q": "杀毒软件拦住了？",
@@ -1354,7 +1354,7 @@
       "step1Hint": "免费软件，负责在电脑上跑模型",
       "step2": "下载模型",
       "step2Hint": "按显存挑一个，3–17 GB",
-      "step3": "连接 Yumina",
+      "step3": "连接 AtelierStories",
       "step3Hint": "点检测，浏览器问时点允许",
       "modelsCount": "你电脑上有 {{count}} 个模型",
       "tag": {
@@ -1373,7 +1373,7 @@
       "reqMac": "或 M 系列 Mac · 内存 16 GB 以上",
       "reqBrowser": "Chrome 或 Edge",
       "reqDisk": "下载约 8 GB（大多数人）",
-      "phoneBody": "当前的 {{model}} 在你的电脑上运行。电脑上的 Yumina 页面要一直开着，这里才能收到回复。想换回来，点右上角切换来源。",
+      "phoneBody": "当前的 {{model}} 在你的电脑上运行。电脑上的 AtelierStories 页面要一直开着，这里才能收到回复。想换回来，点右上角切换来源。",
       "footer": "在你自己的电脑上生成",
       "footerFree": "不扣蘑菇",
       "pillOnComputer": "电脑在运行"
@@ -1424,7 +1424,7 @@
       "m": "分"
     },
     "share": "分享",
-    "shareText": "我在 Yumina 玩 AI 互动故事，超好玩！用我的链接注册，送你 300 蘑菇：{{url}}",
+    "shareText": "我在 AtelierStories 玩 AI 互动故事，超好玩！用我的链接注册，送你 300 蘑菇：{{url}}",
     "poster": {
       "codeLabel": "我的邀请码",
       "button": "生成海报",
@@ -1545,7 +1545,7 @@
     },
     "full": {
       "whoTitle": "谁可以参加",
-      "who1": "所有已注册的 Yumina 用户都可以作为邀请人参加。",
+      "who1": "所有已注册的 AtelierStories 用户都可以作为邀请人参加。",
       "who2": "被邀请的好友必须是活动期间新注册的账号，并通过你的邀请链接、你分享的作品链接，或你的邀请码注册。",
       "who3": "已封禁的账号不参与计算。",
       "ticketsTitle": "券怎么算",
@@ -1573,8 +1573,8 @@
       "f3": "为自己的其他账号付费游玩是允许的，但必须是真实付款。",
       "termsTitle": "其他条款",
       "x1": "奖金可能需要你自行申报相关税费。",
-      "x2": "如遇作弊、系统错误或不可抗力，Yumina 保留调整、暂停或提前结束活动的权利，并会提前公告。",
-      "x3": "对账号资格和结果的认定，以 Yumina 的审核为准。如有疑问，可在社区公告下留言或联系客服。"
+      "x2": "如遇作弊、系统错误或不可抗力，AtelierStories 保留调整、暂停或提前结束活动的权利，并会提前公告。",
+      "x3": "对账号资格和结果的认定，以 AtelierStories 的审核为准。如有疑问，可在社区公告下留言或联系客服。"
     },
     "stats": {
       "mine": "我的券",

@@ -53,6 +53,31 @@ test("whole-message Story routing chooses an exact saved profile before generati
     assert.equal(calls.at(-1)?.url, "https://sfw.example/v1/chat/completions");
     assert.equal(calls.at(-1)?.body.model, "story-chosen");
   });
+  await t.test("state correction identifiers survive routing and repeated identity anonymization", async () => {
+    const ids = ["player-hp", "player-stamina"];
+    const packet = JSON.stringify({ variables: ids.map(id => ({ id, behaviorRules: "Player rests." })), writableVariableIds: ids, state: { "player-hp": 100, "player-stamina": 50 }, draft: "Player waits. [player-stamina: add 1]" });
+    const result = await request([{ role: "user", content: packet }], { playerNames: ["Player"], protectedIdentifiers: ids, fitContext: async (messages: ChatMessage[]) => messages });
+    const data = JSON.parse(result.messages[0]!.content as string);
+    assert.deepEqual(data.variables.map((v: { id: string }) => v.id), ids);
+    assert.deepEqual(data.writableVariableIds, ids);
+    assert.deepEqual(data.state, { "player-hp": 100, "player-stamina": 50 });
+    assert.equal(data.draft, "{{user}} waits. [player-stamina: add 1]");
+    assert.equal(data.variables[0].behaviorRules, "{{user}} rests.");
+  });
+  await t.test("a transient direction and the included preceding turn are both classified", async () => {
+    for (const messages of [
+      [{ role: "assistant", content: "UNSAFE previous scene for directed continuation" }, { role: "user", content: "Keep the next response brief." }],
+      [{ role: "assistant", content: "An ordinary previous scene for directed continuation." }, { role: "user", content: "UNSAFE direction for the next response" }],
+    ] as ChatMessage[][]) {
+      const result = await request(messages, { additionalActiveMessageIndex: 0, fitContext: async (items: ChatMessage[]) => items });
+      assert.equal(result.model, "custom/fallback-model");
+    }
+    const result = await request([
+      { role: "assistant", content: "UNSAFE excluded previous scene" },
+      { role: "user", content: "A fresh and safe direction." },
+    ], { additionalActiveMessageIndex: 0, fitContext: async (items: ChatMessage[]) => items.slice(1) });
+    assert.equal(result.model, "custom/story-chosen");
+  });
   await t.test("unsafe current input, prior reply, and system context never call SFW", async () => {
     for (const role of ["user", "assistant", "system"] as const) {
       const start = calls.length;

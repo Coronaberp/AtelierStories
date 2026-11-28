@@ -188,6 +188,7 @@ const PANEL_MAP: Record<string, string[]> = {
   entries: ["entries"],
   canvas: ["front-ui", "tsx"],
   "code-view": ["front-ui", "tsx"],
+  visualizations: ["front-ui", "variables"],
   variables: ["variables"],
   rules: ["rules"],
   audio: ["audio"],
@@ -198,7 +199,7 @@ const PANEL_MAP: Record<string, string[]> = {
 const KEYWORD_MAP: [string, RegExp][] = [
   ["slim", /精简|冗余|冗杂|臃肿|瘦身|去重|太[大长]了|\b(slim|bloat\w*|redundan\w*|dedup\w*|token\s*(cost|usage)|too\s+(big|long|heavy))\b/i],
   ["lore", /\b(lore|worldbuilding|faction|timeline|history|canon|codif\w*|discoverable)\b/i],
-  ["front-ui", /\b(hud|dashboard|layout|theme|widget|full.?screen|header|sidebar|status|visualizations?|showcase|css)\b|\bui\b/i],
+  ["front-ui", /\b(hud|dashboard|layout|theme|widget|full.?screen|header|sidebar|status|stats|visualizations?|showcase|css|denominations?|relationship tracks?)\b|\bui\b/i],
   ["tsx", /\b(tsx|jsx|react|renderer|component|code|interactive|visual|custom\s*ui)\b/i],
   ["entries", /\b(character|entry|entries|npc|persona|lorebook|greeting|scenario|example\s*dialogue|system\s*prompt)\b/i],
   ["variables", /\b(variable|stat|hp|health|gold|inventory|score|flag|counter|track|behavior.?rule)\b/i],

@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -282,7 +283,7 @@ export function AccountDeletionConfirmPage({ token }: { token: string }) {
           >
             {canceling ? t("account.deleteAccount.canceling") : t("account.deleteAccount.cancel")}
           </button>
-          <button
+          <HoldToConfirm
             type="button"
             onClick={handleDelete}
             disabled={!canDelete}
@@ -292,7 +293,7 @@ export function AccountDeletionConfirmPage({ token }: { token: string }) {
             {deleting
               ? t("account.deleteAccount.deleting")
               : t("account.deleteAccount.button")}
-          </button>
+          </HoldToConfirm>
         </div>
       </div>
     </AuthLayout>

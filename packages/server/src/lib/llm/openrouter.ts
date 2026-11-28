@@ -329,7 +329,7 @@ function isProviderTermsError(status: number, body: string): boolean {
 }
 
 /** OpenRouter's account-wide daily cap on the free-models pool, which backs
- *  `openrouter/free` (Yumina Free). Observed in prod as:
+ *  `openrouter/free` (AtelierStories Free). Observed in prod as:
  *    429 "Rate limit exceeded: free-models-per-day-high-balance."
  *  The cap is per-ACCOUNT, not per-user, so once it trips every free player is
  *  locked out for the rest of the UTC day — retrying the same model can never
@@ -685,11 +685,11 @@ export class OpenRouterProvider implements LLMProvider {
     const requestBody: Record<string, unknown> = {
         model: params.model,
         messages: serialized,
-        max_tokens: effectiveMaxTokens(
+        ...(!params.omitMaxTokens && { max_tokens: effectiveMaxTokens(
           params.maxTokens,
           params.disableReasoning ? backgroundReasoningEffort(params.model) : params.reasoningEffort,
           params.model,
-        ),
+        ) }),
         temperature: clampTemperatureForModel(params.model, params.temperature),
         stream: true,
         // Only on tool-free (chat) requests — see CONTEXT_COMPRESSION_PLUGIN note.
@@ -735,7 +735,7 @@ export class OpenRouterProvider implements LLMProvider {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://yumina.app",
-        "X-Title": "Yumina",
+        "X-Title": "AtelierStories",
         // Attach routing metadata (attempts[], selected endpoint) to responses —
         // including error responses — so failures can name the provider that
         // caused them (see extractFailedProviderSlug).
@@ -1040,11 +1040,11 @@ export class OpenRouterProvider implements LLMProvider {
     const requestBody: Record<string, unknown> = {
           model: params.model,
           messages: serialized,
-          max_tokens: effectiveMaxTokens(
+          ...(!params.omitMaxTokens && { max_tokens: effectiveMaxTokens(
             params.maxTokens,
             params.disableReasoning ? backgroundReasoningEffort(params.model) : params.reasoningEffort,
             params.model,
-          ),
+          ) }),
           temperature: clampTemperatureForModel(params.model, params.temperature),
           stream: false,
           // Only on tool-free (chat) requests — see CONTEXT_COMPRESSION_PLUGIN note.
@@ -1081,7 +1081,7 @@ export class OpenRouterProvider implements LLMProvider {
           Authorization: `Bearer ${this.apiKey}`,
           "Content-Type": "application/json",
           "HTTP-Referer": "https://yumina.app",
-          "X-Title": "Yumina",
+          "X-Title": "AtelierStories",
           // See streaming path — lets error responses name the failing provider.
           "X-OpenRouter-Metadata": "enabled",
         },
@@ -1374,7 +1374,7 @@ export function avoidClaudePrefill(
  * "role 'system' must follow a 'user' message …; must precede an 'assistant'
  * message or end the array".
  *
- * Yumina's prompt assembly breaks that routinely: the format block is pushed as
+ * AtelierStories’ prompt assembly breaks that routinely: the format block is pushed as
  * system right after the newest user turn, and post-history entries authored
  * with `apiRole: "user"` (the CoT-bypass preset) then follow it — leaving a
  * system message with a user after it. On Claude 4.x that has always been fine,

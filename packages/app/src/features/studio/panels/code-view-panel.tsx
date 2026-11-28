@@ -226,7 +226,7 @@ function RootComponentCodeView() {
           {safeActiveFile !== entryFile && (
             <button
               onClick={async () => {
-                if (!(await confirmAction(t("studio.codeView.confirmDelete")))) return;
+                if (!(await confirmAction(t("studio.codeView.confirmDelete"), { tone: "destructive" }))) return;
                 const newFiles = { ...files };
                 delete newFiles[safeActiveFile];
                 updateRootComponent({ files: newFiles });

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import type { ComponentProps, ReactNode } from "react";
 import { AlertTriangle, ArrowLeftRight, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +28,7 @@ interface ConfirmDialogProps {
   onConfirm: () => void | Promise<void>;
   busy?: boolean;
   tone?: "destructive" | "warning" | "action";
+  intent?: ComponentProps<typeof HoldToConfirm>["intent"];
   contentClassName?: string;
   overlayClassName?: string;
   portalContainer?: HTMLElement | null;
@@ -50,6 +52,7 @@ export function ConfirmDialog({
   onConfirm,
   busy = false,
   tone = "destructive",
+  intent,
   contentClassName,
   overlayClassName,
   portalContainer,
@@ -73,7 +76,7 @@ export function ConfirmDialog({
         overlayClassName={overlayClassName}
         portalContainer={portalContainer}
         portalClassName={portalClassName}
-        className={cn("gap-5 border-white/10 bg-[#17181D] p-5 sm:p-6", contentClassName)}
+        className={cn("gap-0 p-0", contentClassName)}
       >
         <DialogHeader className="pr-12 text-left">
           <div className="flex items-center gap-3">
@@ -85,6 +88,8 @@ export function ConfirmDialog({
             </div>
             <DialogTitle className="text-xl leading-tight text-foreground">{title}</DialogTitle>
           </div>
+        </DialogHeader>
+        <div className="grid min-w-0 gap-5 px-5 pb-[calc(1.25rem+var(--mobile-safe-bottom))] pt-5 sm:pb-5">
           {descriptionHtml ? (
             <DialogDescription
               className="pt-1 leading-relaxed text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground"
@@ -95,8 +100,6 @@ export function ConfirmDialog({
               <div className="pt-1 text-sm leading-relaxed text-muted-foreground">{description}</div>
             </DialogDescription>
           ) : null}
-        </DialogHeader>
-
         {item && (
           <div className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.035] p-3">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/[0.04] text-lg font-semibold text-muted-foreground">
@@ -149,22 +152,23 @@ export function ConfirmDialog({
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={busy}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-sm font-semibold text-foreground transition-colors hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#17181D] disabled:opacity-50 sm:flex-none"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-sm font-semibold text-foreground transition-colors hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50 sm:flex-none"
           >
             {cancelLabel}
           </button>
-          <button
+          <HoldToConfirm requireHold={isDestructive} intent={intent}
             type="button"
             onClick={() => void onConfirm()}
             disabled={!canConfirm}
             className={isDestructive
-              ? "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#17181D] disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
-              : "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-action-primary px-4 text-sm font-semibold text-action-primary-foreground transition-colors hover:bg-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#17181D] disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"}
+              ? "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+              : "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-action-primary px-4 text-sm font-semibold text-action-primary-foreground transition-colors hover:bg-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"}
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {confirmLabel}
-          </button>
+          </HoldToConfirm>
         </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

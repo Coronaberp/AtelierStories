@@ -19,6 +19,12 @@ test("chat references use canonical owned storage keys rather than supplied URLs
   assert.deepEqual(latestStudioImageReferences(owner, [...messages, { role: "user", content: "A new request without references" }]), []);
 });
 
+test("converted Studio upload keys are valid references and remain owner-scoped", () => {
+  const converted = { ...upload, key: `${key}.lossless.webp`, mimeType: "image/webp" };
+  assert.equal(normalizeStudioChatReferences(owner, [converted])[0]!.key, converted.key);
+  assert.throws(() => normalizeStudioChatReferences("other", [converted]), /own uploaded images/);
+});
+
 test("text-only selected agents can retain references for the independent image helper", () => {
   const [ref] = normalizeStudioChatReferences(owner, [upload]);
   const messages = [{ role: "user" as const, content: [{ type: "text" as const, text: "Make this blue" }, { type: "image_url" as const, image_url: { url: ref!.url } }] }];

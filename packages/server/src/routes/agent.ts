@@ -2781,7 +2781,7 @@ export async function runAgentLoop(params: AgentLoopParams, stream: {
         let streamedTextLength = 0;
 
         try {
-          if (!replay && model !== "codex/gpt-6-luna" && !model.startsWith("custom/") && getCatalogImageSupport(model) === undefined
+          if (!replay && model !== "codex/gpt-6.2-astra" && !model.startsWith("custom/") && getCatalogImageSupport(model) === undefined
             && llmMessages.some(message => typeof message.content !== "string" && message.content.some(part => part.type === "image_url"))) {
             await ensureOpenRouterCatalog();
           }
@@ -3242,7 +3242,9 @@ export async function runAgentLoop(params: AgentLoopParams, stream: {
           const askArgs = parseToolArgs(ask.function.arguments);
           const question = typeof askArgs.question === "string" ? askArgs.question.trim().slice(0, 1200) : "";
           const rationale = typeof askArgs.rationale === "string" ? askArgs.rationale.trim().slice(0, 400) : "";
-          const options = Array.isArray(askArgs.options) ? askArgs.options.flatMap((option: unknown) => {
+          const options = askArgs.purpose === "action_approval"
+            ? [{ label: "Apply the proposed changes" }, { label: "Keep discussing", description: "Leave the story as it is." }]
+            : Array.isArray(askArgs.options) ? askArgs.options.flatMap((option: unknown) => {
             if (!option || typeof option !== "object" || Array.isArray(option)) return [];
             const value = option as Record<string, unknown>;
             if (typeof value.label !== "string" || !value.label.trim()) return [];
@@ -4125,7 +4127,7 @@ export async function runAgentLoop(params: AgentLoopParams, stream: {
         }
       }
       if (reservationId) await releaseStudioCreditReservation(userId, reservationId).catch(() => {});
-      if (model === "codex/gpt-6-luna") {
+      if (model === "codex/gpt-6.2-astra") {
         const [savedRun] = await db.select({ status: agentRuns.status }).from(agentRuns)
           .where(and(eq(agentRuns.id, runId), eq(agentRuns.userId, userId), eq(agentRuns.worldId, params.worldId))).catch(() => []);
         if (savedRun?.status !== "awaiting_approval") await stopCodexConversation(`studio:${userId}:${params.worldId}:${params.conversationId}`, runId);

@@ -1,23 +1,26 @@
+import { createPortal } from "react-dom";
+import { StatsLauncher } from "./stats-launcher";
+import { StoryMemoryLauncher } from "./story-memory-launcher";
+import modelGlyph from "./model-selection.svg?raw";
 import { displayPersonaText } from "../../src/lib/persona-profile";
+import { renderChatChoiceInline } from "../../src/lib/chat-markdown";
 import { readChatImages, pastedImageFiles, chatImageCopy } from "../../src/lib/chat-image-input";
 import { PLAY_MODELS, type ChatImageInput } from "@yumina/shared";
 import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import {
   Send,
-  ImagePlus,
   Square,
   Plus,
   X,
   RotateCcw,
   FastForward,
-  User,
   Share2,
   GitBranch,
+  BookOpen,
   ArrowUp,
   ListTree,
   Loader2,
   Check,
-  ShieldCheck,
 } from "lucide-react";
 import {
   useYumina,
@@ -25,11 +28,7 @@ import {
   type BranchContext,
   type BranchNode,
 } from "../sandbox-context";
-import { ModelTrigger } from "./model-picker-modal";
 import { makeChatT } from "./i18n";
-import { SlotOutlet, useToolMenuCount } from "../extensions/registry";
-import { ComposerToolMenu, useIsNarrow } from "./composer-tool-menu";
-import { StoryMemoryLauncher } from './story-memory-launcher';
 import { postToParentWindow, wrapMessage } from "../protocol";
 import {
   clampComposerMessage,
@@ -37,10 +36,22 @@ import {
   MAX_USER_MESSAGE_CHARS,
 } from "../../src/lib/composer-message-limit";
 
+// Older choices may arrive as plain action summaries without roleplay markup.
+function formatPlayerChoice(choice: string) {
+  if (/[*_`~\\<>［「『“"«\[]/u.test(choice)) return choice;
+  const speech = /[?？]$/u.test(choice.trim());
+  return speech ? `"${choice}"` : `*${choice}*`;
+}
+
 // How long to sit on keystrokes before mirroring the draft to the host. Long
 // enough that a fast typist doesn't generate a postMessage per character, short
 // enough that a reload arriving mid-sentence still finds the text.
 const COMPOSER_DRAFT_SYNC_MS = 400;
+
+const composerShortcuts = [
+  { command: "Player name", text: "{{user}}", cursor: 8, description: "Insert the player’s name" },
+  { command: "Model note", text: "((note: ))", cursor: 8, description: "Add a hidden model note" },
+];
 
 export function MessageInput() {
   const api = useYumina();
@@ -53,7 +64,6 @@ export function MessageInput() {
     continueLastMessage,
     restartChat,
     clearPendingChoices,
-    openPersonaManager,
     openModelPicker,
     openSessionManager,
     sharePlaythrough,
@@ -69,6 +79,12 @@ export function MessageInput() {
     && api.mode !== "guest-preview";
 
   const [content, setContent] = useState("");
+  const [headerMount, setHeaderMount] = useState<HTMLElement | null>(null);
+  const [choicesMount, setChoicesMount] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setHeaderMount(document.getElementById("classic-chat-tools"));
+    setChoicesMount(document.getElementById("classic-chat-choices"));
+  }, [api.sessionId, messages?.length]);
   const [images, setImages] = useState<ChatImageInput[]>([]);
   const imagesRef = useRef(images);
   imagesRef.current = images;
@@ -128,14 +144,6 @@ export function MessageInput() {
   const composingRef = useRef(false);
   const actionsRef = useRef<HTMLDivElement>(null);
   const branchRef = useRef<HTMLDivElement>(null);
-  // On a narrow toolbar (mobile / split desktop) collapse the model pill and
-  // the extension buttons into one menu so they don't crowd the send button.
-  // Only when there IS a launchable tool to collapse — otherwise keep the plain
-  // inline model pill.
-  const toolbarRef = useRef<HTMLDivElement>(null);
-  const isNarrow = useIsNarrow(toolbarRef, 520);
-  const toolMenuCount = useToolMenuCount();
-  const collapseTools = isNarrow && (toolMenuCount > 0 || !!api.sessionId);
   // Stash of the text we just sent, so a failed send can restore it to the
   // composer (creator feedback 2026-05-31: "don't swallow my message").
   const lastSentRef = useRef<string | null>(null);
@@ -193,9 +201,12 @@ export function MessageInput() {
 
   const handleSend = useCallback(() => {
     const trimmed = content.trim();
-    if (!trimmed && !images.length) return;
     if (readingImages || incompatibleImages) return;
     if (generationBlocked) return;
+    if (!trimmed && !images.length) {
+      if (messages?.length) continueLastMessage();
+      return;
+    }
     lastSentRef.current = trimmed;
     lastImagesRef.current = images;
     sendMessage(trimmed, images);
@@ -203,23 +214,62 @@ export function MessageInput() {
     setContent("");
     // Height resets itself: the CSS auto-grow wrapper shrinks to one line once
     // `content` is empty (no manual style write, so no forced reflow).
-  }, [content, images, readingImages, incompatibleImages, generationBlocked, sendMessage]);
+  }, [content, images, readingImages, incompatibleImages, generationBlocked, messages?.length, continueLastMessage, sendMessage]);
 
-  const handleChoiceClick = useCallback(
-    (choice: string) => {
-      if (generationBlocked) return;
-      lastSentRef.current = choice;
-      lastImagesRef.current = [];
-      sendMessage(choice);
-      setContent("");
-    },
-    [generationBlocked, sendMessage]
-  );
+  const [composerFocused, setComposerFocused] = useState(false);
+  const [caret, setCaret] = useState(-1);
+  const [shortcutIndex, setShortcutIndex] = useState(0);
+  const [dismissedDraft, setDismissedDraft] = useState<string | null>(null);
+  const [paletteCaret, setPaletteCaret] = useState<number | null>(null);
+  const prefix = caret >= 0 && dismissedDraft !== content
+    ? /(?:\{\{[a-z]*|\(\([a-z]*)$/i.exec(content.slice(0, caret))?.[0] : undefined;
+  const matches = prefix ? composerShortcuts.filter(item => item.text.startsWith(prefix.toLowerCase()))
+    : caret >= 0 && paletteCaret === caret ? composerShortcuts : [];
+  const activeShortcut = Math.min(shortcutIndex, matches.length - 1);
+  function insertShortcut(item: typeof composerShortcuts[number], fromTouchBar = false) {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const end = textarea.selectionEnd;
+    const start = textarea.selectionStart - (fromTouchBar ? 0 : prefix?.length ?? 0);
+    setPaletteCaret(null);
+    const next = content.slice(0, start) + item.text + content.slice(end);
+    if (next.length > MAX_USER_MESSAGE_CHARS) return;
+    setContent(next);
+    setDismissedDraft(next);
+    const position = start + item.cursor;
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(position, position);
+    });
+  }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== "Enter") return;
+
     // Never send while a pinyin/CJK candidate is being composed — Enter commits it.
     if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === "Space") {
+      e.preventDefault();
+      const position = e.currentTarget.selectionStart;
+      setCaret(position);
+      setPaletteCaret(position);
+      setDismissedDraft(null);
+      setShortcutIndex(0);
+      return;
+    }
+    if (matches.length && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setShortcutIndex((activeShortcut + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length);
+        return;
+      }
+      if (e.key === "Escape") { e.preventDefault(); setPaletteCaret(null); setDismissedDraft(content); return; }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        insertShortcut(matches[activeShortcut]!);
+        return;
+      }
+    }
+    if (e.key !== "Enter") return;
     // Match Settings and the host composer: touch support alone also includes laptops.
     const isTouchPrimary = typeof window.matchMedia === "function"
       && window.matchMedia("(pointer: coarse)").matches;
@@ -253,10 +303,6 @@ export function MessageInput() {
     setActionsOpen(false);
   }, [generationBlocked, continueLastMessage]);
 
-  const handleOpenPersona = useCallback(() => {
-    setActionsOpen(false);
-    openPersonaManager();
-  }, [openPersonaManager]);
 
   const handleSharePlaythrough = useCallback(() => {
     setActionsOpen(false);
@@ -429,19 +475,23 @@ export function MessageInput() {
 
   if (readOnly || (!canSendMessage && !storyBlocked)) return null;
 
+  const renderAt = (node: ReactNode, target: HTMLElement | null) => target ? createPortal(node, target) : node;
+  const composerHint = api.modelFallback ? modelFallbackText(api.language, "waiting")
+    : isStreaming ? t("generating") : pendingChoices.length ? t("choiceHint") : t("placeholder");
+
   return (
-    <div className="play-composer-shell shrink-0">
+    <div className="play-composer-shell classic-composer shrink-0">
       <div className="play-composer-inner w-full min-w-0">
         {/* Choice buttons */}
-        {pendingChoices.length > 0 && !isStreaming && !storyBlocked && (
+        {pendingChoices.length > 0 && !content && !isStreaming && !storyBlocked && renderAt(
           <div className="play-choice-row mb-2 flex flex-wrap items-center gap-1.5">
             {pendingChoices.map((choice, i) => (
               <button
                 key={i}
-                onClick={() => handleChoiceClick(choice)}
-                className="play-choice-chip rounded-lg border border-border/50 bg-accent px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
+                onClick={() => { setContent(clampComposerMessage(displayPersonaText(formatPlayerChoice(choice), api.user?.name))); textareaRef.current?.focus(); }}
+                className="play-choice-chip min-w-0 flex-1 whitespace-normal text-left rounded-full border border-border/50 bg-accent px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
               >
-                {displayPersonaText(choice, api.user?.name)}
+                <span dangerouslySetInnerHTML={{ __html: renderChatChoiceInline(displayPersonaText(formatPlayerChoice(choice), api.user?.name)) }} />
               </button>
             ))}
             <button
@@ -452,7 +502,7 @@ export function MessageInput() {
               <X className="h-3 w-3" />
             </button>
           </div>
-        )}
+        , choicesMount)}
 
         {/* Glass reply bar card.
             No `overflow-hidden`: the "+" actions menu opens upward (absolute
@@ -494,17 +544,38 @@ export function MessageInput() {
             {imageText(imageError ?? "unsupported")}
             {incompatibleImages && <button type="button" onClick={openModelPicker} className="ml-2 text-primary underline">{imageText("choose")}</button>}
           </div>}
+          {composerFocused && !matches.length && <div className="classic-touch-shortcuts" role="group" aria-label="Writing shortcuts">
+            {composerShortcuts.map(item => <button key={item.command} type="button"
+              onPointerDown={event => event.preventDefault()} onClick={() => insertShortcut(item, true)}>
+              <span aria-hidden="true">{item.command === "Player name" ? "@" : "✎"}</span>
+              {item.command === "Player name" ? api.user?.name || "Player name" : "Model note"}
+            </button>)}
+          </div>}
+          {matches.length > 0 && <div className="classic-shortcuts" id="classic-composer-shortcuts" role="listbox" aria-label="Writing shortcuts">
+            {matches.map((item, index) => <button key={item.command} type="button" role="option" tabIndex={-1}
+              id={`classic-shortcut-${index}`} aria-selected={activeShortcut === index}
+              onMouseDown={event => event.preventDefault()} onClick={() => insertShortcut(item)}>
+              <strong>{item.command}</strong><span>{item.description}</span><code>{item.text}</code>
+            </button>)}
+          </div>}
           {/* Textarea — full width. The wrapper grows to a hidden text replica
               (data-replicated-value) so the textarea auto-sizes via CSS only —
               no per-keystroke scrollHeight read / forced reflow. Padding, font
               size and wrapping are set on both textarea and replica in CSS
               (.play-composer-grow) so they measure identically. */}
-          <div className="play-composer-grow" data-replicated-value={content}>
+          <div className="play-composer-grow" data-replicated-value={content || composerHint}>
             <textarea
               ref={textareaRef}
               value={content}
               maxLength={MAX_USER_MESSAGE_CHARS}
-              onChange={(e) => setContent(clampComposerMessage(e.target.value))}
+              aria-autocomplete="list"
+              aria-controls={matches.length ? "classic-composer-shortcuts" : undefined}
+              aria-activedescendant={matches.length ? `classic-shortcut-${activeShortcut}` : undefined}
+              aria-keyshortcuts="Control+Space"
+              onFocus={() => setComposerFocused(true)}
+              onBlur={() => { setComposerFocused(false); setPaletteCaret(null); setCaret(-1); }}
+              onSelect={e => setCaret(e.currentTarget.selectionStart === e.currentTarget.selectionEnd ? e.currentTarget.selectionStart : -1)}
+              onChange={e => { setPaletteCaret(null); setContent(clampComposerMessage(e.target.value)); setCaret(e.target.selectionStart); setShortcutIndex(0); setDismissedDraft(null); }}
               onKeyDown={handleKeyDown}
               onPaste={e => {
                 const files = pastedImageFiles(e.clipboardData.items);
@@ -514,13 +585,7 @@ export function MessageInput() {
               }}
               onCompositionStart={() => { composingRef.current = true; }}
               onCompositionEnd={() => { composingRef.current = false; }}
-              placeholder={
-                api.modelFallback ? modelFallbackText(api.language, "waiting") : isStreaming
-                  ? t("generating")
-                  : pendingChoices.length > 0
-                    ? t("choiceHint")
-                    : t("placeholder")
-              }
+              placeholder={composerHint}
               // NOT disabled while streaming: disabling forcibly blurs the
               // textarea, which slams the phone keyboard shut on every send
               // (and each close/open cycle is a viewport resize — the exact
@@ -533,83 +598,34 @@ export function MessageInput() {
           </div>
 
           {/* Bottom row: + button (left) | send (right) */}
-          <div ref={toolbarRef} className="play-composer-toolbar px-3 pb-2.5">
+          <div className="play-composer-toolbar px-3 pb-2.5">
             {/* Left: actions menu + model trigger */}
             <div className="play-composer-actions flex items-center gap-1">
-              <div ref={actionsRef} className="relative">
+              {renderAt(<div ref={actionsRef} className="relative">
                 <button
                   onClick={() => setActionsOpen((v) => !v)}
                   className="play-composer-icon-button hover-surface rounded-lg text-foreground/70 hover:text-foreground transition-colors"
-                  title={t("actions")}
+                  title="Story tools" aria-label="Story tools" aria-expanded={actionsOpen}
                 >
-                  <Plus className="h-4 w-4" />
+                  <span aria-hidden="true">•••</span>
                 </button>
-                {actionsOpen && (
-                  /* Row padding + icon size are em-based so Android textZoom
-                     (which inflates text but not rem/px boxes) scales the whole
-                     row with the text. ~45px rows at 16px type. */
-                  <div className="absolute bottom-full left-0 z-50 mb-1 min-w-[230px] overflow-hidden rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-md">
-                    {api.sessionId && !api.readOnly && <button type="button" onClick={() => { setActionsOpen(false); api.showContentFlags(); }} className="flex w-full items-center gap-3 rounded-md px-3.5 py-[0.65em] text-base text-foreground/80 transition-colors hover:bg-accent"><ShieldCheck className="h-[1.15em] w-[1.15em]" />Content flags</button>}
-                    <button
-                      onClick={handleContinue}
-                      className="flex w-full items-center gap-3 rounded-md px-3.5 py-[0.65em] text-base text-foreground/80 transition-colors hover:bg-accent"
-                    >
-                      <FastForward className="h-[1.15em] w-[1.15em]" />
-                      {t("continue")}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setActionsOpen(false);
-                        setConfirmRestart(true);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-md px-3.5 py-[0.65em] text-base text-foreground/80 transition-colors hover:bg-accent"
-                    >
-                      <RotateCcw className="h-[1.15em] w-[1.15em]" />
-                      {t("restartChat")}
-                    </button>
-                    <div className="my-1 h-px bg-border" />
-                    <button
-                      onClick={handleOpenPersona}
-                      className="flex w-full items-center gap-3 rounded-md px-3.5 py-[0.65em] text-base text-foreground/80 transition-colors hover:bg-accent"
-                    >
-                      <User className="h-[1.15em] w-[1.15em]" />
-                      {t("persona")}
-                    </button>
-                    {(messages?.length ?? 0) > 0 && (
-                      <button
-                        onClick={handleSharePlaythrough}
-                        className="flex w-full items-center gap-3 rounded-md px-3.5 py-[0.65em] text-base text-foreground/80 transition-colors hover:bg-accent"
-                      >
-                        <Share2 className="h-[1.15em] w-[1.15em]" />
-                        {t("sharePlaythrough")}
-                      </button>
-                    )}
-                    <button
-                      onClick={handleOpenBranch}
-                      className="flex w-full items-center gap-3 rounded-md px-3.5 py-[0.65em] text-base text-foreground/80 transition-colors hover:bg-accent"
-                    >
-                      <GitBranch className="h-[1.15em] w-[1.15em]" />
-                      {t("branches")}
-                    </button>
+                <div hidden={!actionsOpen} className="classic-menu" onClick={e => { if ((e.target as Element).closest("button")) setActionsOpen(false); }} onKeyDown={e => {
+                  if (e.key === "Escape") { setActionsOpen(false); actionsRef.current?.querySelector("button")?.focus(); }
+                }}>
+                  <button type="button" onClick={() => api.openCardOverview()}><BookOpen size={18} className="text-primary" aria-hidden="true" />Overview</button>
+                  <StatsLauncher /><StoryMemoryLauncher />
+                  <button type="button" onClick={handleOpenBranch}><GitBranch size={18} className="text-primary" aria-hidden="true" />{t("branches")}</button>
+                  <button onClick={() => {setActionsOpen(false);api.openStateGuardSettings();}}><i aria-hidden="true" className="story-tool-icon icon-guard" />State Update Guard</button>
+                  <button onClick={() => {setActionsOpen(false);api.toggleImmersive();}}><i aria-hidden="true" className="story-tool-icon icon-fullscreen" />{api.isImmersive ? "Exit fullscreen" : "Enter fullscreen"}</button>
+                  <button type="button" disabled={api.isStreaming || !messages?.length} onClick={() => document.dispatchEvent(new Event("classic-select-messages"))}><i aria-hidden="true" className="story-tool-icon icon-bulk-delete" />Bulk delete</button>
+                  <button onClick={() => api.navigate("/app/library")}><i aria-hidden="true" className="story-tool-icon icon-exit" />Exit to main menu</button>
                   </div>
-                )}
-              </div>
-
-              <button type="button" onClick={() => void pickImage()} disabled={readingImages}
-                className="play-composer-icon-button hover-surface rounded-lg text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40"
-                aria-label={imageText("add")} title={imageText("add")}>
-                {readingImages ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-              </button>
-              {/* Branch panel — opens upward from the "+" area. Rendered only
-                  while open so the wrapper doesn't add a stray flex gap when
-                  closed; click-outside is scoped to the panel, not the "+" menu
-                  that triggers it. */}
               {branchOpen && (
                 <div ref={branchRef} className="relative">
                   <div
                     role="dialog"
                     aria-label={t("branches")}
-                    className="absolute bottom-full left-0 z-50 mb-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-md"
+                    className="absolute top-full right-0 z-50 mb-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-md"
                   >
                     <div className="max-h-[60vh] overflow-y-auto">
                       {branchLoading && !branchCtx && (
@@ -692,26 +708,21 @@ export function MessageInput() {
                   </div>
                 </div>
               )}
+              </div>, headerMount)}
 
-              {/* Narrow toolbar + at least one extension → collapse the model
-                  pill and extension buttons into a single menu (opens a popover
-                  with the model row + every extension's own settings button).
-                  Wider toolbars keep the inline pills. */}
-              {collapseTools ? (
-                <ComposerToolMenu onOpenModelPicker={openModelPicker} />
-              ) : (
-                <>
-                  <ModelTrigger onClick={openModelPicker} />
-                  <StoryMemoryLauncher />
-                  {/* Installed extensions' composer contributions (e.g. the
-                      session-memory Context button) — see sandbox/extensions/. */}
-                  <SlotOutlet point="chat.composer.toolbar" />
-                </>
-              )}
+              <button type="button" onClick={() => void pickImage()} disabled={readingImages}
+                className="play-composer-icon-button hover-surface rounded-lg text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40"
+                aria-label={imageText("add")} title={imageText("add")}>
+                {readingImages ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              </button>
+
+
+
             </div>
 
             {/* Right: send/stop */}
             <div className="play-composer-send-row flex shrink-0 items-center gap-2">
+              <button className="classic-model" title="Browse models" aria-label="Browse models" onClick={openModelPicker}><span aria-hidden="true" dangerouslySetInnerHTML={{__html:modelGlyph}} /></button>
               {messageLimitState !== "hidden" && (
                 <span
                   aria-live="polite"
@@ -735,9 +746,10 @@ export function MessageInput() {
               ) : (
                 <button
                   onClick={handleSend}
-                  disabled={(!content.trim() && !images.length) || generationBlocked || readingImages || incompatibleImages}
+                  disabled={(!content.trim() && !images.length && !messages?.length) || generationBlocked || readingImages || incompatibleImages}
                   className="play-composer-send flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity disabled:pointer-events-none disabled:opacity-20"
-                  title={t("sendMessage")}
+                  title={t(!content.trim() && !images.length ? "continue" : "sendMessage")}
+                  aria-label={t(!content.trim() && !images.length ? "continue" : "sendMessage")}
                 >
                   <Send className="h-4 w-4" />
                 </button>

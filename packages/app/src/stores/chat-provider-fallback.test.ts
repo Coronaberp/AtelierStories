@@ -71,14 +71,15 @@ async function settled(check: () => boolean) {
 for (const action of ["send", "continue", "regenerate"] as const) {
   test(`${action} retries the same model on the saved backup connection without changing the primary`, async () => {
     if (action === "send") store.getState().sendMessage("Enter");
-    else if (action === "continue") store.getState().continueLastMessage();
-    else store.getState().regenerateMessage(opening.id);
+    else if (action === "continue") store.getState().continueLastMessage(undefined, undefined, "Keep the response brief.");
+    else store.getState().regenerateMessage(opening.id, undefined, undefined, "Keep the response brief.");
     await settled(() => sent.length === 2 && !store.getState().isStreaming);
     assert.equal(sent[0]!.fallbackApiKeyId, undefined);
     assert.equal(sent[1]!.fallbackApiKeyId, "backup");
     assert.equal(sent[1]!.model, "custom/same-model");
     assert.deepEqual(sent[1]!.modelFallback, { requestedModel: "custom/same-model", reason: "capacity", automatic: true, providerChanged: true });
     if (action === "send") assert.equal(sent[1]!.retryMessageId, "player");
+    else assert.equal(sent[0]!.directions, sent[1]!.directions);
     assert.equal(config.getState().selectedModel, "custom/same-model");
     assert.equal(profile.getState().profile!.preferences.activeApiKeyId, "primary");
     assert.equal(store.getState().error, null);

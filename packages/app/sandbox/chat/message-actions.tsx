@@ -1,40 +1,22 @@
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, forwardRef } from "react";
-import { createPortal } from "react-dom";
 import { useBuiltinChat } from "./builtin-chat-context";
+import copyIcon from "./icons/copy.png";
+import branchIcon from "./icons/branch.png";
+import editIcon from "./icons/edit.png";
+import regenerateIcon from "./icons/regenerate.png";
+import revertIcon from "./icons/revert.png";
+import { Check, FastForward, Send, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../src/components/ui/dialog";
+import { HoldToConfirm } from "../../src/components/ui/hold-to-confirm";
+import { useState, useRef, useEffect, useMemo, forwardRef } from "react";
 import { makeChatT } from "./i18n";
+import { MAX_USER_MESSAGE_CHARS } from "../../src/lib/composer-message-limit";
+import { MessageDeleteMorph } from "./message-delete-morph";
 
 interface MessageActionsProps {
   message: { id: string; role: string; content: string };
   isLastAssistant: boolean;
   isLastMessage: boolean;
   onEditStart: () => void;
-}
-
-// Popover sits above the trigger button. We anchor with position:fixed +
-// computed coords so the popover always stays inside the viewport regardless
-// of where the action toolbar lands (assistant bubbles are left-aligned, user
-// bubbles are right-aligned, mobile is narrow). Pure CSS anchoring (left-0 /
-// right-0 on the toolbar) overflows on one side or the other.
-function computePopoverPos(
-  triggerRect: DOMRect,
-  popoverWidth: number,
-  popoverHeight: number,
-  margin = 8,
-) {
-  const viewportWidth = window.innerWidth;
-  // Right-align popover to trigger button by default (destructive buttons
-  // are on the right of the toolbar).
-  let left = triggerRect.right - popoverWidth;
-  // Clamp to viewport.
-  if (left < margin) left = margin;
-  if (left + popoverWidth > viewportWidth - margin) {
-    left = viewportWidth - popoverWidth - margin;
-  }
-  // Place popover above the trigger with an 8px gap. If there isn't room
-  // above, fall back to below.
-  let top = triggerRect.top - popoverHeight - margin;
-  if (top < margin) top = triggerRect.bottom + margin;
-  return { left, top };
 }
 
 export function MessageActions({
@@ -46,73 +28,34 @@ export function MessageActions({
   const api = useBuiltinChat();
   const t = useMemo(() => makeChatT(api.language), [api.language]);
   const [copied, setCopied] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmRevert, setConfirmRevert] = useState(false);
   const [branching, setBranching] = useState(false);
-  // Double-tap lock for regenerate: api.isStreaming flips only after a host
+  const [generationAction, setGenerationAction] = useState<"regenerate" | "continue" | null>(null);
+  const [directions, setDirections] = useState("");
+  const directionsRef = useRef<HTMLTextAreaElement>(null);
+  const directionsComposingRef = useRef(false);
+  // Double-tap lock: api.isStreaming flips only after a host
   // round-trip, so an unguarded fast second tap = two generations, two charges.
   const [regenPending, setRegenPending] = useState(false);
   useEffect(() => {
     if (api.isStreaming) setRegenPending(false);
   }, [api.isStreaming]);
-  const handleRegenerate = () => {
-    if (regenPending || api.isStreaming) return;
+  useEffect(() => {
+    if (generationAction) directionsRef.current?.focus({ preventScroll: true });
+  }, [generationAction]);
+  const handleGeneration = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!generationAction || regenPending || api.isStreaming) return;
     setRegenPending(true);
-    api.regenerateMessage(message.id);
+    const note = directions.trim() || undefined;
+    if (generationAction === "regenerate") api.regenerateMessage(message.id, note);
+    else api.continueLastMessage(note);
+    setGenerationAction(null);
+    setDirections("");
     window.setTimeout(() => setRegenPending(false), 4000);
   };
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const deleteBtnRef = useRef<HTMLButtonElement>(null);
-  const revertBtnRef = useRef<HTMLButtonElement>(null);
-  const [popoverPos, setPopoverPos] = useState<{ left: number; top: number } | null>(null);
-
-  // Compute popover position relative to its trigger when it opens, and
-  // recompute on resize/scroll so it tracks the trigger.
-  useLayoutEffect(() => {
-    const trigger = confirmDelete
-      ? deleteBtnRef.current
-      : confirmRevert
-        ? revertBtnRef.current
-        : null;
-    if (!trigger) {
-      setPopoverPos(null);
-      return;
-    }
-    const update = () => {
-      const triggerRect = trigger.getBoundingClientRect();
-      const el = popoverRef.current;
-      // Use measured size if popover has rendered, else fall back to mins.
-      const width = el?.offsetWidth ?? (confirmRevert ? 220 : 200);
-      const height = el?.offsetHeight ?? 96;
-      setPopoverPos(computePopoverPos(triggerRect, width, height));
-    };
-    update();
-    // Re-measure once after popover renders so we use its actual size.
-    const id = requestAnimationFrame(update);
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      cancelAnimationFrame(id);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-    };
-  }, [confirmDelete, confirmRevert]);
-
-  // Click-outside to dismiss floating confirmations
-  useEffect(() => {
-    if (!confirmDelete && !confirmRevert) return;
-    const handler = (e: MouseEvent) => {
-      if (
-        popoverRef.current &&
-        !popoverRef.current.contains(e.target as Node)
-      ) {
-        setConfirmDelete(false);
-        setConfirmRevert(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [confirmDelete, confirmRevert]);
+  const pendingDelete = useRef(false);
+  const [deleting, setDeleting] = useState(false);
 
   const handleCopy = () => {
     api.copyToClipboard(message.content);
@@ -121,15 +64,20 @@ export function MessageActions({
   };
 
   const handleDelete = async () => {
+    if (pendingDelete.current || api.isStreaming) throw new Error("Delete unavailable");
+    pendingDelete.current = true;
+    setDeleting(true);
     try {
       const ok = await api.deleteMessage(message.id);
-      if (!ok) {
-        api.showToast(t("failedDelete"), "error");
-      }
-    } catch {
+      if (!ok) throw new Error(t("failedDelete"));
+      api.showToast(t("deletedReceipt"), "info");
+    } catch (error) {
       api.showToast(t("failedDelete"), "error");
+      throw error;
+    } finally {
+      pendingDelete.current = false;
+      setDeleting(false);
     }
-    setConfirmDelete(false);
   };
 
   const handleRevert = async () => {
@@ -158,199 +106,59 @@ export function MessageActions({
     }
   };
 
-  const popoverStyle: React.CSSProperties = popoverPos
-    ? { position: "fixed", left: popoverPos.left, top: popoverPos.top }
-    : { position: "fixed", left: -9999, top: -9999 };
-
-  // Popovers are portaled to document.body so they escape chat row and custom
-  // renderer clipping/stacking contexts and stay positioned against the
-  // viewport.
   return (
-    <div className="relative flex items-center gap-0.5">
-      {/* Floating delete confirmation */}
-      {confirmDelete && createPortal(
-        <div
-          ref={popoverRef}
-          style={popoverStyle}
-          className="z-50 min-w-[200px] max-w-[calc(100vw-1rem)] rounded-xl border border-destructive/20 bg-card/95 p-3 shadow-lg backdrop-blur-md"
-        >
-          <p className="text-xs font-medium text-foreground">
-            {t("deleteThisMessage")}
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground/60">
-            {t("deleteWarning")}
-          </p>
-          <div className="mt-2.5 flex justify-end gap-2">
-            <button
-              onClick={() => setConfirmDelete(false)}
-              className="hover-surface h-7 rounded-md px-3 text-xs text-muted-foreground [@media(hover:none)]:min-h-10"
-            >
-              {t("cancel")}
-            </button>
-            <button
-              onClick={handleDelete}
-              className="flex h-7 items-center gap-1 rounded-md bg-destructive/20 px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive/30 active:bg-destructive/30 [@media(hover:none)]:min-h-10"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 6h18" />
-                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-              </svg>{" "}
-              {t("confirmDelete")}
-            </button>
-          </div>
-        </div>,
-        document.body,
-      )}
-
-      {/* Floating revert confirmation */}
-      {confirmRevert && createPortal(
-        <div
-          ref={popoverRef}
-          style={popoverStyle}
-          className="z-50 min-w-[220px] max-w-[calc(100vw-1rem)] rounded-xl border border-destructive/20 bg-card/95 p-3 shadow-lg backdrop-blur-md"
-        >
-          <p className="text-xs font-medium text-foreground">
-            {t("revertThisMessage")}
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground/60">
-            {t("revertWarning")}
-          </p>
-          <div className="mt-2.5 flex justify-end gap-2">
-            <button
-              onClick={() => setConfirmRevert(false)}
-              className="hover-surface h-7 rounded-md px-3 text-xs text-muted-foreground [@media(hover:none)]:min-h-10"
-            >
-              {t("cancel")}
-            </button>
-            <button
-              onClick={handleRevert}
-              className="flex h-7 items-center gap-1 rounded-md bg-destructive/20 px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive/30 active:bg-destructive/30 [@media(hover:none)]:min-h-10"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 7v6h6" />
-                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
-              </svg>{" "}
+    <div className="relative w-full">
+      {confirmRevert && <Dialog open onOpenChange={open => { if (!open) setConfirmRevert(false); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("revertThisMessage")}</DialogTitle>
+            <DialogDescription>{t("revertWarning")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button type="button" className="min-h-11 rounded-lg border border-border px-4" onClick={() => setConfirmRevert(false)}>{t("cancel")}</button>
+            <HoldToConfirm language={api.language} intent="revert" className="min-h-11 rounded-lg bg-destructive px-4 text-destructive-foreground" onClick={handleRevert}>
               {t("confirmRevert")}
-            </button>
-          </div>
-        </div>,
-        document.body,
-      )}
+            </HoldToConfirm>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>}
 
+      <div className="flex flex-wrap items-center gap-0.5">
       {/* Primary actions */}
       <ActionBtn onClick={handleCopy} title={t("copy")}>
         {copied ? (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-primary"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
+          <Check size={14} className="text-primary" />
         ) : (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-          </svg>
+          <ActionIcon src={copyIcon} />
         )}
       </ActionBtn>
 
       <ActionBtn onClick={handleBranch} title={t("branchFromHere")} disabled={branching}>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <line x1="6" y1="3" x2="6" y2="15" />
-          <circle cx="18" cy="6" r="3" />
-          <circle cx="6" cy="18" r="3" />
-          <path d="M18 9a9 9 0 0 1-9 9" />
-        </svg>
+        <ActionIcon src={branchIcon} />
       </ActionBtn>
 
       <ActionBtn onClick={onEditStart} title={t("edit")}>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
-          <path d="m15 5 4 4" />
-        </svg>
+        <ActionIcon src={editIcon} />
       </ActionBtn>
 
       {message.role === "assistant" && isLastAssistant && (
         <ActionBtn
-          onClick={handleRegenerate}
+          onClick={() => setGenerationAction(generationAction === "regenerate" ? null : "regenerate")}
           title={t("regenerate")}
-          disabled={regenPending}
+          disabled={regenPending || api.isStreaming}
+          expanded={generationAction === "regenerate"}
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-            <path d="M16 16h5v5" />
-          </svg>
+          <ActionIcon src={regenerateIcon} />
+        </ActionBtn>
+      )}
+      {message.role === "assistant" && isLastAssistant && (
+        <ActionBtn
+          onClick={() => setGenerationAction(generationAction === "continue" ? null : "continue")}
+          title={t("continue")}
+          disabled={regenPending || api.isStreaming}
+          expanded={generationAction === "continue"}
+        >
+          <FastForward size={14} aria-hidden="true" />
         </ActionBtn>
       )}
 
@@ -360,51 +168,48 @@ export function MessageActions({
       {/* Secondary/destructive actions */}
       {!isLastMessage && (
         <ActionBtn
-          ref={revertBtnRef}
           onClick={() => setConfirmRevert(true)}
           title={t("revertToHere")}
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M3 7v6h6" />
-            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
-          </svg>
+          <ActionIcon src={revertIcon} />
         </ActionBtn>
       )}
-
-      <ActionBtn
-        ref={deleteBtnRef}
-        onClick={() => setConfirmDelete(true)}
-        title={t("delete")}
-        className="hover:text-destructive"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 6h18" />
-          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-        </svg>
-      </ActionBtn>
+      <MessageDeleteMorph
+        disabled={deleting || api.isStreaming}
+        prompt={t("deleteThisMessage")}
+        warning={t("deleteWarning")}
+        deleteLabel={t("confirmDelete")}
+        cancelLabel={t("cancel")}
+        pendingLabel={t("deletingMessage")}
+        doneLabel={t("deletedReceipt")}
+        errorLabel={t("failedDelete")}
+        retryLabel={t("retryDelete")}
+        onConfirm={handleDelete}
+      />
+      </div>
+      {generationAction && <form className="classic-directions" onSubmit={handleGeneration} onKeyDown={event => {
+        if (event.key === "Escape") { event.stopPropagation(); setGenerationAction(null); }
+        if (event.target === directionsRef.current && event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey && !directionsComposingRef.current && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+          event.preventDefault();
+          event.currentTarget.requestSubmit();
+        }
+      }}>
+        <textarea ref={directionsRef} aria-label={t("directionsOptional")} placeholder={t("directionsOptional")}
+          maxLength={MAX_USER_MESSAGE_CHARS} value={directions} onChange={event => setDirections(event.target.value)}
+          onCompositionStart={() => { directionsComposingRef.current = true; }}
+          onCompositionEnd={() => { directionsComposingRef.current = false; }} />
+        <div className="classic-directions-actions">
+          <span className="classic-directions-hint">{t("directionsShortcut")}</span>
+          <button type="button" aria-label={t("cancel")} title={t("cancel")} onClick={() => setGenerationAction(null)}><X size={17} aria-hidden="true" /></button>
+          <button type="submit" aria-label={t(generationAction)} title={t(generationAction)} aria-keyshortcuts="Control+Enter Meta+Enter" disabled={regenPending || api.isStreaming}><Send size={17} aria-hidden="true" /></button>
+        </div>
+      </form>}
     </div>
   );
+}
+
+function ActionIcon({ src }: { src: string }) {
+  return <span aria-hidden="true" className="size-3.5 bg-current" style={{ mask: `url(${src}) center / contain no-repeat` }} />;
 }
 
 const ActionBtn = forwardRef<
@@ -415,13 +220,16 @@ const ActionBtn = forwardRef<
     title: string;
     className?: string;
     disabled?: boolean;
+    expanded?: boolean;
   }
->(function ActionBtn({ children, onClick, title, className, disabled }, ref) {
+>(function ActionBtn({ children, onClick, title, className, disabled, expanded }, ref) {
   return (
     <button
       ref={ref}
       onClick={onClick}
       disabled={disabled}
+      aria-label={title}
+      aria-expanded={expanded}
       title={title}
       className={[
         // play-action-btn: globals.css bumps these to a 40px touch target

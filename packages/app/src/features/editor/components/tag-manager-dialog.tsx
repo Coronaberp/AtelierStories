@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Check, X, Palette, Sparkles } from "lucide-react";
@@ -21,6 +22,7 @@ import {
 
 interface TagManagerDialogProps {
   open: boolean;
+  inline?: boolean;
   onClose: () => void;
 }
 
@@ -29,7 +31,7 @@ interface TagManagerDialogProps {
  * Default tags are read-only (engine relies on them for prompt assembly).
  * Each tag row shows its usage count across entries.
  */
-export function TagManagerDialog({ open, onClose }: TagManagerDialogProps) {
+export function TagManagerDialog({ open, onClose, inline }: TagManagerDialogProps) {
   const { t } = useTranslation("editor");
   const worldDraft = useEditorStore((s) => s.worldDraft);
   const addCustomTag = useEditorStore((s) => s.addCustomTag);
@@ -147,14 +149,7 @@ export function TagManagerDialog({ open, onClose }: TagManagerDialogProps) {
     cancelRename();
   };
 
-  return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("entries.tagManager.title")}</DialogTitle>
-          <DialogDescription>{t("entries.tagManager.description")}</DialogDescription>
-        </DialogHeader>
-
+  const fields = <>
         <div className="mt-2 max-h-[420px] space-y-1 overflow-y-auto pr-1">
           {allTags.map(({ tag, kind }) => {
             const count = tagCounts[tag] ?? 0;
@@ -280,13 +275,13 @@ export function TagManagerDialog({ open, onClose }: TagManagerDialogProps) {
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
-                    <button
+                    <HoldToConfirm
                       onClick={() => handleDelete(tag)}
                       className="rounded p-1 text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
                       title={t("entries.tagManager.delete")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </HoldToConfirm>
                   </div>
                 )}
               </div>
@@ -296,7 +291,7 @@ export function TagManagerDialog({ open, onClose }: TagManagerDialogProps) {
 
         {/* Cleanup unused — only shown when there's something to clean */}
         {unusedCustomTags.length > 0 && (
-          <button
+          <HoldToConfirm
             onClick={handleCleanupUnused}
             className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/[0.06] px-3 py-1.5 text-xs font-medium text-amber-300 transition-colors hover:border-amber-400/60 hover:bg-amber-500/[0.12]"
           >
@@ -304,7 +299,7 @@ export function TagManagerDialog({ open, onClose }: TagManagerDialogProps) {
             {t("entries.tagManager.cleanupUnused", {
               count: unusedCustomTags.length,
             })}
-          </button>
+          </HoldToConfirm>
         )}
 
         {/* New tag creation row — pinned at the bottom */}
@@ -337,6 +332,20 @@ export function TagManagerDialog({ open, onClose }: TagManagerDialogProps) {
           </div>
           <FieldError id="new-tag-error" message={newTagError} />
         </div>
+  </>;
+  if (inline) return open && <section className="card-inline-tags" ref={el => { el?.scrollIntoView({block:"nearest"}); }}>
+    <h3>{t("entries.tagManager.title")}</h3><button type="button" onClick={onClose}>Done managing tags</button>
+    {fields}
+  </section>;
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("entries.tagManager.title")}</DialogTitle>
+          <DialogDescription>{t("entries.tagManager.description")}</DialogDescription>
+        </DialogHeader>
+
+        {fields}
       </DialogContent>
     </Dialog>
   );

@@ -1,4 +1,7 @@
 import { MusicDjSettings } from "../music-dj/settings";
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   useState,
@@ -91,6 +94,11 @@ import {
   type AudiencePreference,
 } from "@yumina/shared";
 import { normalizeVisualStrength } from "@/lib/visual-settings";
+import {
+  ATELIER_WALLPAPERS,
+  normalizeAtelierWallpaperChoice as normalizeWallpaperChoice,
+  type WallpaperChoice,
+} from "@/lib/wallpapers";
 import { AiProviderTab } from "./ai-provider-tab";
 import { AiConfigTab } from "./ai-config-tab";
 import { MemoryEmbeddingsSettings } from "./memory-embeddings";
@@ -114,8 +122,6 @@ import { modelFallbackText } from "@yumina/shared";
 const apiBase = import.meta.env.VITE_API_URL || "";
 
 type ContentLevel = "safe" | "sensitive";
-type WallpaperPreset = "starry-night" | "library-canvas";
-type WallpaperChoice = WallpaperPreset | string;
 type CloudedGlassTexture = "lighter" | "darker" | "cloudy";
 
 interface NotificationPreferences {
@@ -186,10 +192,10 @@ const DEFAULTS: ProfileSettings = {
   cloudedGlassTexture: "cloudy",
   autoFullscreenOnPlay: true,
   worldAudioEnabled: true,
-  discoverWallpaper: "starry-night",
-  profileWallpaper: "starry-night",
-  settingsWallpaper: "starry-night",
-  libraryWallpaper: "library-canvas",
+  discoverWallpaper: "atelier-night",
+  profileWallpaper: "atelier-night",
+  settingsWallpaper: "atelier-night",
+  libraryWallpaper: "atelier-night",
 };
 
 const LANGUAGE_OPTIONS = [
@@ -218,20 +224,6 @@ function normalizeCloudedGlassTexture(
     return "cloudy";
   }
   return DEFAULTS.cloudedGlassTexture;
-}
-
-function isWallpaperPreset(value: unknown): value is WallpaperPreset {
-  return value === "library-canvas" || value === "starry-night";
-}
-
-function normalizeWallpaperChoice(value: unknown, fallback: WallpaperChoice): WallpaperChoice {
-  if (typeof value !== "string") return fallback;
-  if (isWallpaperPreset(value)) return value;
-  if (value.startsWith("@asset:")) return value;
-  if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("/")) {
-    return value;
-  }
-  return fallback;
 }
 
 function loadPrivacySettings(raw: unknown): PrivacySettings {
@@ -326,7 +318,6 @@ function ToggleSwitch({ checked, onChange, label }: { checked: boolean; onChange
   return (
     <label className="relative inline-flex shrink-0 cursor-pointer items-center">
       <Checkbox
-
         className="peer sr-only"
         aria-label={label}
         checked={checked}
@@ -1265,20 +1256,20 @@ function LoginDevicesCard({ currentToken }: { currentToken: string | null }) {
                     </div>
                   </div>
                   {!isCurrent && (
-                    <button
+                    <HoldToConfirm intent="revoke"
                       onClick={() => void handleRevoke(s.token)}
                       disabled={busyToken === s.token || revokingOthers}
                       className="shrink-0 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-400 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {busyToken === s.token ? t("account.loginDevices.signingOut") : t("account.loginDevices.signOutDevice")}
-                    </button>
+                    </HoldToConfirm>
                   )}
                 </div>
               );
             })}
 
             {otherCount > 0 && (
-              <button
+              <HoldToConfirm intent="revoke"
                 onClick={() => void handleRevokeOthers()}
                 disabled={revokingOthers || busyToken !== null}
                 className="w-full rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-400 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40"
@@ -1286,7 +1277,7 @@ function LoginDevicesCard({ currentToken }: { currentToken: string | null }) {
                 {revokingOthers
                   ? t("account.loginDevices.signingOut")
                   : t("account.loginDevices.signOutOthers", { n: otherCount })}
-              </button>
+              </HoldToConfirm>
             )}
 
             <FieldError message={actionError} />
@@ -1788,7 +1779,6 @@ function DeleteAccountCard({ email, username }: { email: string; username: strin
 
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3 text-xs leading-relaxed text-sub">
                 <Checkbox
-
                   checked={acknowledged}
                   onCheckedChange={(checked) => setAcknowledged((checked === true))}
                   className="mt-0.5 h-4 w-4 shrink-0 accent-red-500"
@@ -1807,7 +1797,7 @@ function DeleteAccountCard({ email, username }: { email: string; username: strin
                 >
                   {t("account.deleteAccount.cancel")}
                 </button>
-                <button
+                <HoldToConfirm
                   type="button"
                   onClick={handleRequestDeletion}
                   disabled={!canRequest}
@@ -1817,7 +1807,7 @@ function DeleteAccountCard({ email, username }: { email: string; username: strin
                   {requesting
                     ? t("account.deleteAccount.sending")
                     : t("account.deleteAccount.sendEmail")}
-                </button>
+                </HoldToConfirm>
               </DialogFooter>
             </>
           )}
@@ -2161,15 +2151,9 @@ function BlacklistManager() {
       </Card>
 
       {open && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm animate-in fade-in duration-150"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            className="flex max-h-[80vh] w-full max-w-[520px] flex-col rounded-2xl border border-white/[0.08] bg-card shadow-[0_18px_60px_rgba(0,0,0,0.5)] animate-in fade-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
+        <ModalFrame onDismiss={() => setOpen(false)}>
+        <ModalPanel aria-label={t("privacy.blacklist.title", { defaultValue: "Blacklist" })} overlayClassName="z-[60]" className="flex max-h-[80vh] max-w-[520px] flex-col p-0 gap-0 z-[60]" onClick={(e) => e.stopPropagation()}>
+            <ModalHeader asChild><div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <ShieldOff className="h-4 w-4 text-red-300" />
                 <div>
@@ -2177,14 +2161,14 @@ function BlacklistManager() {
                   <div className="text-[10px] text-muted-foreground/50">{t("privacy.blacklist.subtitle", { defaultValue: "Manage blocked users" })}</div>
                 </div>
               </div>
-              <button
+              <button data-vn-dialog-close="" aria-label={t("common:action.close", "Close")}
                 type="button"
                 onClick={() => setOpen(false)}
                 className="rounded-lg p-1.5 text-muted-foreground/40 transition-colors hover:bg-white/[0.06] hover:text-muted-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
+            </div></ModalHeader>
 
             <div className="flex-1 overflow-y-auto px-5 py-4 scrollbar-hide">
               {loading ? (
@@ -2228,7 +2212,6 @@ function BlacklistManager() {
                           <label key={key} className="flex items-center justify-between gap-3 text-sm text-sub/72">
                             <span>{t(`privacy.blacklist.${labelKey}`, { defaultValue: labelKey })}</span>
                             <Checkbox
-
                               checked={item[key]}
                               onCheckedChange={(checked) => void updateBlock(item.id, { [key]: (checked === true) })}
                               className="h-4 w-4 accent-[#D6A94A]"
@@ -2241,8 +2224,8 @@ function BlacklistManager() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </ModalPanel>
+        </ModalFrame>
       )}
     </>
   );
@@ -2569,7 +2552,6 @@ function WallpaperSection({
       </Card>
 
       <Card id="settings-target-wallpaper-library">
-        <CardIcon icon={ImageIcon} />
         <div className="min-w-0 flex-1 space-y-6">
           <div>
             <div className="font-semibold text-main">{t("wallpaper.library.title")}</div>
@@ -2605,7 +2587,7 @@ function WallpaperSection({
                   )}
                   {t("wallpaper.upload.button")}
                 </button>
-                {imageImport && <ImageImportDialog preserveOriginal crop="none" maxBytes={Infinity} title={t("wallpaper.upload.title")}
+                {imageImport && <ImageImportDialog preserveOriginal maxBytes={Infinity} title={t("wallpaper.upload.title")}
                   onImport={async (files, context) => {
                     if (imageRequest.current !== imageImport || context.signal.aborted) return;
                     await onUploadWallpaper(files[0]!, context);
@@ -2617,8 +2599,7 @@ function WallpaperSection({
 
           <div className="max-w-full overflow-hidden rounded-2xl">
             <div
-              className="grid grid-cols-2 gap-3 sm:flex sm:w-full sm:max-w-full sm:gap-4 sm:overflow-x-auto sm:overflow-y-hidden sm:pb-2 sm:pr-3"
-              style={{ scrollbarWidth: "thin" }}
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4"
             >
               {wallpaperOptions.map((option) => {
                 const assignedPages = wallpaperAssignments.filter((assignment) => assignment.value === option.id);
@@ -2628,10 +2609,11 @@ function WallpaperSection({
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="profile-overview-glass profile-overview-glass--soft group w-full shrink-0 overflow-hidden rounded-2xl border text-left transition-all hover:border-white/16 sm:w-[196px]"
+                        aria-label={option.label}
+                        className="profile-overview-glass profile-overview-glass--soft group h-full min-w-0 w-full overflow-hidden rounded-2xl border text-left transition-all hover:border-white/16"
                       >
                         <div
-                          className="relative h-28 w-full bg-cover bg-center"
+                          className="relative aspect-[3/1] w-full bg-cover bg-center"
                           style={{ backgroundImage: `${option.tint}, url(${option.image})` }}
                         >
                           <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/18 to-transparent" />
@@ -2653,7 +2635,7 @@ function WallpaperSection({
                           </div>
                         </div>
                         <div className="px-3 py-3">
-                          <div className="truncate text-sm font-semibold text-main">{option.label}</div>
+                          <div className="break-words text-sm font-semibold leading-snug text-main">{option.label}</div>
                           <div className="mt-1 line-clamp-2 text-[11px] text-sub">{option.description}</div>
                         </div>
                       </button>
@@ -2769,22 +2751,13 @@ interface WallpaperOption {
 }
 
 function buildWallpaperOptions(assets: UserAsset[], t: ReturnType<typeof useTranslation<"settings">>["t"]): WallpaperOption[] {
-  const builtIns: WallpaperOption[] = [
-    {
-      id: "starry-night",
-      label: t("wallpaper.presets.starryNight.label"),
-      image: "/starry-night-bg.jpg",
-      tint: "linear-gradient(to top, rgba(11,15,25,0.78), rgba(18,18,18,0.28))",
-      description: t("wallpaper.presets.starryNight.description"),
-    },
-    {
-      id: "library-canvas",
-      label: t("wallpaper.presets.libraryCanvas.label"),
-      image: "/libary-bg.jpg",
-      tint: "linear-gradient(to top, rgba(11,15,25,0.72), rgba(18,18,18,0.22))",
-      description: t("wallpaper.presets.libraryCanvas.description"),
-    },
-  ];
+  const builtIns: WallpaperOption[] = ATELIER_WALLPAPERS.map((wallpaper) => ({
+    id: wallpaper.id,
+    label: t(`wallpaper.presets.${wallpaper.translationKey}.label`, { defaultValue: wallpaper.label }),
+    image: wallpaper.image,
+    tint: "linear-gradient(to top, rgba(20,19,18,0.65), transparent)",
+    description: t(`wallpaper.presets.${wallpaper.translationKey}.description`, { defaultValue: wallpaper.description }),
+  }));
 
   const custom = assets.map((asset) => ({
     id: `@asset:${asset.id}`,
@@ -2892,7 +2865,7 @@ function AboutSection() {
             <div className="mt-0.5 text-xs text-sub">{t("about.versionValue")}</div>
             {/* Edition + release, so a bug report can say exactly what is running. */}
             <div className="mt-1 text-[11px] text-sub/60">
-              {edition === "local" ? "Yumina (local)" : "Yumina"} · {release ? release.slice(0, 12) : "dev"}
+              {edition === "local" ? "AtelierStories (local)" : "AtelierStories"} · {release ? release.slice(0, 12) : "dev"}
             </div>
           </div>
         </div>

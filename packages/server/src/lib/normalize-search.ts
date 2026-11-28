@@ -13,7 +13,7 @@
  *
  * Canonical form: simplified Chinese. This is an arbitrary choice; the
  * only hard requirement is that writes and queries agree. Simplified is
- * more common in the Yumina catalog (per the Phase 2 audit, zh worlds
+ * more common in the AtelierStories catalog (per the Phase 2 audit, zh worlds
  * outnumber zh-TW/zh-HK by a wide margin), so fewer characters need to
  * move through the converter on hot paths.
  *

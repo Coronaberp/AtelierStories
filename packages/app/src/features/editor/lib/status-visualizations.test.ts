@@ -3,10 +3,44 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { RootComponent, Variable } from "@yumina/engine";
 import { initialStatusConfig, installStatusVisualization, readStatusConfig, writeStatusConfig } from "./status-visualizations";
-import { defaultStatusCategories, normalizeStatusConfig, statusItems, statusRange, statusValue } from "../../../../../../interfaces/vn/status-data";
+import { defaultStatusCategories, formatStatusCurrency, normalizeStatusConfig, statusItems, statusRange, statusValue } from "../../../../../../interfaces/vn/status-data";
+import { CLASSIC_FILES, switchInterface } from "./interface-presets";
 import * as statusEditor from "./status-visualizations";
 
 const variable = { id: "hp-id", name: "HP", type: "number", defaultValue: 84, min: 0, max: 100 } as Variable;
+
+test("economy visualization decomposes a single balance and preserves units and settings across layouts", () => {
+  for (const [value, expected] of [[0, "0 bronze"], [100, "1 silver"], [101, "1 silver 1 bronze"],
+    [100_000, "1 gold"], [100_101, "1 gold 1 silver 1 bronze"], [-101, "−1 silver 1 bronze"], [1.25, "1.25 bronze"]] as const) {
+    assert.equal(formatStatusCurrency(value), expected);
+  }
+  assert.equal(formatStatusCurrency(undefined), "—");
+  const config = initialStatusConfig([{ ...variable, id: "coins", name: "Copper" }]);
+  assert.equal(config.fields[0]?.format, "currency");
+  assert.equal(formatStatusCurrency(51, { base: "shard", middle: "crest", high: "crown", middleValue: 50, highValue: 5_000 }), "1 crest 1 shard");
+  assert.equal(formatStatusCurrency(200_100_101, { base: "bronze", middle: "silver", high: "gold", middleValue: 100,
+    highValue: 100_000, top: { label: "platinum", value: 200_000_000 } }), "1 platinum 1 gold 1 silver 1 bronze");
+  const classic = { id: "classic-root", interfaceId: "classic", name: "Chat", entryFile: "index.tsx", files: CLASSIC_FILES, updatedAt: "saved" } as RootComponent;
+  const files = statusEditor.installStatusSettings(classic, config, {});
+  assert.equal(files["index.tsx"], CLASSIC_FILES["index.tsx"]);
+  assert.deepEqual(readStatusConfig(files["status-config.ts"]!), config);
+  const vn = switchInterface({ rootComponent: { ...classic, files }, variables: [] } as never, "vn", { id: "vn", files: { "index.tsx": "VN script" }, entryFile: "index.tsx", name: "VN" });
+  assert.equal(vn.rootComponent?.files["status-config.ts"], files["status-config.ts"]);
+});
+
+test("affinity range uses the current authored standing and falls back for older saves", () => {
+  const config = normalizeStatusConfig({ fields: [{
+    variableId: "rel-sera", format: "affinity", min: -1500, max: 1500,
+    levelVariableId: "rel-sera-state", affinityCaps: { Neutral: 100, Friendly: 200, Invalid: -1 },
+  }] });
+  const field = readStatusConfig(writeStatusConfig(config)).fields[0]!;
+  assert.deepEqual(field.affinityCaps, { Neutral: 100, Friendly: 200 });
+  const range = statusRange(field, { "rel-sera": -24, "rel-sera-state": "Neutral" });
+  assert.equal(range.min, -100);
+  assert.equal(range.max, 100);
+  assert.equal(range.value, -24);
+  assert.equal(statusRange(field, { "rel-sera": 24 }).max, 1500);
+});
 test("preview controls address authored tabs by stable ID and only accept their parent", async () => {
   const React = await import("react");
   const { JSDOM } = await import("jsdom");
@@ -71,7 +105,7 @@ test("new VN status sheets separate identity, vitals, resources and signed relat
   assert.equal(config.fields[1].group, "overview");
   assert.equal(config.fields[2].group, "resources");
   assert.equal(config.fields[3].group, "relationships");
-  assert.equal(config.fields[3].format, "pips");
+  assert.equal(config.fields[3].format, "affinity");
   assert.equal(config.fields[3].pipCount, 10);
   assert.equal(config.fields[3].min, -100);
 });
@@ -163,7 +197,7 @@ test("existing card upgrade is idempotent and keeps authored UI, assets and bund
 });
 
 test("all display options round trip, with bounded pip settings and safe defaults", () => {
-  const formats = ["value", "bar", "segments", "badges", "inventory", "gauge", "resource", "chips", "pips", "xp-ring", "scene"];
+  const formats = ["value", "bar", "segments", "badges", "inventory", "gauge", "resource", "chips", "affinity", "pips", "xp-ring", "scene"];
   for (const format of formats) {
     const config = readStatusConfig(`export const statusConfig = ${JSON.stringify({ fields: [{ ...initialStatusConfig([variable]).fields[0], format, gaugeShape: "quarter", pipShape: "diamond", pipCount: 99, levelVariableId: "stats", levelPath: "level", sceneIcon: "field" }] })};`);
     assert.equal(config.fields[0].format, format);

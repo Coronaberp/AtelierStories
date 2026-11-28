@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { createPortal } from "react-dom";
-import { Download, FileJson, ImageIcon, Loader2, X } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Download, FileJson, ImageIcon, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LANGUAGE_SHORT, variantLanguageLabel, variantRowLabels } from "@/lib/languages";
 import type { LanguageVariant } from "@/lib/languages";
@@ -30,7 +30,6 @@ export function VariantDownloadPicker({
   worldName,
 }: VariantDownloadPickerProps) {
   const { t } = useTranslation("editor");
-  const contentRef = useRef<HTMLDivElement>(null);
   const variantList = variants ?? [];
   const rowLabels = variantRowLabels(variantList);
   const showVariants = variantList.length > 1;
@@ -65,15 +64,6 @@ export function VariantDownloadPicker({
     }
   }, [open, variants, worldId]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    contentRef.current?.focus();
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -93,31 +83,14 @@ export function VariantDownloadPicker({
     onClose();
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/80 animate-in fade-in duration-150"
-        onClick={onClose}
-      />
-      <div
-        ref={contentRef}
-        role="dialog"
-        aria-modal="true"
-        tabIndex={-1}
-        className="relative z-10 w-full max-w-sm rounded-lg border border-border bg-card shadow-lg animate-in fade-in zoom-in-95 duration-200 mx-4 outline-none"
-      >
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <DialogContent data-vn-dialog-surface="structured" aria-describedby={undefined} overlayClassName="z-[90]" className="z-[90] max-w-sm gap-0 p-0 sm:p-0">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <h2 className="text-sm font-semibold text-foreground">
+          <DialogTitle className="pr-9">
             {showVariants ? t("downloadVariant") : t("downloadLabel")}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-sm p-1 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          </DialogTitle>
         </div>
 
         {/* Format toggle */}
@@ -211,8 +184,7 @@ export function VariantDownloadPicker({
             {t("downloadLabel")} {format.toUpperCase()}
           </button>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }

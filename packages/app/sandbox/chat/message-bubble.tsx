@@ -11,14 +11,16 @@
  * - cn() inlined (clsx + tailwind-merge)
  */
 
-import React, { useState, useRef, useLayoutEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { extractResponseChoices, stripAngleVariableDirectives, stripGameStateDump, stripStateReceipts, stripVariableUpdateTags } from "@yumina/engine";
 import { useBuiltinChat } from "./builtin-chat-context";
 import { renderMessage, renderMarkdown } from "./markdown";
-import { displayPersonaText, updatePersonaDisplayText } from "../../src/lib/persona-profile";
+import { displayPersonaText } from "../../src/lib/persona-profile";
 import { restoreChatMarkdownIndentation } from "../../src/lib/chat-markdown-indentation";
+import { withoutModelNotes } from "./model-notes";
+import { PassageEditor } from "./passage-editor";
 import { MessageRendererBoundary } from "./message-renderer-boundary";
 import { ChatPortrait } from "./chat-portrait";
 import {
@@ -124,8 +126,9 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
   const isSystem = message.role === "system";
   const activeSwipeIdx = message.activeSwipeIndex ?? 0;
   const activeSwipe = message.swipes?.[activeSwipeIdx];
-  const rawContent = isUser || isSystem ? message.content
-    : stripStateReceipts(stripGameStateDump(extractResponseChoices(isStreaming ? (streamingContent ?? "") : message.content).text));
+  const storyText = withoutModelNotes(isStreaming ? streamingContent ?? "" : message.content, isStreaming);
+  const rawContent = isUser || isSystem ? storyText
+    : stripStateReceipts(stripGameStateDump(extractResponseChoices(storyText).text));
   // The leading speaker tag is stripped server-side for stored content, but
   // a live stream is raw — peel it before the generic directive strip (which
   // cannot match a multi-word name).
@@ -139,9 +142,7 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
   const displayContent = useMemo(() => isStreaming || isUser || isSystem ? visibleContent
     : restoreChatMarkdownIndentation(visibleContent, displayPersonaText(activeSwipe?.rawContent ?? message.content, api.user?.name)),
   [visibleContent, activeSwipe?.rawContent, message.content, api.user?.name, isStreaming, isUser, isSystem]);
-  const [thinkingExpanded, setThinkingExpanded] = useState(false);
-  const [rawExpanded, setRawExpanded] = useState(false);
-  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+
   // A failed turn is recorded on the USER row, not as a synthetic assistant
   // row (see server/src/lib/turn-failure.ts for why). Before 2026-07-30 this
   // only checked assistant rows, and since nothing ever wrote `failed` the
@@ -168,14 +169,6 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
   // mid-stream would stack a second generation on the same message.
   const canRetryTurn = generationFailed && !!isLastMessage && !api.isStreaming && !api.modelFallback;
 
-  // Raw LLM output for the active swipe. Persisted server-side starting 2026-05
-  // so older messages may not have it — hide the toggle when missing rather
-  // than showing an empty drawer.
-  const rawOutput =
-    !isUser && !isStreaming && !isSystem
-      ? activeSwipe?.rawContent ?? null
-      : null;
-  const hasRawOutput = !!rawOutput && rawOutput !== displayContent;
   const creditCost =
     typeof activeSwipe?.creditCost === "number"
       ? activeSwipe.creditCost
@@ -199,9 +192,7 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
   // it stripped), so the resolver reads raw: live stream while streaming,
   // else the active swipe's raw output, else the content itself (greeting,
   // pre-2026-09 history) where only the prose heuristics apply.
-  const speakerSource = isStreaming
-    ? (streamingContent ?? "")
-    : (activeSwipe?.rawContent ?? message.content);
+  const speakerSource = isStreaming ? storyText : withoutModelNotes(activeSwipe?.rawContent ?? message.content);
   const speaker = useMemo(
     () => (isUser || isSystem ? null : resolveSpeaker(api.entries, speakerSource)),
     [api.entries, isUser, isSystem, speakerSource],
@@ -210,15 +201,12 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
     () => (isUser || isSystem ? [] : splitSpeakerSections([...(api.entries || []), ...["{{user}}", "You", "Player", api.user?.name].filter((name): name is string => !!name && !(api.entries || []).some(e => e.name === name && e.role === "character")).map(name => ({ name, role: "character", player: true, playerName: api.user?.name ? `${api.user.name} (You)` : "You", portrait: api.user?.avatar || null }))], displayContent, speakerSource, { streaming: isStreaming })),
     [api.entries, api.user, displayContent, isUser, isSystem, speakerSource, isStreaming],
   );
+  const playerThoughtSections = useMemo(() => {
+    if (!isUser || !displayContent.includes("`")) return null;
+    const parts = splitSpeakerSections([], displayContent);
+    return parts.some(part => part.thinking) ? parts : null;
+  }, [isUser, displayContent]);
   const useSpeakerSections = !isUser && !RendererComp && !isEditing;
-
-  // Auto-resize edit textarea
-  useLayoutEffect(() => {
-    const textarea = editTextareaRef.current;
-    if (!textarea || !isEditing) return;
-    textarea.style.height = "auto";
-    textarea.style.height = `${textarea.scrollHeight}px`;
-  }, [isEditing, editContent]);
 
   // Handle choice button clicks
   const handleClick = (e: React.MouseEvent) => {
@@ -278,26 +266,32 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
         {!useSpeakerSections && (speaker ? (
           <div className="play-message-speaker mb-1.5 flex items-center gap-2">
             {speaker.portrait && (
-              <ChatPortrait
-                src={speaker.portrait}
-                className="h-8 w-8 shrink-0 rounded-full border border-border object-cover"
-              />
+              <ChatPortrait src={speaker.portrait} name={speaker.name}
+                imageClassName="h-8 w-8 rounded-full border border-border object-cover" />
             )}
             <p className="play-message-role text-xs font-medium text-primary/70">
               {speaker.name}
             </p>
           </div>
         ) : (
-          showRoleLabel && !holdingSpeakerTag && (
+          showRoleLabel && !holdingSpeakerTag && (isUser ? (
+            <div className="play-user-speaker play-message-speaker mb-1.5">
+              <p className="play-message-role mb-1 text-xs font-medium text-emerald-300/60">{userLabel}</p>
+              {api.user?.avatar ? (
+                <ChatPortrait src={api.user.avatar} name={userLabel} className="play-user-speaker-avatar"
+                  imageClassName="h-8 w-8 rounded-full border border-border object-cover" />
+              ) : <svg className="play-user-speaker-avatar classic-npc-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="5" fill="currentColor"/><path d="M6 26a10 10 0 0 1 20 0Z" fill="currentColor"/></svg>}
+            </div>
+          ) : (
             <p
               className={cn(
                 "play-message-role mb-1 text-xs font-medium",
-                isUser ? "text-emerald-300/60" : "text-primary/70",
+                "text-primary/70",
               )}
             >
-              {isUser ? userLabel : t("narrator")}
+              {t("narrator")}
             </p>
-          )
+          ))
         ))}
 
         {/* Attachment thumbnails */}
@@ -316,38 +310,13 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
 
         {/* Thinking/reasoning collapsible section */}
         {showThinking && (
-          <div className="mb-2">
-            <button
-              type="button"
-              aria-expanded={thinkingExpanded}
-              onClick={() => setThinkingExpanded(!thinkingExpanded)}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground/60 transition-colors hover:text-muted-foreground/80"
-            >
-              <svg
-                className={cn(
-                  "h-3 w-3 transition-transform duration-200",
-                  thinkingExpanded && "rotate-90",
-                )}
-                viewBox="0 0 12 12"
-                fill="currentColor"
-              >
-                <path d="M4.5 2l4 4-4 4V2z" />
-              </svg>
-              <span className="italic">
-                {t("thinking")}
-                {isStreaming && !displayContent && (
-                  <span className="ml-1 inline-flex">
-                    <span className="animate-pulse">...</span>
-                  </span>
-                )}
-              </span>
-            </button>
-            {thinkingExpanded && (
-              <div className="mt-1.5 ml-4.5 border-l-2 border-muted-foreground/15 pl-3 text-xs leading-relaxed text-muted-foreground/50 whitespace-pre-wrap">
-                {thinkingContent}
-              </div>
-            )}
-          </div>
+          <details className="classic-work">
+            <summary>
+              <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 3c-2-3-5-1-5 1-2 0-2 3-1 4-2 2 0 5 2 5 0 2 4 2 4-1V3Zm0 0c2-3 5-1 5 1 2 0 2 3 1 4 2 2 0 5-2 5 0 2-4 2-4-1M4 6l2 1m6-1-2 1"/></svg>
+              <span>{t("thinking")}</span>
+            </summary>
+            <div className="classic-work-detail">{thinkingContent}</div>
+          </details>
         )}
 
         {/* Message content — inline edit or rendered HTML */}
@@ -359,27 +328,12 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
           )}
         >
           {isEditing ? (
-            <div>
-              <textarea
-                ref={editTextareaRef}
-                autoFocus
-                value={displayPersonaText(editContent ?? "", api.user?.name)}
-                disabled={isSavingEdit}
-                onChange={(e) => {
-                  onEditContentChange?.(updatePersonaDisplayText(editContent ?? "", e.target.value, api.user?.name));
-                }}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
-                    onSaveEdit?.();
-                  }
-                  if (e.key === "Escape") {
-                    onCancelEdit?.();
-                  }
-                }}
-                className="w-full resize-y rounded-md border border-primary/30 bg-white/5 p-2 text-sm leading-relaxed text-foreground focus:border-primary/50 focus:ring-1 focus:ring-primary/30 focus:outline-none"
-              />
+            <div onKeyDown={event => {
+              if (!(event.target as Element).closest("textarea") || event.nativeEvent.isComposing || event.keyCode === 229 || isSavingEdit) return;
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); onSaveEdit?.(); }
+              if (event.key === "Escape") { event.preventDefault(); onCancelEdit?.(); }
+            }}>
+              <PassageEditor source={editContent ?? ""} userMessage={isUser} player={api.user?.name} disabled={isSavingEdit} onChange={onEditContentChange} />
               <div className="mt-2 flex items-center justify-end gap-2">
                 <button
                   onClick={onCancelEdit}
@@ -448,7 +402,7 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
                 )}
                 onError={(error) => {
                   console.warn(
-                    "[Yumina] Custom message renderer failed; using the default message renderer.",
+                    "[AtelierStories] Custom message renderer failed; using the default message renderer.",
                     error,
                   );
                 }}
@@ -471,34 +425,41 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
                 <div
                   key={index}
                   className="play-message-section mb-4 last:mb-0"
-                  data-speaker={section.speaker?.name ?? "narrator"}
+                  data-speaker={section.speaker?.name ?? (section.thinking ? "thinking" : "narrator")}
                   data-emotion={section.emotion}
                   data-scene={section.scene}
                 >
                   {section.speaker ? (
                     <div className="play-message-speaker mb-1.5 flex items-center gap-2">
-                      {section.speaker.portrait && (
-                        <ChatPortrait
-                          src={section.speaker.portrait}
-                          className="h-8 w-8 shrink-0 rounded-full border border-border object-cover"
-                        />
-                      )}
+                      {section.speaker.portrait ? (
+                        <ChatPortrait src={section.speaker.portrait} name={section.speaker.name}
+                          imageClassName="h-8 w-8 rounded-full border border-border object-cover" />
+                      ) : <svg className="classic-npc-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="5" fill="currentColor"/><path d="M6 26a10 10 0 0 1 20 0Z" fill="currentColor"/></svg>}
                       <p className="play-message-role text-xs font-medium text-primary/70">
                         {section.speaker.name}
                       </p>
                     </div>
-                  ) : (showRoleLabel || index > 0) && (
+                  ) : (
                     <p className="play-message-role mb-1 text-xs font-medium text-primary/70">
-                      {t("narrator")}
+                      {t(section.thinking ? "thinking" : "narrator")}
                     </p>
                   )}
-                  <div dangerouslySetInnerHTML={{
+                  {section.thinking ? <em>{section.content.trim()}</em> : <div dangerouslySetInnerHTML={{
                     // Section spacing replaces the original paragraph gap;
                     // keep indentation inside the actual prose/code intact.
                     __html: renderMessage(section.content.replace(/^(?:[\t ]*\r?\n)+/, "")),
-                  }} />
+                  }} />}
                 </div>
               ))}
+            </div>
+          ) : playerThoughtSections ? (
+            <div onClick={handleClick}>
+              {playerThoughtSections.map((section, index) => section.thinking ? (
+                <div key={index} data-speaker="thinking">
+                  <p className="play-message-role text-xs font-medium text-primary/70">{t("thinking")}</p>
+                  <em>{section.content.trim()}</em>
+                </div>
+              ) : <div key={index} dangerouslySetInnerHTML={{ __html: renderMessage(section.text) }} />)}
             </div>
           ) : (
             <div
@@ -515,6 +476,11 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
           )}
         </div>
 
+        {!isUser && !isStreaming && !isEditing && !!message.statReceipts?.length && <aside aria-label="Stat updates" className="classic-receipts">
+          {message.statReceipts.map((change,index) => <div key={index}><b>{change.label}</b><span>
+            {typeof change.before === "number" && typeof change.after === "number" && <strong data-direction={change.after > change.before ? "increase" : change.after < change.before ? "decrease" : undefined}>{change.after > change.before ? "+" : ""}{(change.after-change.before).toLocaleString()}</strong>}
+            <small>{typeof change.before === "number" ? change.before.toLocaleString() : String(change.before)} → {typeof change.after === "number" ? change.after.toLocaleString() : String(change.after)}</small></span></div>)}
+        </aside>}
         {generationFailed && (
           <div className="play-turn-error mt-2 w-full min-w-0 self-stretch rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             <div className="play-turn-error__text">{failureText}</div>
@@ -547,13 +513,6 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
           <ModelFallbackBadge record={(activeSwipe ? activeSwipe.modelFallback : message.modelFallback)!} />
         )}
 
-        {/* Raw LLM output drawer — toggled by the eye icon in the action row. */}
-        {hasRawOutput && rawExpanded && (
-          <div className="mt-2 rounded-md border border-muted-foreground/15 bg-muted-foreground/[0.04] px-3 py-2 text-[11px] font-mono leading-relaxed text-muted-foreground/70 whitespace-pre-wrap break-all max-h-[40vh] overflow-y-auto">
-            {rawOutput && displayPersonaText(rawOutput, api.user?.name)}
-          </div>
-        )}
-
         {/* Swipe controls — separate centered row */}
         {!isStreaming && !dimmed && swipeControls && (
           <div className="touch-reveal mt-2 flex justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100">
@@ -564,36 +523,10 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
         {/* Hover-reveal actions + metadata. flex-wrap: on touch the action
             buttons grow to 40px targets — metadata wraps below on narrow
             phones instead of squeezing the buttons. */}
-        {!isStreaming && !dimmed && (children || hasMetadata || hasRawOutput) && (
-          <div className="touch-reveal mt-1 flex flex-wrap items-center justify-between gap-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-            <div className="flex items-center gap-1">
+        {!isStreaming && !dimmed && (children || hasMetadata) && (
+          <div className="touch-reveal mt-1 flex flex-wrap items-start justify-between gap-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+            <div className="min-w-0 flex-1">
               {children}
-              {hasRawOutput && (
-                <button
-                  type="button"
-                  onClick={() => setRawExpanded((v) => !v)}
-                  title={rawExpanded ? t("hideRawOutput") : t("showRawOutput")}
-                  aria-pressed={rawExpanded}
-                  className={cn(
-                    "hover-surface play-action-btn flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:text-muted-foreground",
-                    rawExpanded && "bg-muted-foreground/10 text-muted-foreground",
-                  )}
-                >
-                  {/* Eye icon (inline SVG to avoid lucide-react dependency) */}
-                  <svg
-                    className="h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
-              )}
             </div>
             {hasMetadata && (
               <p

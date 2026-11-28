@@ -89,7 +89,7 @@ export async function readBoundedResponse(response: Response, maxBytes: number):
 }
 export function createDanbooruClient(fetcher: typeof fetch = fetch) {
   const request = async (url: string, credentials: DanbooruCredentials, image = false, signal?: AbortSignal) => {
-    const headers: Record<string, string> = { 'User-Agent': `Yumina/1.0 (Danbooru image source${credentials.username ? `; account: ${encodeURIComponent(credentials.username)}` : ''})`, Accept: image ? 'image/*' : 'application/json' };
+    const headers: Record<string, string> = { 'User-Agent': `AtelierStories/1.0 (Danbooru image source${credentials.username ? `; account: ${encodeURIComponent(credentials.username)}` : ''})`, Accept: image ? 'image/*' : 'application/json' };
     if (!image && credentials.username && credentials.apiKey) headers.Authorization = `Basic ${Buffer.from(`${credentials.username}:${credentials.apiKey}`).toString('base64')}`;
     let response: Response;
     try { response = await fetcher(url, { headers, redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000) }); }

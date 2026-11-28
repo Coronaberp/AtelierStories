@@ -33,7 +33,7 @@ Player picks file
   → variable updates → component re-renders → <img src={dataUrl}> shows the picture
 ```
 
-The data URL is just a string. Because Yumina variables can hold any JSON, the string lives inside the variable like any other text — no separate upload pipeline.
+The data URL is just a string. Because AtelierStories variables can hold any JSON, the string lives inside the variable like any other text — no separate upload pipeline.
 
 ---
 

@@ -103,7 +103,7 @@ Editor → sidebar → **Variables** tab → click "Add Variable" for each one
 | Behavior Rules | `Use [show_choices: set true] when you want to offer the player a choice. Keep it false otherwise.` | Tells the AI to only enable this when a player choice is needed |
 
 ::: info Why let the AI control the screen with directives?
-This is Yumina's core design — the AI doesn't execute code. Instead, it uses structured directives to tell the engine what to do. The engine parses directives, updates variables, and the Root Component reads variables to update the screen. The full chain is: AI writes directives → engine parses → variables update → Root Component re-renders.
+This is AtelierStories’ core design — the AI doesn't execute code. Instead, it uses structured directives to tell the engine what to do. The engine parses directives, updates variables, and the Root Component reads variables to update the screen. The full chain is: AI writes directives → engine parses → variables update → Root Component re-renders.
 :::
 
 ---
@@ -159,17 +159,17 @@ Format rules:
 
 A visual novel needs background images and character sprites. Two ways to provide them:
 
-- **Option A (recommended)**: Upload to Yumina's asset system, get `@asset:` references — stable, won't expire
+- **Option A (recommended)**: Upload to AtelierStories’ asset system, get `@asset:` references — stable, won't expire
 - **Option B**: Use external image URLs (imgur, your own server) — simpler but may break
 
-#### Uploading assets to Yumina
+#### Uploading assets to AtelierStories
 
 1. Open the editor → sidebar → **Assets** tab
 2. **Drag and drop** your image files into the upload area (or click to browse)
 3. After upload, each file gets an `@asset:` reference (like `@asset:a1b2c3d4-e5f6-7890`)
 4. Click an uploaded asset to **copy its reference**
 
-> **What is an `@asset:` reference?** It's Yumina's internal asset identifier. In the Root Component's TSX code, `<img src="@asset:xxx" />` is automatically resolved to a real CDN URL at render time. You don't need to convert it manually — the component handles it. Variables can also store `@asset:xxx` values and they'll be auto-resolved too.
+> **What is an `@asset:` reference?** It's AtelierStories’ internal asset identifier. In the Root Component's TSX code, `<img src="@asset:xxx" />` is automatically resolved to a real CDN URL at render time. You don't need to convert it manually — the component handles it. Variables can also store `@asset:xxx` values and they'll be auto-resolved too.
 
 #### Recommended assets to prepare
 
@@ -664,7 +664,7 @@ Download this JSON file and import it to experience the full effect:
 <a href="/recipe-10-demo.json" download>recipe-10-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. A new world is created with all variables, entries, behaviors, and the Root Component pre-configured
@@ -679,7 +679,7 @@ Download this JSON file and import it to experience the full effect:
 ---
 
 ::: tip This is Recipe #10
-Visual novel mode showcases Yumina at its most powerful — the AI isn't just a chat partner, it's a narrative engine. By driving the screen with directives, using format conventions to distinguish text types, and letting the Root Component reshape the entire interface, you can turn an ordinary chat box into any interactive experience you can imagine. The same approach works for adventure games, interactive comics, or even management sims.
+Visual novel mode showcases AtelierStories at its most powerful — the AI isn't just a chat partner, it's a narrative engine. By driving the screen with directives, using format conventions to distinguish text types, and letting the Root Component reshape the entire interface, you can turn an ordinary chat box into any interactive experience you can imagine. The same approach works for adventure games, interactive comics, or even management sims.
 :::
 
 </div>

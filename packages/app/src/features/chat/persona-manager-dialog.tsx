@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PersonaCarousel } from "@/features/personas/persona-carousel";
+import { StoryPersonaReview } from "@/features/personas/story-persona-review";
 import { PersonaEditModal } from "@/features/personas/persona-edit-modal";
 import { useChatStore } from "@/stores/chat";
 import { FieldError } from "@/components/ui/field-error";
@@ -22,6 +23,8 @@ export function PersonaManagerDialog({ open, onClose, sessionId }: PersonaManage
   const { t } = useTranslation("profile");
   const [editingPersona, setEditingPersona] = useState<Persona | null | undefined>(undefined);
 
+  const [sceneBinding, setSceneBinding] = useState<{ worldId: string; personaId: string | null } | null>(null);
+  const [review, setReview] = useState<Persona | null>(null);
   const [saving, setSaving] = useState(false);
   const [pendingName, setPendingName] = useState("");
   // R3/R4: the dialog stays open, so the failure belongs inside it — under the
@@ -29,6 +32,22 @@ export function PersonaManagerDialog({ open, onClose, sessionId }: PersonaManage
   const [saveError, setSaveError] = useState<string | null>(null);
   const streaming = useChatStore((s) => s.isStreaming);
   const session = useChatStore((s) => s.session);
+  const worldId = session?.world?.id ? session.worldId : undefined;
+  const currentBinding = sceneBinding?.worldId === worldId ? sceneBinding : null;
+  const savedCardPersona = currentBinding?.personaId;
+  const canChoosePersona = !worldId || Boolean(currentBinding && !savedCardPersona);
+  useEffect(() => {
+    setReview(null);
+    if (!open || !worldId) return;
+    const abort = new AbortController();
+    void fetch(`${import.meta.env.VITE_API_URL || ""}/api/personas/story-version/${worldId}`, { credentials: "include", signal: abort.signal })
+      .then(async res => {
+        if (!res.ok) return;
+        const { data } = await res.json();
+        if (!abort.signal.aborted) setSceneBinding({ worldId, personaId: data.personaId ?? null });
+      }).catch(() => {});
+    return () => abort.abort();
+  }, [open, worldId]);
   const hasPlayed = useChatStore(s => s.messages.some(m => m.role === "user"));
   const readOnly = useChatStore(s => s.readOnly);
   const selectable = !readOnly && !hasPlayed && session?.personaSelectable !== false && !session?.sessionPersona?.started && Number(session?.state?.turnCount ?? 0) === 0;
@@ -86,7 +105,7 @@ export function PersonaManagerDialog({ open, onClose, sessionId }: PersonaManage
       if (version(source) !== version(committed)) controller.current?.refresh();
     }
     previousSource.current = { sessionId, sourceVersion };
-  }, [sessionId, sourceVersion, selectable]);
+  }, [sessionId, sourceVersion, source, selectable]);
   const select = async (personaId: string) => {
     setPendingName(usePersonasStore.getState().personas.find((p) => p.id === personaId)?.name ?? "Player");
     if (selectable) await controller.current?.select(personaId);
@@ -95,17 +114,21 @@ export function PersonaManagerDialog({ open, onClose, sessionId }: PersonaManage
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="border-white/10 bg-card p-6 text-main shadow-2xl shadow-gold/5 sm:max-w-[500px] sm:rounded-3xl max-h-[85dvh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[500px] max-h-[85dvh] overflow-y-auto">
           <DialogTitle className="flex items-center gap-3 pr-10"><UserRound aria-hidden="true" />Personas</DialogTitle>
           {!selectable && <p className="text-sm text-muted-foreground">The greeting has ended. This story keeps its selected persona; start a new story to choose another.</p>}
           <p className="text-sm text-muted-foreground">{t("persona.session.current", { name: saved?.name ?? "Player" })}</p>
-          {selectable && <p className="text-xs text-muted-foreground">Choose one persona for this story. You can change it until you proceed beyond the greeting.</p>}
-          <fieldset disabled={saving || streaming || !sessionId || !selectable} className="min-w-0 disabled:opacity-60">
+          {savedCardPersona && saved?.id === savedCardPersona && <p className="text-xs text-muted-foreground">This session uses the scene persona.</p>}
+          {selectable && canChoosePersona && <p className="text-xs text-muted-foreground">Choose one persona for this story. You can change it until you proceed beyond the greeting.</p>}
+          {canChoosePersona && <fieldset disabled={saving || streaming || !sessionId || !selectable} className="min-w-0 disabled:opacity-60">
             <PersonaCarousel onEdit={(persona) => setEditingPersona(persona)}
               disabled={saving || streaming || !sessionId || !selectable}
-              sessionSelection={{ personaId: session?.sessionPersona?.selection?.kind === "preset" ? null : saved?.id ?? null, hasPersona: !!saved, onSelect: select }} />
-          </fieldset>
-          {presets.length > 0 && <section className="space-y-2">
+              sessionSelection={{ personaId: session?.sessionPersona?.selection?.kind === "preset" ? null : saved?.id ?? null, hasPersona: !!saved, onSelect: async id => {
+                const profile = usePersonasStore.getState().personas.find(p => p.id === id);
+                if (session?.world && profile && !savedCardPersona) setReview(profile); else await select(id);
+              } }} />
+          </fieldset>}
+          {canChoosePersona && presets.length > 0 && <section className="space-y-2">
             <h3 className="text-sm font-semibold">Creator personas</h3>
             <div className="max-h-48 space-y-2 overflow-y-auto">
               {presets.map(preset => <button key={preset.id} type="button" disabled={saving || streaming || !sessionId || !selectable}
@@ -121,7 +144,14 @@ export function PersonaManagerDialog({ open, onClose, sessionId }: PersonaManage
           <FieldError message={saveError} />
         </DialogContent>
       </Dialog>
-      <PersonaEditModal
+      {open && selectable && review && session?.world && <StoryPersonaReview draft={review} world={session.world}
+        state={session.state} onClose={() => setReview(null)} onUse={async (draft, adapted) => {
+          const selected = adapted ? await usePersonasStore.getState().createPersona(draft, session.worldId) : review;
+          if (!selected) throw new Error("Save failed");
+          if (adapted && worldId) setSceneBinding({ worldId, personaId: selected.id });
+          await select(selected.id); setReview(null);
+        }} />}
+      <PersonaEditModal storyWorldId={session?.worldId} world={savedCardPersona ? null : session?.world} state={session?.state} onSaved={async (id, adapted) => { if (adapted && worldId) setSceneBinding({ worldId, personaId: id }); await select(id); }}
         isOpen={editingPersona !== undefined}
         onClose={() => setEditingPersona(undefined)}
         persona={editingPersona ?? null}

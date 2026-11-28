@@ -5,9 +5,11 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { clientDom, loadClientModule } from "../../lib/feed-beacon.test-helpers";
 import { useLibrarySearchStore } from "../../stores/library-search";
-import { tallyReviewStates } from "../../lib/review-state";
+import { deriveReviewState, tallyReviewStates } from "../../lib/review-state";
 import type { AdminLibraryItem, WorldItem } from "../../stores/worlds";
 
+// The server only projects unpublished drafts (status=draft/isPublished=false)
+// into adminLibraryItems; this display metadata deliberately carries no schema.
 const adminItem: AdminLibraryItem = {
   id: "01b05b03-98ac-45cc-8a64-ca7a53c97f10", name: "Seiryu Academy",
   thumbnailUrl: "/cdn/seiryu.webp", coverCrop: null, creatorName: "filgachtic",
@@ -29,7 +31,7 @@ const translation = { useTranslation: () => ({ t: (key: string, options: Record<
   return String(value).replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name] ?? ""));
 } }) };
 
-function harness(ownWorlds = Array.from({ length: 7 }, (_, i) => world(`draft-${i}`, `Draft ${i}`))) {
+function harness(ownWorlds = Array.from({ length: 7 }, (_, i) => world(`draft-${i}`, `Draft ${i}`)), view = "projects") {
   const env = clientDom();
   const navigations: unknown[] = [], details: unknown[] = [], plays: unknown[] = [], duplicates: string[] = [], locks: unknown[] = [];
   let userId = "admin";
@@ -50,8 +52,8 @@ function harness(ownWorlds = Array.from({ length: 7 }, (_, i) => world(`draft-${
     "@/lib/feedback": { feedback: { error() {} } },
     "@/lib/markdown": { escapeHtml: (value: string) => value },
     "@/lib/fork-attribution": { isOwnTranslationSource: () => false },
-    "@/lib/review-state": { tallyReviewStates },
-    "@/lib/creator-hub-url": { getCreatorHubUrl: () => "/creator" },
+    "@/lib/review-state": { deriveReviewState, tallyReviewStates },
+    "@/hooks/use-auth-guard": { useAuthGuard: () => ({ isAuthenticated: !!userId, isPending: false }) },
     "@/components/ui/dialog": { Dialog: empty, DialogContent: empty, DialogHeader: empty, DialogFooter: empty, DialogTitle: empty, DialogDescription: empty },
     "@/components/ui/confirm-dialog": { ConfirmDialog: empty },
     "./library-tombstone-card": { LibraryTombstoneCard: empty },
@@ -68,7 +70,7 @@ function harness(ownWorlds = Array.from({ length: 7 }, (_, i) => world(`draft-${
   });
   const { LibraryPage } = loadClientModule<typeof import("./library-page")>(new URL("./library-page.tsx", import.meta.url), {
     ...mocks,
-    "@tanstack/react-router": { ...mocks["@tanstack/react-router"], useSearch: () => ({ view: "projects" }), useRouter: () => ({ history: {} }) },
+    "@tanstack/react-router": { ...mocks["@tanstack/react-router"], useSearch: () => ({ view }), useRouter: () => ({ history: {} }) },
     "@/stores/library": { useLibraryStore: (select: (s: unknown) => unknown) => select({ loading: false, fetchLibrary() {} }) },
     "@/lib/auth-client": { useSession: () => ({ data: userId ? { user: { id: userId } } : null }) },
     "@/hooks/use-auth-guard": { useAuthGuard: () => ({ isAuthenticated: true }) },
@@ -109,16 +111,16 @@ function card(doc: Document, name: string) {
 function button(doc: Document, name: string) { return [...doc.querySelectorAll("button")].find(node => node.textContent?.trim() === name) ?? null; }
 function titles(element: Element | null | undefined) { return [...(element?.querySelectorAll(".library-card-grid h3") ?? [])].map(node => node.textContent); }
 
-test("admin entry is in the existing Published grid with counts, stored author, and preview-only actions", async () => {
+test("admin-only draft is in the In Development grid with counts, stored author, and preview-only actions", async () => {
   const h = harness();
   try {
     await h.render();
     assert.equal(h.doc.querySelector("h2")?.textContent?.trim(), "My Projects (8)");
-    assert.match(section(h.doc, "In Development")!.querySelector("h3")!.textContent!, /\(7\)/);
-    const published = section(h.doc, "Published");
-    assert.ok(published, "admin entry must create the existing Published section");
-    assert.match(published.querySelector("h3")!.textContent!, /\(1\)/);
-    assert.deepEqual(titles(published), ["Seiryu Academy"]);
+    const development = section(h.doc, "In Development");
+    assert.ok(development, "the unpublished admin entry belongs with drafts");
+    assert.match(development.querySelector("h3")!.textContent!, /\(8\)/);
+    assert.deepEqual(titles(development), [...Array.from({ length: 7 }, (_, i) => `Draft ${i}`), "Seiryu Academy"]);
+    assert.equal(section(h.doc, "Published"), undefined, "an unpublished admin draft must not create a Published section");
     const seiryu = card(h.doc, "Seiryu Academy");
     assert.ok(seiryu.closest(".library-card-grid"));
     assert.match(seiryu.parentElement!.textContent!, /Admin-only/);
@@ -128,7 +130,32 @@ test("admin entry is in the existing Published grid with counts, stored author, 
     await h.click(seiryu.querySelector('button[title="Play"]'));
     assert.deepEqual(h.navigations, [0, 1].map(() => ({ to: "/app/preview/$worldId", params: { worldId: adminItem.id }, search: { adminPreview: true } })));
     assert.deepEqual(h.details, []); assert.deepEqual(h.plays, []);
-    assert.equal(h.doc.querySelector('a[href="/creator#review-progress"]'), null);
+    assert.equal(h.doc.querySelector("#review-progress"), null);
+  } finally { await h.close(); }
+});
+
+test("review progress opens from the legacy destination and links to owned projects with held edits", async () => {
+  const h = harness([
+    world("pending", "Pending Card", { status: "pending_review" }),
+    world("other", "Other Creator's Card", { creatorId: "other", status: "pending_review" }),
+    world("update", "Published with an Update", {
+      status: "published", isPublished: true,
+      pendingEdit: { status: "draft", submittedAt: null, reasons: [], rejectionReason: null, rejectionDetail: null, updatedAt: null },
+    }),
+  ], "review-progress");
+  try {
+    await h.render();
+    assert.equal(h.doc.querySelector("details#review-progress[open]"), null);
+    useLibrarySearchStore.getState().setActiveTab("assets");
+    await h.page();
+    const panel = h.doc.querySelector("details#review-progress[open]");
+    assert.ok(panel);
+    const rows = [...panel.querySelectorAll("li button")];
+    assert.deepEqual(rows.map((row) => row.textContent), ["Pending CardIn Review", "Published with an UpdateUnpublished changes"]);
+    await h.click(rows[1]);
+    assert.deepEqual(h.navigations, [{ to: "/app/worlds/$worldId/edit", params: { worldId: "update" } }]);
+    await h.page("someone-else");
+    assert.doesNotMatch(panel.textContent!, /Pending Card|Published with an Update/);
   } finally { await h.close(); }
 });
 
@@ -149,24 +176,38 @@ test("ordinary project card still selects details, plays, edits, duplicates, and
   } finally { await h.close(); }
 });
 
-test("Published combines own cards and admin metadata using the existing title and date sorting and search", async () => {
+test("In Development combines own drafts and admin metadata using title and date sorting and search", async () => {
   const h = harness([
-    world("a", "Alpha", { isPublished: true, createdAt: "2026-10-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" }),
-    world("z", "Zeta", { isPublished: true, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-10-01T00:00:00Z" }),
+    world("a", "Alpha", { status: "draft", createdAt: "2026-10-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" }),
+    world("z", "Zeta", { status: "draft", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-10-01T00:00:00Z" }),
+    world("published", "Public World", { status: "published", isPublished: true }),
   ]);
   try {
-    await h.render(); assert.deepEqual(titles(section(h.doc, "Published")), ["Alpha", "Seiryu Academy", "Zeta"]);
-    await h.sort("recent"); assert.deepEqual(titles(section(h.doc, "Published")), ["Zeta", "Seiryu Academy", "Alpha"]);
-    await h.sort("releaseDate"); assert.deepEqual(titles(section(h.doc, "Published")), ["Alpha", "Seiryu Academy", "Zeta"]);
-    await h.render("sEiRyU"); assert.deepEqual(titles(section(h.doc, "Published")), ["Seiryu Academy"]);
-    await h.render("no match"); assert.equal(section(h.doc, "Published"), undefined); assert.match(h.doc.body.textContent!, /No results/);
+    await h.render();
+    assert.equal(h.doc.querySelector("h2")?.textContent?.trim(), "My Projects (4)");
+    assert.match(section(h.doc, "In Development")!.querySelector("h3")!.textContent!, /\(3\)/);
+    assert.match(section(h.doc, "Published")!.querySelector("h3")!.textContent!, /\(1\)/);
+    assert.deepEqual(titles(section(h.doc, "In Development")), ["Alpha", "Seiryu Academy", "Zeta"]);
+    assert.deepEqual(titles(section(h.doc, "Published")), ["Public World"]);
+    await h.sort("recent"); assert.deepEqual(titles(section(h.doc, "In Development")), ["Zeta", "Seiryu Academy", "Alpha"]);
+    await h.sort("releaseDate"); assert.deepEqual(titles(section(h.doc, "In Development")), ["Alpha", "Seiryu Academy", "Zeta"]);
+    assert.deepEqual(titles(section(h.doc, "Published")), ["Public World"], "only the published owned card belongs in Published");
+    await h.render("sEiRyU");
+    assert.deepEqual(titles(section(h.doc, "In Development")), ["Seiryu Academy"]);
+    assert.equal(section(h.doc, "Published"), undefined);
+    await h.render("no match");
+    assert.equal(section(h.doc, "In Development"), undefined);
+    assert.equal(section(h.doc, "Published"), undefined);
+    assert.match(h.doc.body.textContent!, /No results/);
   } finally { await h.close(); }
 });
 
 test("admin entry never joins bulk selection or delete counts", async () => {
   const h = harness();
   try {
-    await h.render(); await h.click(button(h.doc, "Select")); await h.click(button(h.doc, "Select all"));
+    await h.render();
+    assert.equal(titles(section(h.doc, "In Development")).length, 8);
+    await h.click(button(h.doc, "Select")); await h.click(button(h.doc, "Select all"));
     assert.match(h.doc.body.textContent!, /7 selected/);
     assert.ok(button(h.doc, "Clear"), "all seven owned cards are selected even though eight are displayed");
     const seiryu = card(h.doc, "Seiryu Academy");
@@ -182,19 +223,25 @@ test("admin entry never joins bulk selection or delete counts", async () => {
 test("LibraryPage scopes metadata to the current session user, including account changes and sign out", async () => {
   const h = harness();
   try {
-    await h.page(); assert.ok(section(h.doc, "Published"));
-    await h.page("someone-else"); assert.equal(section(h.doc, "Published"), undefined); assert.doesNotMatch(h.doc.body.textContent!, /Seiryu|filgachtic|Admin-only/);
-    await h.page(""); assert.equal(section(h.doc, "Published"), undefined);
+    await h.page();
+    assert.equal(titles(section(h.doc, "In Development")).length, 8);
+    assert.equal(section(h.doc, "Published"), undefined);
+    await h.page("someone-else"); assert.equal(section(h.doc, "In Development"), undefined); assert.doesNotMatch(h.doc.body.textContent!, /Seiryu|filgachtic|Admin-only/);
+    await h.page(""); assert.equal(section(h.doc, "In Development"), undefined); assert.doesNotMatch(h.doc.body.textContent!, /Seiryu|filgachtic|Admin-only/);
     await h.page("admin"); h.state.adminLibraryItems = []; h.state.adminLibraryViewerId = null;
-    await h.page(); assert.equal(section(h.doc, "Published"), undefined); assert.doesNotMatch(h.doc.body.textContent!, /Seiryu|filgachtic|Admin-only/);
+    await h.page();
+    assert.equal(titles(section(h.doc, "In Development")).length, 7);
+    assert.equal(h.doc.querySelector("h2")?.textContent?.trim(), "My Projects (7)");
+    assert.equal(section(h.doc, "Published"), undefined); assert.doesNotMatch(h.doc.body.textContent!, /Seiryu|filgachtic|Admin-only/);
   } finally { await h.close(); }
 });
 
-test("an admin with no owned projects sees the Published entry without the empty-project state", async () => {
+test("an admin with no owned projects sees the In Development draft without the empty-project state", async () => {
   const h = harness([]);
   try {
     await h.render();
-    assert.deepEqual(titles(section(h.doc, "Published")), ["Seiryu Academy"]);
+    assert.deepEqual(titles(section(h.doc, "In Development")), ["Seiryu Academy"]);
+    assert.equal(section(h.doc, "Published"), undefined);
     assert.equal(h.doc.querySelector("h2")?.textContent?.trim(), "My Projects (1)");
     assert.doesNotMatch(h.doc.body.textContent!, /No projects/);
     assert.equal(button(h.doc, "Select")?.disabled, true);

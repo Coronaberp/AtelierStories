@@ -1,3 +1,4 @@
+import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useMemo, useEffect } from "react";
 import {
@@ -41,7 +42,6 @@ import type {
   AudioTrack,
   TriggerConfig,
 } from "@yumina/engine";
-import { TwoTapDeleteButton } from "@/components/ui/two-tap-delete-button";
 import { resolveWhenPreset, buildWhenForPreset } from "../lib/when-preset-logic";
 
 // ── Shared input classes (matching variables section) ──
@@ -496,14 +496,13 @@ export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolea
                   <h2 className="text-xl font-bold text-foreground">
                     {t("behaviors.editBehavior")}
                   </h2>
-                  <TwoTapDeleteButton
-                    onConfirm={() => handleDelete(selected.id)}
+                  <EditorDeleteControl
+                    onClick={() => handleDelete(selected.id)}
                     className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
-                    armedChildren={<><Trash2 className="h-4 w-4" />{t("twoTapConfirm")}</>}
                   >
                     <Trash2 className="h-4 w-4" />
                     {t("behaviors.delete")}
-                  </TwoTapDeleteButton>
+                  </EditorDeleteControl>
                 </div>
 
                 {/* Name */}
@@ -1283,12 +1282,12 @@ function DoEffectRow({
             {preset?.label ?? t("behaviors.customEffect")}
           </span>
         </div>
-        <button
+        <EditorDeleteControl
           onClick={onDelete}
           className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        </EditorDeleteControl>
       </div>
       <div className="flex flex-col gap-3">
         {preset ? (
@@ -1486,9 +1485,9 @@ function ChangeVarRow({
             {tx("behaviors.doPresets.changeVar")}
           </span>
         </div>
-        <button onClick={onDelete} className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive">
+        <EditorDeleteControl onClick={onDelete} className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive">
           <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        </EditorDeleteControl>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -1655,7 +1654,7 @@ function RandomValueEditor({
                 {candidates.map((c, i) => (
                   <span key={i} className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs">
                     {c}
-                    <button onClick={() => removeCandidate(i)} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
+                    <EditorDeleteControl onClick={() => removeCandidate(i)} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></EditorDeleteControl>
                   </span>
                 ))}
                 <input

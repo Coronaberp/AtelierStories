@@ -1,6 +1,6 @@
 {
   "imageGeneration": {
-    "serverUrlHint": "图片服务器必须能从 Yumina 服务器访问。localhost 指的是服务器所在的机器。",
+    "serverUrlHint": "图片服务器必须能从 AtelierStories 服务器访问。localhost 指的是服务器所在的机器。",
     "forgeNeoServerHint": "填写 Forge Neo 根 URL，并使用 --api 启动。不要在 URL 后添加 /sdapi/v1。",
     "title": "图片生成",
     "description": "选择 Studio 代理的默认生成器。每次生成都会先由创作者确认，然后才会请求服务商。",
@@ -23,7 +23,7 @@
     "testFailed": "连接测试失败",
     "clear": "清除配置",
     "comfyHint": "立绘使用 Danbooru 风格标签和纯绿色背景，随后移除绿色生成透明 PNG。",
-    "forgeNeoHint": "使用 Forge Neo 当前加载的 checkpoint。立绘会先使用绿色背景，再由 Yumina 移除以生成透明 PNG。",
+    "forgeNeoHint": "使用 Forge Neo 当前加载的 checkpoint。立绘会先使用绿色背景，再由 AtelierStories 移除以生成透明 PNG。",
     "workflowRequired": "ComfyUI 工作流 JSON 的正向 CLIP 文本字段必须包含 {{prompt}}。",
     "savedKey": "已保存密钥，页面不会显示。输入新密钥即可替换。",
     "noKey": "尚未保存密钥。",
@@ -133,7 +133,7 @@
         "content": "你的世界、合集、已发布内容、游玩记录、消息、角色设定和上传文件都会被删除。",
         "community": "其他玩家可能会失去与你所创作内容关联的游玩记录、评价或回复。",
         "billing": "任何有效订阅都会立即终止；剩余订阅时间和 Mushies 不予退款。",
-        "records": "支付处理商可能会按法律、会计或防欺诈要求保留账单及身份记录，但这些记录将不再关联到有效的 Yumina 账户。",
+        "records": "支付处理商可能会按法律、会计或防欺诈要求保留账单及身份记录，但这些记录将不再关联到有效的 AtelierStories 账户。",
         "antiAbuse": "为防止滥用和维持服务运行，我们可能在必要期限内保留化名化的安全日志及有限分析数据。",
         "cache": "已存储的上传文件会被删除，但浏览器或内容分发网络中的既有缓存可能在原缓存期限届满前仍然可见。"
       },
@@ -411,11 +411,11 @@
   "about": {
     "title": "关于",
     "version": "版本",
-    "versionValue": "梦坞 v1.0.0",
+    "versionValue": "AtelierStories v1.0.0",
     "termsOfService": "服务条款",
     "privacyPolicy": "隐私政策",
     "licenses": "GitHub OSS",
-    "contactSupport": "联系梦坞",
+    "contactSupport": "联系AtelierStories",
     "messageOfficial": "私信 {{username}}",
     "emailSupport": "邮件支持",
     "emailCopied": "已复制邮箱：{{email}}"

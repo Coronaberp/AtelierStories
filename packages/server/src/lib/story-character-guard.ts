@@ -20,7 +20,7 @@ export interface CharacterGuardRequest {
 export interface CharacterGuardReply { raw: string; stopReason?: string }
 export class CharacterIdentityError extends Error {
   constructor(readonly code: string) {
-    super(`Character identity check failed (${code}). Your previous story is saved. This reply was not charged Yumina mushies. Please retry.`);
+    super(`Character identity check failed (${code}). Your previous story is saved. This reply was not charged AtelierStories mushies. Please retry.`);
     this.name = "CharacterIdentityError";
   }
 }

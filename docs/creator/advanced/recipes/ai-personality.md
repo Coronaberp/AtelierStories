@@ -17,7 +17,7 @@ A personality switcher embedded right in the chat:
 
 ### How it works
 
-Yumina's behavior system has two powerful actions: "Tell AI" and "Stop Telling AI."
+AtelierStories’ behavior system has two powerful actions: "Tell AI" and "Stop Telling AI."
 
 - **Tell AI** (`inject-directive`) — Injects a directive into the AI's system prompt. As long as the directive is present, the AI sees it and follows it on every reply. You can specify where it appears in the prompt, whether it's permanent, and how many turns before it auto-expires.
 - **Stop Telling AI** (`remove-directive`) — Removes a previously injected directive by its ID. Once removed, the AI no longer sees that directive.
@@ -370,7 +370,7 @@ Download this JSON and import it as a new world to see everything in action:
 <a href="/recipe-11-demo.json" download>recipe-11-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. A new world is created with all variables, behaviors, and the Root Component pre-configured

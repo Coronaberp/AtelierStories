@@ -107,6 +107,26 @@ describe("story output standardization", () => {
     expect(extractResponseChoices(`The bell rings.\n${source}`).text.trim()).toBe("The bell rings.");
   });
 
+  it("recovers the provider's double-escaped dialogue quotes in choices without changing prose", () => {
+    const prose = '[SPEAKER:Narrator:normal]\n*The key waits.*';
+    const source = String.raw`[CHOICES: ["*Say \\"Engage\\" and wait*", "\\"Then explain.\\"", "*Leave*", "\\"I'll wear it.\\""]]`;
+    const result = extractResponseChoices(`${prose}\n${source}`);
+    expect(result.choices).toEqual(['*Say "Engage" and wait*', '"Then explain."', '*Leave*', '"I\'ll wear it."']);
+    expect(result.text.trim()).toBe(prose);
+    expect(new ResponseParser().parse(`${prose}\n${source}`)).toMatchObject({ choices: result.choices, effects: [] });
+  });
+
+  it("preserves valid escaped paths, quoted examples and ambiguous broken choices", () => {
+    const paths = [String.raw`Inspect C:\\temp\\`, String.raw`Keep the literal \"example\"`];
+    expect(extractResponseChoices(`[CHOICES:${JSON.stringify(paths)}]`).choices).toEqual(paths);
+    const quoted = '`' + String.raw`[CHOICES:["Say \\"Wait\\"", "Leave"]]` + '`';
+    expect(extractResponseChoices(quoted)).toEqual({ text: quoted });
+    for (const payload of ['["Say "Wait"", "Leave"]', '["Wait", 2]', '["Wait", {"code":"x"}]']) {
+      const source = `[CHOICES:${payload}]`;
+      expect(extractResponseChoices(source)).toEqual({ text: source });
+    }
+  });
+
   it("leaves unknown bracketed asides readable when the world defines its writable variables", () => {
     const variables = [createMockVariable({ id: "hp", type: "number", defaultValue: 10 })];
     const result = parseGuardedResponse('[warning: beware]\n<yumina-state version="1" status="none" />', createMockWorld({ variables }), createMockGameState({ fromVariables: variables }));

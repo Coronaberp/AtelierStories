@@ -25,9 +25,9 @@ export const HOSTED_ROUTES: Record<
   generate: "/app/generate",
 };
 
-/** Where `/`, `/app` and post-login land: Discover when the hub exists, else the library. */
+/** Where `/`, `/app` and post-login land. Discover uses the local catalog in this edition. */
 export function getLandingRoute(): string {
-  return getEditionInfo().features.hub ? HOSTED_ROUTES.hub : "/app/library";
+  return HOSTED_ROUTES.hub;
 }
 
 /**

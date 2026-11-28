@@ -37,6 +37,9 @@ function changesFor(current: WorldDefinition, toolCall: ReturnType<typeof call>)
 test("creator agent receives the status visualization format and replacement-sheet contract", () => {
   const { coreSkills } = getHybridSkillContent();
   assert.match(coreSkills, /Player status visualizations/);
+  assert.match(coreSkills, /First meeting is mandatory for relationship tracks/);
+  assert.match(coreSkills, /101` shows `1 silver 1 bronze/);
+  assert.ok(selectSkills("visualizations", "economy").includes("front-ui"));
   assert.match(coreSkills, /status-config\.ts/);
   assert.match(coreSkills, /valid JSON object/);
   assert.match(coreSkills, /groups:\[/);
@@ -52,6 +55,7 @@ test("creator agent receives the status visualization format and replacement-she
     lorebookHealth: { alwaysCount: 0, alwaysTokens: 0, pseudoAlwaysCount: 0,
       pseudoAlwaysTokens: 0, totalTokens: 0, topEntries: [], overBudget: false, reasons: [] } });
   assert.match(prompt.static, /Player status \/ Visualizations/);
+  assert.match(prompt.static, /first actual, revealed meeting/);
   assert.match(prompt.static, /write_status_visualization/);
   assert.match(prompt.static, /follow-up user instructions/);
   assert.match(prompt.static, /groups:\[/);
@@ -136,7 +140,7 @@ test("agent cannot rewrite or delete shipped status helper TypeScript; config ed
     ]) {
       const result = executeApplyChanges(current, changesFor(current, change));
       assert.equal(result.success, false);
-      assert.match(result.results[0]!.error ?? "", /maintained by Yumina/);
+      assert.match(result.results[0]!.error ?? "", /maintained by AtelierStories/);
       assert.deepEqual(result.world.rootComponent!.files, current.rootComponent!.files);
     }
     const deleted = executeApplyChanges(current, [{ entityType: "customUI", action: "delete", id }]);

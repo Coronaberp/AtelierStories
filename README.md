@@ -1,10 +1,8 @@
-# Yumina
+# AtelierStories
 
-An open-source engine for AI-native interactive fiction. Yumina is a toolset that allows creators to use AI as a gameplay itself and integrate it into all entertainment mediums including but not limited to games, books, visual novels, and movies.
+An open-source engine for AI-native interactive fiction. AtelierStories is a toolset that allows creators to use AI as a gameplay itself and integrate it into all entertainment mediums including but not limited to games, books, visual novels, and movies.
 
-Yumina started as a personal project - a fork of [SillyTavern](https://github.com/SillyTavern/SillyTavern), integrated with the Godot game engine, that let AI control not just text, but also 2d/3d visuals, variables, and even sound. But SillyTavern’s original architecture was built in the era of pure text simulation. Despite the countless open-source contributors who built plugins over the years, its foundational structure was always going to limit how far it could evolve toward AI-native games and interactive cinema. Today, Yumina has its own independent AI-native game engine, multiplayer support, and multi-agent worlds. Just as SillyTavern’s greatest extensions came from its open-source community, we believe Yumina belongs to the community too, and only the community can make it better.
-
-This is Yumina's open-source version where your local service handles everything. The hosted service at [yumina.io](https://yumina.io) runs this same engine and adds discovery, a creator revenue share, and community. This repository is the engine, the editor, and the player. Why both exist is in the [vision](https://docs.yumina.io/vision/).
+AtelierStories is a fork of the [Yumina engine](https://github.com/lovetimo0421/yumina-oss). This repository contains the engine, editor, and player for self-hosted interactive fiction.
 
 ## What the engine controls
 
@@ -61,7 +59,7 @@ Keys are added in the app, not in config files. Supported: OpenRouter, Anthropic
 
 ### Cards
 
-Import: Yumina `.png` or `.json` cards, plus character cards and worldbooks in the community [V2](https://github.com/malfoyslastname/character-card-spec-v2) and [V3](https://github.com/kwaroran/character-card-spec-v3) formats. Export: any world as a Yumina PNG card (JSON embedded in a `tEXt` chunk) or plain JSON.
+Import: AtelierStories `.png` or `.json` cards, plus character cards and worldbooks in the community [V2](https://github.com/malfoyslastname/character-card-spec-v2) and [V3](https://github.com/kwaroran/character-card-spec-v3) formats. Export: any world as an AtelierStories PNG card (JSON embedded in a `tEXt` chunk) or plain JSON.
 
 ### Environment
 
@@ -89,7 +87,7 @@ Configure a [GitHub OAuth app](https://docs.github.com/en/apps/oauth-apps/buildi
 
 Set `YUMINA_ADMIN_ACCOUNT_ID` to the existing local account's ID to retain its worlds, sessions, personas, and provider settings. Pin the owner's numeric GitHub ID with `YUMINA_ADMIN_GITHUB_ID` and its display username with `YUMINA_ADMIN_GITHUB_LOGIN`. GitHub verifies the identity before it is linked to that existing account; new GitHub users receive separate ordinary accounts. On the initial transition, existing shared local sign-in sessions are revoked so visitors do not inherit admin access. Story sessions are retained.
 
-The admin can open **Administration → GitHub sign-in** at `/app/admin` to update the OAuth client ID, replace the secret, and configure the admin GitHub username. A blank secret retains the saved one. The secret is stored in the private server `.env` and never returned by the settings API. Saving preserves `BETTER_AUTH_SECRET` and other settings; restart Yumina to apply changes.
+The admin can open **Administration → GitHub sign-in** at `/app/admin` to update the OAuth client ID, replace the secret, and configure the admin GitHub username. A blank secret retains the saved one. The secret is stored in the private server `.env` and never returned by the settings API. Saving preserves `BETTER_AUTH_SECRET` and other settings; restart AtelierStories to apply changes.
 
 To offer example cards to every account on a local installation, add only their UUIDs to `YUMINA_SHARED_WORLD_IDS` and restart. Those cards appear automatically in each library, including for new accounts. Other private drafts remain private. An edit lock does not share a card by itself: it blocks changes while allowing viewers to inspect the editor, browse sections, and read source files. Playthrough histories stay private to their owners.
 

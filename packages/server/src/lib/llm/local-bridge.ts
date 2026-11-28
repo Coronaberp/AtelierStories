@@ -136,7 +136,7 @@ export class LocalBridgeProvider implements LLMProvider {
         content: toWireContent("content" in m ? (m.content as MessageContent) : ""),
       })),
       num_ctx: DEFAULT_LOCAL_CONTEXT,
-      max_tokens: clampLocalMaxTokens(params.maxTokens),
+      ...(!params.omitMaxTokens && { max_tokens: clampLocalMaxTokens(params.maxTokens) }),
       ...(params.responseFormat && { response_format: params.responseFormat }),
       // Write, don't think. Qwen 3.5 (the 4b/9b we recommend) reasons first and,
       // on a roleplay turn, keeps going: measured on a 24 GB card it spent the

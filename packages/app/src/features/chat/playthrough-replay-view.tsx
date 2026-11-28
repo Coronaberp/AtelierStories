@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@tanstack/react-router";
@@ -240,6 +241,7 @@ export function PlaythroughReplayView({ playthroughId, returnContext }: { playth
     setDeleting(true);
     try {
       await deletePlaythrough(pt.id);
+      feedback.deleted();
       // No pill: we go back to where we came from and the playthrough is gone
       // from that list — the absence is the confirmation.
       handleBack();
@@ -247,6 +249,7 @@ export function PlaythroughReplayView({ playthroughId, returnContext }: { playth
       setDeleting(false);
       feedback.error(t("replay.deleteFailed"), {
         label: t("common:action.retry"),
+        requireHold: true,
         onClick: () => void handleDelete(),
       });
     }
@@ -333,7 +336,7 @@ export function PlaythroughReplayView({ playthroughId, returnContext }: { playth
 
         <div className="play-replay-header-actions">
           {isOwner && (
-            <button
+            <HoldToConfirm
               onClick={() => void handleDelete()}
               disabled={deleting}
               className="flex shrink-0 items-center justify-center rounded-md px-2 py-1.5 text-muted-foreground transition-colors hover:text-destructive disabled:opacity-40"
@@ -341,7 +344,7 @@ export function PlaythroughReplayView({ playthroughId, returnContext }: { playth
               title={t("replay.delete")}
             >
               {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-            </button>
+            </HoldToConfirm>
           )}
 
           <button

@@ -104,7 +104,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Yumina" />
+    <meta name="apple-mobile-web-app-title" content="AtelierStories" />
     <style>
       html,
       body,
@@ -124,8 +124,9 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 18px;
-        background: #141312;
+        padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+        box-sizing: border-box;
+        background: linear-gradient(rgba(20, 19, 18, 0.78), rgba(20, 19, 18, 0.92)), #141312 url("/starry-night-bg.jpg") center / cover no-repeat;
         color: #F0E5D4;
         transition: opacity 0.35s ease;
       }
@@ -133,36 +134,48 @@
         opacity: 0;
         pointer-events: none;
       }
-      #app-splash .ys-spinner {
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        border: 3px solid rgba(212, 194, 146, 0.18);
-        border-top-color: #D4C292;
-        animation: ys-spin 0.8s linear infinite;
+      #app-splash .ys-mark {
+        width: 100px;
+        height: 100px;
+        display: block;
       }
-      @keyframes ys-spin {
-        to {
-          transform: rotate(360deg);
-        }
+      #app-splash .ys-progress {
+        width: 94px;
+        height: 2px;
+        margin-top: 30px;
+        overflow: hidden;
+        background: #40382C;
+      }
+      #app-splash .ys-progress::after {
+        content: "";
+        display: block;
+        width: 40%;
+        height: 100%;
+        background: #D4C292;
+        animation: ys-loading 1.7s ease-in-out infinite alternate;
+      }
+      @keyframes ys-loading {
+        from { transform: translateX(0); }
+        to { transform: translateX(150%); }
       }
       #app-splash .ys-wordmark {
-        font-family: "Nunito Sans", system-ui, -apple-system, sans-serif;
-        font-weight: 600;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        font-size: 13px;
-        color: rgba(255, 245, 214, 0.72);
+        margin-top: 5px;
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-weight: 400;
+        letter-spacing: -0.04em;
+        font-size: clamp(28px, 8vw, 36px);
+        color: #F0E5D4;
       }
       #app-splash .ys-hint {
-        min-height: 16px;
+        min-height: 20px;
+        margin-top: 16px;
         max-width: 260px;
         padding: 0 24px;
         text-align: center;
         font-family: "Nunito Sans", system-ui, -apple-system, sans-serif;
         font-size: 12px;
         line-height: 1.4;
-        color: rgba(240, 229, 212, 0.42);
+        color: #C4B8A5;
         opacity: 0;
         transition: opacity 0.4s ease;
       }
@@ -170,9 +183,8 @@
         opacity: 1;
       }
       @media (prefers-reduced-motion: reduce) {
-        #app-splash .ys-spinner {
-          animation-duration: 1.8s;
-        }
+        #app-splash .ys-progress::after { animation: none; width: 100%; }
+        #app-splash, #app-splash .ys-hint { transition: none; }
       }
     </style>
     <!-- Keep the entire reading canvas in the HTML response. Safari can choose
@@ -269,39 +281,38 @@
       }
     </style>
     <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/atelierstories-mark.svg" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/atelierstories-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>Yumina</title>
-    <meta name="description" content="Play and create AI-powered interactive worlds on Yumina. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI." />
-    <link rel="canonical" href="https://yumina.io/" />
+    <title>AtelierStories</title>
+    <meta name="description" content="Play and create AI-powered interactive worlds on AtelierStories. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI." />
+    <link rel="canonical" href="/" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Yumina" />
-    <meta property="og:url" content="https://yumina.io/" />
-    <meta property="og:title" content="Yumina - AI Interactive Fiction Platform" />
-    <meta property="og:description" content="Play and create AI-powered interactive worlds on Yumina. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI." />
-    <meta property="og:image" content="https://yumina.io/og-image.png" />
+    <meta property="og:site_name" content="AtelierStories" />
+    <meta property="og:url" content="/" />
+    <meta property="og:title" content="AtelierStories - AI Interactive Fiction Platform" />
+    <meta property="og:description" content="Play and create AI-powered interactive worlds on AtelierStories. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI." />
+    <meta property="og:image" content="/atelierstories-share-v1.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Yumina" />
+    <meta property="og:image:alt" content="AtelierStories" />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Yumina - AI Interactive Fiction Platform" />
-    <meta name="twitter:description" content="Play and create AI-powered interactive worlds on Yumina. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI." />
-    <meta name="twitter:image" content="https://yumina.io/og-image.png" />
-    <meta name="twitter:image:alt" content="Yumina" />
+    <meta name="twitter:title" content="AtelierStories - AI Interactive Fiction Platform" />
+    <meta name="twitter:description" content="Play and create AI-powered interactive worlds on AtelierStories. Open-source platform for AI-native games, interactive fiction, and roleplay. Browse thousands of worlds or build your own with Studio AI." />
+    <meta name="twitter:image" content="/atelierstories-share-v1.png" />
+    <meta name="twitter:image:alt" content="AtelierStories" />
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "Yumina",
-      "url": "https://yumina.io",
+      "name": "AtelierStories",
+      "url": "/",
       "description": "Open-source AI interactive fiction platform. Play and create AI-powered worlds, interactive stories, and games.",
       "applicationCategory": "GameApplication",
       "operatingSystem": "Any",
@@ -312,12 +323,8 @@
       },
       "author": {
         "@type": "Organization",
-        "name": "Yumina",
-        "url": "https://yumina.io",
-        "sameAs": [
-          "https://discord.gg/gPhncrugz3",
-          "https://docs.yumina.io"
-        ]
+        "name": "AtelierStories",
+        "url": "/"
       }
     }
     </script>
@@ -332,9 +339,10 @@
          2026-08-25 cache fix then mistook for the real document. -->
   </head>
   <body class="bg-background text-foreground">
-    <div id="app-splash" role="status" aria-live="polite" aria-label="Loading Yumina">
-      <div class="ys-spinner"></div>
-      <div class="ys-wordmark">Yumina</div>
+    <div id="app-splash" role="status" aria-live="polite" aria-label="Loading AtelierStories">
+      <img class="ys-mark" src="/atelierstories-mark.svg" alt="" />
+      <div class="ys-wordmark">AtelierStories</div>
+      <div class="ys-progress" aria-hidden="true"></div>
       <div class="ys-hint" id="ys-hint"></div>
     </div>
     <div id="root"></div>

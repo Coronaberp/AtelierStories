@@ -1,0 +1,164 @@
+/* The VN selectors also cover previously saved interfaces rendered in the sandbox. */
+:is([data-modal-surface], .vn [role="dialog"] :is(.vn-drawer, .vn-character-card, .vn-composer-card), .vn .vn-log[role="dialog"]) {
+  box-sizing: border-box;
+  background: var(--color-card, #26231f);
+  color: var(--color-card-foreground, #f0e5d4);
+  border: 1px solid var(--color-border, #40382c);
+  border-radius: 16px;
+  box-shadow: 0 16px 60px rgb(0 0 0 / 40%);
+  font: 400 14px/1.5 var(--font-family-sans, "Nunito Sans", Inter, system-ui, sans-serif);
+  backdrop-filter: none;
+  overscroll-behavior: contain;
+}
+
+[data-modal-surface] :focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-modal-surface], [data-vn-dialog-backdrop] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The hold indicator stays inside the existing button box. */
+@layer components {
+  button[data-hold-confirm] {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  button[data-hold-confirm][data-hold-default] {
+    min-height: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: 0.5rem;
+    color: #fff0ee;
+    background: #722c2b;
+    box-shadow: inset 0 0 0 1px #b75750;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  button[data-hold-confirm][data-hold-default][data-compact] {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-height: 0;
+    padding: 0;
+  }
+
+  button[data-hold-confirm]:focus-visible {
+    outline: 1px dashed currentColor;
+    outline-offset: 2px;
+  }
+
+  button[data-hold-confirm]:disabled { opacity: .5; cursor: default; }
+
+  @media (pointer: coarse) {
+    button[data-hold-confirm][data-hold-default] { min-height: 2.75rem; }
+    button[data-hold-confirm][data-hold-default][data-compact] { width: 2.75rem; height: 2.75rem; }
+  }
+}
+
+button[data-hold-confirm] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button[data-hold-confirm][data-hold-pointer]:focus { outline: none; }
+
+.hold-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  pointer-events: none;
+}
+.hold-face svg { flex: none; }
+.hold-face [data-hold-icon] { width: 1em; height: 1em; }
+.hold-fill {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(224 134 125 / 40%);
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 120ms ease-out;
+}
+[data-holding] > .hold-fill {
+  clip-path: inset(0);
+  transition: clip-path 1200ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-fill { transition: none; }
+  [data-holding] > .hold-fill { clip-path: inset(0); transition: none; }
+}
+
+.delete-receipt { display: inline-grid; justify-items: center; gap: 4px; }
+.delete-receipt > span, .delete-receipt > button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 13px; line-height: 1.25;
+}
+.delete-receipt > span {
+  min-height: 36px; padding: 0 14px; border-radius: 12px;
+  background: #bdbdbd; color: #262626;
+}
+.delete-receipt > button { min-height: 32px; color: var(--color-muted-foreground); }
+
+[data-modal-surface][data-modal-tool]:not([data-modal-sheet]) {
+  width: min(580px, calc(100vw - 32px));
+  max-width: 100%;
+}
+
+/* Title bars share geometry as well as paint, including standalone title elements. */
+.vn [role="dialog"] :is(.vn-menu-title, .vn-log-header, .vn-character-card > header, .vn-composer-card > h1),
+[data-modal-surface] :is([data-vn-dialog-header], [data-modal-heading]),
+[data-modal-surface]:not(:has([data-vn-dialog-header], [data-modal-heading])) [data-vn-dialog-title]:not(.sr-only) {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-height: 60px;
+  align-content: center;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--color-border, #40382c);
+  background-image: linear-gradient(110deg,
+    color-mix(in srgb, var(--color-card, #26231f) 88%, #d6a16c),
+    color-mix(in srgb, var(--color-card, #26231f) 89%, #64607d));
+}
+[data-modal-surface] :is([data-vn-dialog-title], [data-modal-heading]:is(h1,h2,h3,h4), [data-modal-heading] :is(h1,h2,h3,h4)),
+.vn [role="dialog"] :is(.vn-menu-title, .vn-log-header, .vn-character-card header h1, .vn-composer-card > h1) {
+  margin: 0;
+  font: 600 18px/1.3 var(--font-family-sans, "Nunito Sans", Inter, system-ui, sans-serif);
+  letter-spacing: normal;
+  color: var(--color-card-foreground, #f0e5d4);
+}
+[data-modal-surface] button[data-vn-dialog-close],
+.vn [role="dialog"] button:is(.vn-close, .vn-character-close) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent;
+  color: var(--color-muted-foreground);
+}
+[data-modal-surface] button[data-vn-dialog-close] svg,
+.vn [role="dialog"] button:is(.vn-close, .vn-character-close) svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+[data-vn-dialog-backdrop][data-vn-dialog-backdrop], dialog[data-modal-surface]::backdrop,
+.vn [role="dialog"] :is(.vn-menu-shade, .vn-character-backdrop) {
+  background: rgb(0 0 0 / 70%);
+}
+
+[data-modal-surface] [data-modal-heading]:is(.flex-col) { padding-right: 48px; }

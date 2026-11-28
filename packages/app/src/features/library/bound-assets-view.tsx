@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
@@ -634,7 +635,7 @@ export function BoundAssetsView({ worldId }: { worldId: string }) {
         }}
       />
 
-      {imageSources && imageSources.scope === scope && !readOnly && <ImageImportDialog multiple crop="none" preserveOriginal maxBytes={Infinity} accept="image/*" maxFiles={Infinity}
+      {imageSources && imageSources.scope === scope && !readOnly && <ImageImportDialog multiple preserveOriginal maxBytes={Infinity} accept="image/*" maxFiles={Infinity}
         initialFiles={imageSources.files} onClose={() => setImageSources(null)} onImport={async (files, context) => {
           await uploadToFolder(imageSources.folderId, [...files, ...imageSources.others], context, imageSources.scope, imageSources.completed);
         }} />}
@@ -712,7 +713,7 @@ export function BoundAssetsView({ worldId }: { worldId: string }) {
             >
               {t("bulk.cancel")}
             </button>
-            <button
+            <HoldToConfirm
               onClick={() => void confirmDelete()}
               disabled={bulkBusy}
               className="flex items-center gap-1.5 rounded-lg bg-destructive px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-destructive/90 disabled:opacity-50"
@@ -728,7 +729,7 @@ export function BoundAssetsView({ worldId }: { worldId: string }) {
                   {t("bulk.delete")}
                 </>
               )}
-            </button>
+            </HoldToConfirm>
           </div>
         </DialogContent>
       </Dialog>

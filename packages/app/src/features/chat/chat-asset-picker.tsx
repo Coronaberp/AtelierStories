@@ -110,7 +110,7 @@ export function ChatAssetPicker({ onSelect, onClose }: {
       <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3"><span className="text-xs text-muted-foreground" aria-live="polite">{selected ? copy.selected : copy.none}</span><button type="button" disabled={!selected || uploading || loading || error} onClick={() => { if (selected) onSelect({ type: "image", assetId: selected.id, url: selected.url, mimeType: selected.mimeType ?? "image/png", name: selected.filename }); }} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-40">{copy.add}</button></div>
     </DialogContent>
   </Dialog>
-  {imageImport && <ImageImportDialog preserveOriginal crop="none" maxBytes={MAX_CHAT_IMAGE_BYTES}
+  {imageImport && <ImageImportDialog preserveOriginal maxBytes={MAX_CHAT_IMAGE_BYTES}
     title={copy.upload} portalContainer={document.fullscreenElement as HTMLElement | null}
     onImport={(files, context) => upload(files[0]!, context, imageImport)} onClose={closeImageImport} />}
   </>;

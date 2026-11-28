@@ -64,7 +64,7 @@ export async function generateMusic(apiKey: string, params: { length: MusicLengt
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://yumina.io",
-        "X-Title": "Yumina",
+        "X-Title": "AtelierStories",
       },
       body: JSON.stringify({
         model: model.id,

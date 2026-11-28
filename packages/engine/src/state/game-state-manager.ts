@@ -7,6 +7,18 @@ import { POISON_SYSTEM, poisonPeriodAdvance, settlePoisonState } from "../system
 
 type VariableValue = number | string | boolean | Record<string, unknown> | unknown[];
 
+/** Older cards can store a JSON collection as text. Keep scalar or malformed text intact. */
+function normalizeJsonContainer(value: VariableValue): VariableValue {
+  if (typeof value !== "string" || !/^\s*[\[{]/.test(value)) return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (parsed !== null && typeof parsed === "object") return parsed as VariableValue;
+  } catch {
+    // Preserve the card's original value if it cannot be decoded.
+  }
+  return value;
+}
+
 type StateChangeCallback = (
   variableId: string,
   oldValue: VariableValue,
@@ -649,7 +661,7 @@ export class GameStateManager {
     variable: Variable,
     value: VariableValue
   ): VariableValue {
-    if (variable.type === "json") return value;
+    if (variable.type === "json") return normalizeJsonContainer(value);
     if (variable.type === "number" && typeof value === "number") {
       let v = value;
       if (variable.min !== undefined) v = Math.max(variable.min, v);
@@ -688,6 +700,11 @@ export class GameStateManager {
       ...(state?.storyEvents ? { storyEvents: structuredClone(state.storyEvents) } : {}),
       ...(state?.story ? { story: JSON.parse(JSON.stringify(state.story)) } : {}),
     };
+
+    for (const [id, variable] of this.variables) {
+      const value = normalized.variables[id];
+      if (variable.type === "json" && value !== undefined) normalized.variables[id] = normalizeJsonContainer(value);
+    }
 
     if ("activeCharacterId" in (state ?? {})) {
       normalized.activeCharacterId = state?.activeCharacterId;

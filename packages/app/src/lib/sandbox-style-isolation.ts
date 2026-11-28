@@ -3,7 +3,7 @@ export const SANDBOX_WORLD_ROOT_SELECTOR = '[data-yumina-world-root="true"]';
 // Creator components are allowed to author document-like styles because they
 // run as a full page inside the play sandbox. Platform overlays live in that
 // same document, though, so rules aimed at html/body/:root must be redirected
-// to the creator's root before they can resize or re-theme Yumina UI.
+// to the creator's root before they can resize or re-theme AtelierStories UI.
 const DOCUMENT_ROOT_SELECTOR = String.raw`(?::root|html|body|#sandbox-root)`;
 const DOCUMENT_ROOT_RULE_RE = new RegExp(
   String.raw`(^|[{};])(\s*)(${DOCUMENT_ROOT_SELECTOR}(?:\s*,\s*${DOCUMENT_ROOT_SELECTOR})*)(?=\s*\{)`,

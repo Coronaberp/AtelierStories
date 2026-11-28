@@ -6,6 +6,7 @@ import type settings from "../locales/en/settings.json";
 import type editor from "../locales/en/editor.json";
 import type chat from "../locales/en/chat.json";
 import type library from "../locales/en/library.json";
+import type discovery from "../locales/en/discovery.json";
 import type profile from "../locales/en/profile.json";
 import type toasts from "../locales/en/toasts.json";
 import type templatesContent from "../locales/en/templates-content.json";
@@ -25,6 +26,7 @@ declare global {
     editor: typeof editor;
     chat: typeof chat;
     library: typeof library;
+    discovery: typeof discovery;
     profile: typeof profile;
     toasts: typeof toasts;
     "templates-content": typeof templatesContent;

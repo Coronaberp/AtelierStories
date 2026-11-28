@@ -437,7 +437,7 @@ var msgs = api.messages || [];
 ```
 
 - The Root Component `MyWorld()` is the entry for the world's UI. `<Chat renderBubble={...} />` lets the platform handle the message list, input box, and scrolling — you only take over the look of each bubble
-- `useYumina()` — grabs the Yumina API so you can read variables and trigger actions
+- `useYumina()` — grabs the AtelierStories API so you can read variables and trigger actions
 - `msg.messageIndex` — the current bubble's index in the message list. The inventory panel only renders below the last message, so it doesn't repeat on every single one
 - `msg.contentHtml` — the HTML the platform already rendered from Markdown, can be passed directly to `dangerouslySetInnerHTML`
 
@@ -580,7 +580,7 @@ Download this JSON and import it as a new world to see everything in action:
 <a href="/recipe-7-demo.json" download>recipe-7-demo.json</a>
 
 **How to import:**
-1. Go to Yumina → **My Worlds** → **Create New World**
+1. Go to AtelierStories → **My Worlds** → **Create New World**
 2. In the editor, click **More Actions** → **Import Package**
 3. Select the downloaded `.json` file
 4. The world is created with all variables, behaviors, and Root Component pre-configured

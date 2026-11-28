@@ -44,7 +44,7 @@ test("greeting images share import confirmation and keep caret, assets and cance
     await React.act(async () => mounted.render(React.createElement(Probe)));
     await React.act(async () => latest.openFiles());
     assert.ok(document.querySelector("[data-import]"), "image button must open the shared import modal");
-    assert.equal(importer!.preserveOriginal, true); assert.equal(importer!.crop, "none"); assert.equal(uploads, 0);
+    assert.equal(importer!.preserveOriginal, true); assert.equal(importer!.crop, undefined); assert.equal(uploads, 0);
     const area = document.querySelector("textarea")!; area.setSelectionRange(5, 5);
     let pending!: Promise<void>; const active = context();
     await React.act(async () => { pending = importer!.onImport([file], active); });

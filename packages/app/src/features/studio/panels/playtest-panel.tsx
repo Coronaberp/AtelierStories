@@ -1,3 +1,4 @@
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 /** Studio Playtest — unified on the real-play pipeline.
  *
  *  ARCHITECTURAL NOTE (2026-04-18):
@@ -224,14 +225,14 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
             <Smartphone className="h-3 w-3" />
           </button>
         </div>
-        <button
+        <HoldToConfirm
           onClick={handleReset}
           disabled={status === "booting"}
           className="hover-surface rounded-md p-1 text-muted-foreground disabled:opacity-40"
           title={t("studio.playtest.restart")}
         >
           <RotateCcw className={cn("h-3.5 w-3.5", status === "booting" && "animate-spin")} />
-        </button>
+        </HoldToConfirm>
       </div>
 
       <div className="flex-1 min-h-0 overflow-hidden">
@@ -239,12 +240,12 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
             <AlertCircle className="h-6 w-6 text-destructive" />
             <p className="text-xs text-destructive">{error ?? t("studio.playtest.bootError")}</p>
-            <button
+            <HoldToConfirm
               onClick={handleReset}
               className="mt-2 rounded-md bg-primary/90 px-3 py-1.5 text-xs text-primary-foreground"
             >
               {t("studio.playtest.retry")}
-            </button>
+            </HoldToConfirm>
           </div>
         )}
         {status !== "error" && sessionId && (
@@ -271,7 +272,7 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
                 )}
               >
                 <span>9:41</span>
-                <span className="truncate">{worldDraft.name || "Yumina"}</span>
+                <span className="truncate">{worldDraft.name || "AtelierStories"}</span>
               </div>
               <div className="min-h-0 flex-1 overflow-hidden">
                 <ChatView sessionId={sessionId} isActive={true} />

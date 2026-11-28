@@ -60,7 +60,7 @@
     "fullscreenAskNo": "ウィンドウ",
     "fullscreenAskHint": "今後のプレイ用にこの選択を記憶します。設定 → 表示／言語 からいつでも変更できます。",
     "displayModeConfirmTitle": "この表示設定を保持しますか？",
-    "displayModeConfirmBody": "確認しない場合、Yumina は以前の表示モードに自動で戻します。",
+    "displayModeConfirmBody": "確認しない場合、AtelierStories は以前の表示モードに自動で戻します。",
     "displayModeCurrent": "現在のモード",
     "displayModeFullscreen": "全画面",
     "displayModeWindowed": "ウィンドウ",
@@ -231,14 +231,14 @@
     "tierStandard": "スタンダード",
     "tierPremium": "プレミアム",
     "tierUltra": "ウルトラ",
-    "sourceOfficial": "Yumina API",
+    "sourceOfficial": "AtelierStories API",
     "sourcePrivate": "プライベートキー",
     "noPrivateKey": "APIキーが未設定です",
     "noPrivateKeyDesc": "自分のAPIキーを追加すると、制限なく任意のプロバイダーのモデルを使用できます。",
     "goToSettings": "APIキーを設定",
-    "switchToOfficial": "Yumina APIに切り替えますか？",
+    "switchToOfficial": "AtelierStories APIに切り替えますか？",
     "switchToPrivate": "プライベートキーに切り替えますか？",
-    "officialSwitchDesc": "以降の返信はYuminaモデルを使用し、mushies/クレジットを消費します。",
+    "officialSwitchDesc": "以降の返信はAtelierStoriesモデルを使用し、mushies/クレジットを消費します。",
     "privateSwitchDesc": "以降の返信は設定したプロバイダーキーを使用し、プロバイダーに課金されます。",
     "confirmSwitch": "切り替えを確認",
     "cancel": "キャンセル",
@@ -252,7 +252,7 @@
     "deepSeekPricing": {
       "triggerLabel": "DeepSeek の料金について",
       "title": "DeepSeek 料金について",
-      "body": "Yumina は DeepSeek の最新料金体系を採用しています。対象モデルは新しい料金で自動的に精算されます。"
+      "body": "AtelierStories は DeepSeek の最新料金体系を採用しています。対象モデルは新しい料金で自動的に精算されます。"
     },
     "costRange": "通常 ~{{typical}} · 最大 ~{{heavy}} Mushies/返信",
     "costForThisChat": "このチャット：~{{typical}} · 最大 ~{{heavy}} Mushies/返信",
@@ -278,8 +278,8 @@
     "closePicker": "閉じる",
     "popularityLabel": "総合利用量",
     "popularityInfoTitle": "人気順の基準",
-    "popularityInfoBody": "OpenRouter 娯楽分野のトークン使用割合 50% と、夢塢の使用割合 50% を合算。利用可能なチャットモデル同士で比較します。夢塢は公式チャットの応答のみを集計し、独自 API・バックグラウンド処理・空の応答は除外します。記録のない側は加点しません。",
-    "popularityWindow": "夢塢の過去 30 日：{{start}}〜{{end}}。OpenRouter 月間集計日：{{externalDate}}（{{count}} アプリの公開データ）。更新：{{date}}。締め時刻は一致しない場合があります。",
+    "popularityInfoBody": "OpenRouter 娯楽分野のトークン使用割合 50% と、AtelierStoriesの使用割合 50% を合算。利用可能なチャットモデル同士で比較します。AtelierStoriesは公式チャットの応答のみを集計し、独自 API・バックグラウンド処理・空の応答は除外します。記録のない側は加点しません。",
+    "popularityWindow": "AtelierStoriesの過去 30 日：{{start}}〜{{end}}。OpenRouter 月間集計日：{{externalDate}}（{{count}} アプリの公開データ）。更新：{{date}}。締め時刻は一致しない場合があります。",
     "compactCostUnit": "目安マッシュ / 応答"
   },
   "readOnly": {
@@ -319,12 +319,12 @@
     "zoomLabel": "プレイ画面のズーム率"
   },
   "errors": {
-    "PROTECTED_WORLD": "このワールドはクリエイターによってプロンプト抽出から保護されています。Yumina 公式 API のモデルのみ利用可能です — プライベート API キーは使用できません。",
+    "PROTECTED_WORLD": "このワールドはクリエイターによってプロンプト抽出から保護されています。AtelierStories 公式 API のモデルのみ利用可能です — プライベート API キーは使用できません。",
     "NO_CREDITS": "mushies を使い切ってしまいました! デイリークエストをクリアして無料クレジットを獲得するか、プランをアップグレードしてください。",
     "NO_CREDITS_MSG_TOO_EXPENSIVE": "この会話が長すぎて、残り {{balance}} mushies では送信できません。より安いモデルに切り替えるか、会話を短くしてから再試行してください。",
     "MODEL_NOT_ALLOWED": "このモデルは上位プランが必要です。無料モデルに切り替えるか、アップグレードしてください。",
     "MODEL_SWITCHED_FALLBACK": "このモデルは現在のプランに含まれていないため、{{model}} に切り替えて再送信しました。",
-    "REPETITIVE_REPLY": "モデルが反復ループに陥りました。この返信は破棄され、Yumina の Mushie は消費されません。再生成するか別のモデルをお試しください。",
+    "REPETITIVE_REPLY": "モデルが反復ループに陥りました。この返信は破棄され、AtelierStories の Mushie は消費されません。再生成するか別のモデルをお試しください。",
     "RATE_LIMITED": "メッセージ送信が多すぎます — 少し時間をおいてから再送信してください。",
     "CONCURRENT_LIMIT": "応答を生成中です。完了までお待ちください。",
     "SUSPENDED": "アカウントの生成機能が停止されています。誤りだと思われる場合はサポートにお問い合わせください。",

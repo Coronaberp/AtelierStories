@@ -31,7 +31,7 @@ function quoteFontFamily(value: string): string {
 
 function normalizeFamilyName(value: string): string {
   const trimmed = value.trim();
-  if (!trimmed) return "Yumina Uploaded Font";
+  if (!trimmed) return "AtelierStories Uploaded Font";
   return trimmed;
 }
 
@@ -138,9 +138,9 @@ export function suggestAssetFontFamilyName(
   if (fromFilename) return normalizeFamilyName(fromFilename);
 
   const assetId = assetRef ? extractAssetId(assetRef) : "";
-  if (assetId) return `Yumina Font ${assetId.slice(0, 8)}`;
+  if (assetId) return `AtelierStories Font ${assetId.slice(0, 8)}`;
 
-  return "Yumina Uploaded Font";
+  return "AtelierStories Uploaded Font";
 }
 
 export function inferAssetFontFormat(

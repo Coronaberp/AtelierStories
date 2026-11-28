@@ -37,7 +37,7 @@ readline.createInterface({input:process.stdin}).on('line', line => {
  }
  if(msg.method==='account/read') send({id:msg.id,result:{account:{type:mode==='auth'?'apiKey':'chatgpt'}}});
  if(msg.method==='config/read') send({id:msg.id,result:{config:{mcp_servers:{inherited:{enabled:true}},plugins:{'test@local':{enabled:true}}}}});
- if(msg.method==='model/list') send({id:msg.id,result:{data:[{id:'gpt-6-luna',model:'gpt-6-luna',supportedReasoningEfforts:[{reasoningEffort:'max'},{reasoningEffort:'low'}]},{id:'gpt-6.1-sol',model:'gpt-6.1-sol',supportedReasoningEfforts:[{reasoningEffort:'xhigh'}]}]}});
+ if(msg.method==='model/list') send({id:msg.id,result:{data:[{id:'gpt-6.2-astra',model:'gpt-6.2-astra',supportedReasoningEfforts:[{reasoningEffort:'max'},{reasoningEffort:'low'}]},{id:'gpt-6.1-sol',model:'gpt-6.1-sol',supportedReasoningEfforts:[{reasoningEffort:'xhigh'}]}]}});
  if(msg.method==='modelProvider/capabilities/read') send({id:msg.id,result:{imageGeneration:mode!=='image-unsupported'}});
  if(msg.method==='thread/start') {
   if(mode.startsWith('image')) {
@@ -46,10 +46,10 @@ readline.createInterface({input:process.stdin}).on('line', line => {
    if(imageEnabled&&(mode==='image-nsfw'||mode==='image-reference-nsfw')){send({id:msg.id,error:{message:'Image provider called for NSFW'}});return;}
    send({id:msg.id,result:{thread:{id:'thread-test'},model:'gpt-6.1-sol'}});return;
   }
-  if(p.model!=='gpt-6-luna'||p.allowProviderModelFallback!==false||!p.ephemeral||p.sandbox!=='read-only'||p.config.features.shell_tool!==false||p.config.features.image_generation!==false||p.config.mcp_servers.inherited.enabled!==false||p.config.plugins['test@local'].enabled!==false) {
+  if(p.model!=='gpt-6.2-astra'||p.allowProviderModelFallback!==false||!p.ephemeral||p.sandbox!=='read-only'||p.config.features.shell_tool!==false||p.config.features.image_generation!==false||p.config.mcp_servers.inherited.enabled!==false||p.config.plugins['test@local'].enabled!==false) {
    send({id:msg.id,error:{message:'Unsafe or incorrect thread configuration'}});return;
   }
-  send({id:msg.id,result:{thread:{id:'thread-test'},model:'gpt-6-luna'}});
+  send({id:msg.id,result:{thread:{id:'thread-test'},model:'gpt-6.2-astra'}});
  }
  if(msg.method==='turn/start') {
   if(mode.startsWith('image')) {
@@ -66,7 +66,7 @@ readline.createInterface({input:process.stdin}).on('line', line => {
    if(!['image-empty','image-explanation'].includes(mode))send({method:'item/completed',params:{threadId:'thread-test',item:{id:'image-1',type:'imageGeneration',status:mode==='image-failed'?'failed':'completed',failure:mode==='image-failed'?{message:'Image quota exhausted'}:null,result:mode==='image-bad'?'../../private.png':'aW1hZ2UtYnl0ZXM=',transparentBackground:true}}});
    send({method:'turn/completed',params:{threadId:'thread-test',turn:{status:'completed'}}});return;
   }
-  if(p.effort!==(mode==='check'?'low':'max')) {send({id:msg.id,error:{message:'Wrong effort'}});return;}
+  if(p.effort!=='low') {send({id:msg.id,error:{message:'Wrong effort'}});return;}
   send({id:msg.id,result:{turn:{id:'turn-test'}}});
   if(mode==='timeout') return;
   if(mode==='exit') {process.exit(0);return;}
@@ -87,13 +87,13 @@ readline.createInterface({input:process.stdin}).on('line', line => {
   return command;
 }
 const tools = ["read_entities", "validate_world"].map(name => ({ type: "function" as const, function: { name, description: name, parameters: { type: "object" } } }));
-const params: GenerateParams = { model: "codex/gpt-6-luna", reasoningEffort: "low", messages: [{ role: "system", content: "Studio instructions" }, { role: "user", content: "Inspect the rules" }], tools };
+const params: GenerateParams = { model: "codex/gpt-6.2-astra", reasoningEffort: "low", messages: [{ role: "system", content: "Studio instructions" }, { role: "user", content: "Inspect the rules" }], tools };
 async function collect(provider: CodexProvider, override: Partial<GenerateParams> = {}) {
   const chunks: StreamChunk[] = [];
   for await (const chunk of provider.generateStream({ ...params, ...override })) chunks.push(chunk);
   return chunks;
 }
-test("Codex emits real parallel tool calls for Yumina to execute with Max reasoning", async t => {
+test("Codex emits real parallel tool calls for AtelierStories to execute with Low reasoning", async t => {
   const controller = new AbortController(); t.after(() => controller.abort());
   const chunks = await collect(new CodexProvider(await fixture(t, "tools")), { signal: controller.signal });
   assert.deepEqual(chunks.filter(c => c.type === "tool_call_end").map(c => c.toolCall), [
@@ -103,7 +103,7 @@ test("Codex emits real parallel tool calls for Yumina to execute with Max reason
   assert.equal(chunks.at(-1)?.type, "done");
   assert.ok(!chunks.some(c => c.type === "error"));
 });
-test("Codex validation checks explicitly use low while Studio retains Max", async t => {
+test("Codex validation checks explicitly use low reasoning", async t => {
   const chunks = await collect(new CodexProvider(await fixture(t, "check")), { tools: [], reasoningEffortOverride: "low" });
   assert.equal(chunks.at(-1)?.type, "done");
   assert.ok(!chunks.some(c => c.type === "error"));

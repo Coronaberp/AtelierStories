@@ -1,3 +1,4 @@
+import { ModalSurface } from "../../src/components/ui/modal-surface";
 // Compact composer tool menu (mobile / narrow toolbars).
 //
 // Problem: on a narrow composer the left toolbar has to fit the "+" actions
@@ -195,7 +196,7 @@ export function ComposerToolMenu({ onOpenModelPicker }: { onOpenModelPicker: () 
             className="absolute inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
             style={{ animation: "sheetFade 0.15s ease-out" }}
           />
-          <div
+          <ModalSurface data-modal-sheet=""
             ref={sheetRef}
             data-vn-dialog-surface="structured"
             className="absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-2xl border-t border-white/10 bg-card/95 shadow-2xl shadow-black/50 backdrop-blur-xl"
@@ -243,7 +244,7 @@ export function ComposerToolMenu({ onOpenModelPicker }: { onOpenModelPicker: () 
                 </ContributionErrorBoundary>
               ))}
             </div>
-          </div>
+          </ModalSurface>
 
           <style>{`
             @keyframes sheetFade { from { opacity: 0; } to { opacity: 1; } }

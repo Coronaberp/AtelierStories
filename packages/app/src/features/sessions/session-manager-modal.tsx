@@ -1,3 +1,6 @@
+import { ModalHeader } from "../../components/ui/modal-surface";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { useStoryNavigation } from "@/hooks/use-story-navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -19,12 +22,9 @@ import {
 import { formatPlaytimeHours } from "@/lib/playtime";
 import { formatTimeAgo } from "@/lib/format-time";
 import { useUiStore } from "@/stores/ui";
-import {
-  SESSION_MODAL_BACKDROP_CLASS,
-  SESSION_MODAL_GROUP_CLASS,
-  SESSION_MODAL_SURFACE_CLASS,
-} from "@/components/session-modal-styles";
+import { SESSION_MODAL_GROUP_CLASS } from "@/components/session-modal-styles";
 import { navigateFromSessionManager } from "./session-manager-navigation";
+import { syncCurrentSessionName } from "./session-name-sync";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 
@@ -151,18 +151,7 @@ function SessionManagerModalImpl() {
   }, [open, fetchSessions]);
 
   // Escape key
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (renamingId) setRenamingId(null);
-        else close();
-      }
-    };
-    document.addEventListener("keydown", handler);
-    contentRef.current?.focus();
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, close, renamingId]);
+
 
   const groups = useMemo<WorldGroup[]>(() => {
     const map = new Map<string, WorldGroup>();
@@ -227,6 +216,7 @@ function SessionManagerModalImpl() {
         body: JSON.stringify({ name: trimmed }),
       });
       if (!res.ok) throw new Error();
+      void syncCurrentSessionName(sessionId, trimmed || null).catch(() => {});
       // T0: the row already shows the new name — the rename is its own receipt.
     } catch {
       // R7: the rename input has closed, so the failure has nothing left to
@@ -289,6 +279,7 @@ function SessionManagerModalImpl() {
         await fetchSessions();
         return;
       }
+      feedback.deleted();
       setSessions((prev) => prev.filter((s) => s.worldId !== worldId));
       setExpandedWorlds((prev) => {
         const next = new Set(prev);
@@ -449,12 +440,12 @@ function SessionManagerModalImpl() {
                 <span className="flex-1 text-[11px] text-destructive/80">
                   {t("header.deleteConfirm")}
                 </span>
-                <button
+                <HoldToConfirm
                   onClick={() => handleDeleteSession(session.id)}
                   className="rounded-md bg-destructive px-2.5 py-0.5 text-[11px] font-medium text-destructive-foreground transition-colors hover:bg-destructive/90"
                 >
-                  {t("header.yes")}
-                </button>
+                  {t("header.deleteSession")}
+                </HoldToConfirm>
                 <button
                   onClick={() => setConfirmDeleteId(null)}
                   className="rounded-md bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-white/[0.1]"
@@ -473,26 +464,10 @@ function SessionManagerModalImpl() {
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center">
-      {/* Backdrop */}
-      <div
-        data-vn-dialog-backdrop=""
-        className={SESSION_MODAL_BACKDROP_CLASS}
-        onClick={close}
-      />
-
-      {/* Modal */}
-      <div
-        ref={contentRef}
-        data-vn-dialog-surface="structured"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Session manager"
-        tabIndex={-1}
-        className={`${SESSION_MODAL_SURFACE_CLASS} max-w-lg`}
-      >
+    <ModalFrame onDismiss={close}>
+        <ModalPanel aria-label="Session manager" overlayClassName="z-[90]" className="flex flex-col gap-0 p-0 z-[90] max-w-lg" ref={contentRef} tabIndex={-1} onEscapeKeyDown={event => { if (renamingId) { event.preventDefault(); setRenamingId(null); } }}>
         {/* Header */}
-        <div data-vn-dialog-header="" className="flex items-center justify-between px-5 pb-3 pt-5">
+        <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pb-3 pt-5">
           <div>
             <h2 data-vn-dialog-title="" className="text-[0.95rem] font-semibold text-foreground">
               {tCommon("mobile.manageSessions")}
@@ -512,7 +487,7 @@ function SessionManagerModalImpl() {
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </div></ModalHeader>
 
         <div className="mx-5 h-px bg-white/[0.06]" />
 
@@ -595,17 +570,14 @@ function SessionManagerModalImpl() {
                           Delete all {group.sessions.length} session
                           {group.sessions.length > 1 ? "s" : ""}?
                         </span>
-                        <button
+                        <HoldToConfirm
                           onClick={() => void handleDeleteWorld(group.worldId)}
                           disabled={isDeletingWorld}
+                          aria-busy={isDeletingWorld}
                           className="rounded-lg bg-destructive px-3 py-1 text-xs font-medium text-destructive-foreground transition-colors hover:bg-destructive/90 disabled:opacity-50"
                         >
-                          {isDeletingWorld ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            t("header.yes")
-                          )}
-                        </button>
+                          {t("deleteAllSessions")}
+                        </HoldToConfirm>
                         <button
                           onClick={() => setConfirmDeleteWorldId(null)}
                           className="rounded-lg bg-white/[0.06] px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/[0.1]"
@@ -627,8 +599,8 @@ function SessionManagerModalImpl() {
             </div>
           )}
         </div>
-      </div>
-    </div>,
+      </ModalPanel>
+    </ModalFrame>,
     document.body,
   );
 }

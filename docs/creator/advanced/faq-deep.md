@@ -20,11 +20,11 @@ Three steps: 1) click **Create** to make a new world; 2) in **Lorebook**, create
 
 A simple character with a few variables takes 10-15 minutes with Studio AI. A complex world with custom UI, audio, and detailed mechanics can take a few hours to a few days.
 
-### Q: Which AI models does Yumina support?
+### Q: Which AI models does AtelierStories support?
 
-Out of the box Yumina ships a curated lineup across four cost tiers:
+Out of the box AtelierStories ships a curated lineup across four cost tiers:
 
-- **Budget** — default is **Claude 3 Haiku** (~5 mushies / message). Also DeepSeek V4 Flash, V3.2, Gemini 2.5 Flash Lite, Yumina Free.
+- **Budget** — default is **Claude 3 Haiku** (~5 mushies / message). Also DeepSeek V4 Flash, V3.2, Gemini 2.5 Flash Lite, AtelierStories Free.
 - **Standard** — Gemini 3 Flash, DeepSeek V4 Pro, etc.
 - **Premium** (Gold plan+) — Claude Haiku 4.5, Grok 4.20, Gemini 3.1 Pro.
 - **Ultra** (Platinum+) — Claude Sonnet 4.6, Claude Opus 4.7.
@@ -35,7 +35,7 @@ You can also bring your own key (Settings → AI Configuration → Private Key) 
 
 ### Q: Where is my world data stored?
 
-Your world data is saved on Yumina's server. You can export a world JSON file from the **Overview** section of the editor as a local backup anytime.
+Your world data is saved on AtelierStories’ server. You can export a world JSON file from the **Overview** section of the editor as a local backup anytime.
 
 ---
 
@@ -137,9 +137,9 @@ A full world export is the complete `WorldDefinition` JSON — every entry, vari
 
 ## Earnings & Tips
 
-### Q: How much does Yumina take from a money tip?
+### Q: How much does AtelierStories take from a money tip?
 
-**20%** of the gross, then Stripe deducts its own processing on top. A $10 tip looks like: Yumina takes $2, Stripe takes about $0.59 (2.9% + $0.30), you net ~$7.41. The exact split shows up in your [Earnings Dashboard](/creator/earnings) for every transaction.
+**20%** of the gross, then Stripe deducts its own processing on top. A $10 tip looks like: AtelierStories takes $2, Stripe takes about $0.59 (2.9% + $0.30), you net ~$7.41. The exact split shows up in your [Earnings Dashboard](/creator/earnings) for every transaction.
 
 For **mushie gifts the platform fee is 0%** — the full amount lands in your wallet instantly. Mushies don't cash out to money, though; they're spendable on your own AI usage.
 
@@ -153,7 +153,7 @@ Stripe gives players 7 days to dispute or refund a card transaction. We park eac
 
 ### Q: I'm not in the US. How do I get paid? Do I owe US taxes?
 
-Stripe Connect Express supports creators in 40+ countries. During onboarding it'll ask you to complete an IRS **W-8BEN** (individual) or **W-8BEN-E** (entity). This isn't you paying US tax — it's certifying you're a foreign creator so the US doesn't withhold the default 30%. With a valid W-8 most non-US creators have 0% US withholding under their country's tax treaty. You're still responsible for income tax in your own country. Yumina doesn't see or touch the W-8; it goes directly into Stripe.
+Stripe Connect Express supports creators in 40+ countries. During onboarding it'll ask you to complete an IRS **W-8BEN** (individual) or **W-8BEN-E** (entity). This isn't you paying US tax — it's certifying you're a foreign creator so the US doesn't withhold the default 30%. With a valid W-8 most non-US creators have 0% US withholding under their country's tax treaty. You're still responsible for income tax in your own country. AtelierStories doesn't see or touch the W-8; it goes directly into Stripe.
 
 ### Q: Can I tip myself or use an alt to inflate earnings?
 
@@ -161,7 +161,7 @@ No. The Support button doesn't render on your own worlds at all, and we run peri
 
 ### Q: A supporter refunded their tip. What happens to my earnings?
 
-If the refund happens during the 7-day hold (most cases), the pending amount just disappears — you never had access to it, so nothing to claw back. If somehow the funds already cleared and you've cashed out, Stripe pulls the disputed amount from future earnings (or from your linked bank if you have no buffer), and Yumina passes through Stripe's chargeback fee. You'll see it as a negative adjustment in earnings history.
+If the refund happens during the 7-day hold (most cases), the pending amount just disappears — you never had access to it, so nothing to claw back. If somehow the funds already cleared and you've cashed out, Stripe pulls the disputed amount from future earnings (or from your linked bank if you have no buffer), and AtelierStories passes through Stripe's chargeback fee. You'll see it as a negative adjustment in earnings history.
 
 ### Q: Can I see who supported each of my worlds?
 

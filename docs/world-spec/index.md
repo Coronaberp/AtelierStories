@@ -1,6 +1,6 @@
 # World Spec
 
-The World Spec is a complete technical reference for Yumina's world schema. It's designed for two audiences:
+The World Spec is a complete technical reference for AtelierStories’ world schema. It's designed for two audiences:
 
 1. **AI coding agents** (Claude Code, Cursor, ChatGPT) — feed them this spec so they can generate valid world schemas
 2. **Advanced creators** who want to understand the full system
@@ -17,9 +17,9 @@ Head to the [full spec download page](/world-spec/download) and add the single-f
 
 Then describe what you want:
 
-> "Using the Yumina world spec, create a survival horror world with health, sanity, and hunger tracking. Include a character named Dr. Chen who is secretly antagonistic. Add a custom UI with a dark medical theme."
+> "Using the AtelierStories world spec, create a survival horror world with health, sanity, and hunger tracking. Include a character named Dr. Chen who is secretly antagonistic. Add a custom UI with a dark medical theme."
 
-The AI will generate a valid world schema JSON you can import into Yumina.
+The AI will generate a valid world schema JSON you can import into AtelierStories.
 
 ### As a reference
 

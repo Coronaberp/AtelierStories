@@ -20,6 +20,17 @@ test("generated mixed action and dialogue choices keep their original formatting
   assert.deepEqual(result.choices, choices);
 });
 
+test("choice generation requests low thinking without an output token limit", async () => {
+  const provider: LLMProvider = { async listModels() { return []; }, async *generateStream(params) {
+    assert.equal(params.maxTokens, undefined);
+    assert.equal(params.omitMaxTokens, true);
+    assert.equal(params.reasoningEffortOverride, "low");
+    yield { type: "text" as const, content: '{"choices":["Stay","Leave"]}' };
+    yield { type: "done" as const, content: "", stopReason: "stop" as const };
+  } };
+  await generateSceneChoices({ provider, model: "fixture", scene: "A scene", playerInput: "", signal: new AbortController().signal });
+});
+
 test("manual choices accept complete arrays and explicit options objects", async () => {
   for (const content of ['["Ask Maeve","Wait"]', '{"options":["Ask Maeve","Wait"]}', '<options>["Ask Maeve","Wait"]</options>']) {
     const provider: LLMProvider = { async listModels() { return []; }, async *generateStream() {

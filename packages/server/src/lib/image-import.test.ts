@@ -28,7 +28,7 @@ test("only real decodable raster images are accepted; original bytes and metadat
   await assert.rejects(normalizeImportedImage(Buffer.alloc(MAX_IMPORT_BYTES + 1)));
 });
 
-test("GIFs keep their format; animated WebPs preserve both frames", async () => {
+test("GIFs and animated WebPs retain their source format, frames and timing", async () => {
   const pixels = Buffer.from([255,0,0,255,0,0,255,255]);
   for (const format of ["gif", "webp"] as const) {
     const source = await sharp(pixels,{raw:{width:1,height:2,channels:4,pageHeight:1}})[format]({loop:3,delay:[100,200]}).toBuffer();
@@ -36,11 +36,20 @@ test("GIFs keep their format; animated WebPs preserve both frames", async () => 
     assert.deepEqual(result.bytes, source, "frames, delays, loops and metadata remain byte-exact");
     assert.equal(result.animated, true);
     assert.equal(result.mimeType, `image/${format}`);
+    assert.equal(result.skipCrop, true);
     const meta = await sharp(result.bytes,{animated:true}).metadata();
     assert.equal(meta.pages, 2);
     assert.deepEqual(meta.delay, [100,200]);
     assert.equal(meta.loop, 3);
   }
+});
+
+test("a still GIF also bypasses cropping", async () => {
+  const source = await sharp({ create: { width: 2, height: 2, channels: 4, background: "red" } }).gif().toBuffer();
+  const result = await normalizeImportedImage(source);
+  assert.equal(result.animated, false);
+  assert.equal(result.skipCrop, true);
+  assert.equal((await sharp(result.bytes).metadata()).format, "gif");
 });
 
 test("downloads reject HTML/SVG MIME, redirects, encoded and oversized responses", async () => {

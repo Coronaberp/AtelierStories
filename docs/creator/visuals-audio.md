@@ -44,7 +44,7 @@ For audio patterns and conditional BGM → [Advanced: Audio Design](/creator/adv
 
 ## Assets
 
-You can upload images, audio files, fonts, and other media through the **Assets** section in the editor. Files are hosted on Yumina's CDN and can be referenced anywhere in your custom UI, entries, or audio tracks. No need to host files yourself.
+You can upload images, audio files, fonts, and other media through the **Assets** section in the editor. Files are hosted on AtelierStories’ CDN and can be referenced anywhere in your custom UI, entries, or audio tracks. No need to host files yourself.
 
 In **Library → Assets**, upload MP4 or WebM videos with **Upload → Upload files**. Use the **Video** filter to find them, then open a video's preview to play it with the built-in controls.
 
@@ -52,7 +52,7 @@ In **Library → Assets**, choose **Upload → Upload folder**, or drag a folder
 
 Folder imports support JPG/JPEG, PNG, GIF, and WebP images; TXT, LOG, Markdown (`.md` / `.markdown`), CSV, and JSON text files; MP4 and WebM videos; MP3, WAV, OGG, AAC, and M4A audio; and WOFF, WOFF2, TTF, and OTF fonts. Unsupported files are listed and skipped.
 
-During a folder import, the dialog shows the current file's uploaded bytes, percentage, and transfer speed, plus overall progress and completed file count. Close the dialog or choose **Upload in background** to keep uploading while visiting other Yumina pages. The floating upload panel shows progress; choose **Details** to reopen the dialog. Keep the browser tab open and avoid refreshing it: the task does not survive a reload or closing the tab.
+During a folder import, the dialog shows the current file's uploaded bytes, percentage, and transfer speed, plus overall progress and completed file count. Close the dialog or choose **Upload in background** to keep uploading while visiting other AtelierStories pages. The floating upload panel shows progress; choose **Details** to reopen the dialog. Keep the browser tab open and avoid refreshing it: the task does not survive a reload or closing the tab.
 
 **Cancel upload** stops the active transfer and remaining files. If you cancel or some files fail, choose **Retry remaining files** before dismissing the task to continue without uploading successful files again.
 
@@ -60,7 +60,7 @@ To jump through a large library, enter a page number in the pagination field and
 
 ## AI image generation
 
-You can generate images inside Yumina instead of sourcing them elsewhere. Three entry points: the **AI Image Generation** card on the **Create** page, the **AI Generation** button at the top right of **Library → Assets**, and the **AI Generation** section of the editor.
+You can generate images inside AtelierStories instead of sourcing them elsewhere. Three entry points: the **AI Image Generation** card on the **Create** page, the **AI Generation** button at the top right of **Library → Assets**, and the **AI Generation** section of the editor.
 
 Describe the picture, pick a model, an aspect ratio and how many images, then press **Generate**. The default model costs about 35 mushies per image, charged on actual usage once the image is delivered; nothing is charged if no image arrives. Delivery usually takes about 30 seconds, and a notification with a thumbnail tells you when it is done.
 

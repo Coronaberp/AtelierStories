@@ -143,11 +143,13 @@ export const useUserPromptsStore = create<UserPromptsState>((set, get) => ({
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to delete prompt");
+      feedback.deleted();
       set((s) => ({ prompts: s.prompts.filter((p) => p.id !== id) }));
     } catch (err) {
       console.error("[user-prompts] delete failed", err);
       feedback.error(tr("profile:customPrompts.deleteFailed"), {
         label: tr("common:action.retry"),
+        requireHold: true,
         onClick: () => void get().deletePrompt(id),
       });
     }
@@ -199,6 +201,7 @@ export const useUserPromptsStore = create<UserPromptsState>((set, get) => ({
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to delete folder");
+      feedback.deleted();
       set((s) => ({
         folders: s.folders.filter((f) => f.id !== id),
         prompts: s.prompts.map((p) => (p.folderId === id ? { ...p, folderId: null } : p)),
@@ -207,6 +210,7 @@ export const useUserPromptsStore = create<UserPromptsState>((set, get) => ({
       console.error("[user-prompts] folder delete failed", err);
       feedback.error(tr("profile:customPrompts.folderDeleteFailed"), {
         label: tr("common:action.retry"),
+        requireHold: true,
         onClick: () => void get().deleteFolder(id),
       });
     }

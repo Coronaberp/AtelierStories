@@ -1,3 +1,4 @@
+import React from "react";
 import { statusText } from "./status-data";
 
 // Centered arcs share one coordinate system. A full circle needs two SVG arcs.

@@ -1,3 +1,5 @@
+import { CardFormatTitle } from "@/components/card-format-title";
+import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useOpenWorldPreview } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
 import { getUserProfileHref } from "@/edition/routes";
@@ -332,7 +334,7 @@ export function LibraryDetailPanelDesktop({
       if (navigator.share) {
         await navigator.share({
           title: selectedItem.name,
-          text: `Check out ${selectedItem.name} on Yumina`,
+          text: `Check out ${selectedItem.name} on AtelierStories`,
           url: shareUrl,
         });
         return;
@@ -386,7 +388,7 @@ export function LibraryDetailPanelDesktop({
           <div className="absolute inset-x-8 bottom-0 z-10">
             <div className="clouded-glass-panel clouded-glass-panel--strong rounded-[1.9rem] p-8">
               <h1 className="max-w-3xl text-5xl font-black leading-tight text-white/40 line-through drop-shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
-                {selectedItem.name}
+                <CardFormatTitle name={selectedItem.name} />
               </h1>
               <p className="mt-2 mb-5 text-sm text-muted-foreground/70">
                 {t("detail.orphanedMessage")}
@@ -415,21 +417,21 @@ export function LibraryDetailPanelDesktop({
 
         {/* Delete confirmation dialog */}
         <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-          <DialogContent className="sm:max-w-[400px] bg-[#1A1A1D] border-white/10">
+          <DialogContent className="sm:max-w-[400px]">
             <DialogHeader>
               <DialogTitle className="text-foreground">{t("dialog.deleteProject")}</DialogTitle>
               <DialogDescription dangerouslySetInnerHTML={{ __html: t("dialog.deleteConfirm", { name: escapeHtml(selectedItem.name) }) }} />
             </DialogHeader>
             <DialogFooter>
               <button onClick={() => setConfirmDelete(false)} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors">{t("dialog.cancel")}</button>
-              <button
+              <HoldToConfirm
                 onClick={handleDelete}
                 disabled={isDeleting}
                 className="px-4 py-2 text-sm bg-red-600 text-white font-medium rounded hover:bg-red-700 transition-colors flex items-center gap-2"
               >
                 {isDeleting && <Loader2 size={14} className="animate-spin" />}
                 {t("dialog.deleteAction")}
-              </button>
+              </HoldToConfirm>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -482,7 +484,7 @@ export function LibraryDetailPanelDesktop({
           <div className="library-detail-hero-shell rounded-[1.9rem] px-4 pt-4 pb-6 sm:px-8">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h1 className="library-detail-title mb-0 max-w-3xl text-2xl font-black leading-tight text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.26)] sm:text-5xl">
-                {selectedItem.name}
+                <CardFormatTitle name={selectedItem.name} />
               </h1>
               {selectedItem.creatorId && features.socialProfiles ? (
                 <button
@@ -997,14 +999,14 @@ export function LibraryDetailPanelDesktop({
             >
               {t("dialog.cancel")}
             </button>
-            <button
+            <HoldToConfirm
               onClick={handleDelete}
               disabled={isDeleting}
               className="px-4 py-2 text-sm bg-red-600 text-white font-medium rounded hover:bg-red-700 transition-colors flex items-center gap-2"
             >
               {isDeleting && <Loader2 size={14} className="animate-spin" />}
               {t("dialog.deleteAction")}
-            </button>
+            </HoldToConfirm>
           </DialogFooter>
         </DialogContent>
       </Dialog>

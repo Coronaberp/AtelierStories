@@ -1,5 +1,7 @@
+import { isFirstPartyGamePath } from "@yumina/shared";
 import { GenerationDebugContent } from "./generation-debug-content";
 import { StoryNavigation } from "./chapter-navigation";
+import { useChatTabTitle } from "./chat-tab-title";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { StateGuardHost, StateGuardHostButton } from "./state-guard-host";
 import { guardLabels } from "../../../sandbox/extensions/state-update-guard/details";
@@ -85,6 +87,7 @@ export function ChatView({
 }: ChatViewProps) {
   const { t, i18n } = useTranslation("chat");
   const session = useChatStore(s => s.session);
+  useChatTabTitle(sessionId, session, isActive);
   const messages = useChatStore(s => s.messages);
   const gameState = useChatStore(s => s.gameState);
   const readOnly = useChatStore(s => s.readOnly);
@@ -271,7 +274,7 @@ export function ChatView({
   // Greeting expansion has to merge the server-pushed metadata with a client-side
   // fallback: on existing sessions created before persona was wired, metadata.personaName
   // may be absent — engine's {{user}} handler would then fall through to
-  // world.settings.playerName ("User") instead of the Yumina account nickname,
+  // world.settings.playerName ("User") instead of the AtelierStories account nickname,
   // producing literal "User" in greetings for users with no active persona.
   //
   // Regression history for this code path: 70df57db → 3f03f22d → [re-lost] → this fix.
@@ -710,10 +713,10 @@ export function ChatView({
   // frame off-platform, and the session it rides was created by the normal play flow, so history,
   // continue-playing and play counts all keep working.
   const gamePath = (session?.world?.schema as { game?: { path?: unknown } } | undefined)?.game?.path;
-  if (typeof gamePath === "string" && gamePath.startsWith("/") && !gamePath.startsWith("//")) {
+  if (isFirstPartyGamePath(gamePath)) {
     // The language belongs to the CARD, not to the reader's menu setting. A game world ships as
     // one worlds row per language sharing one game.path, so opening the Japanese card has to hand
-    // the game Japanese even when the player browses Yumina in English. Sourcing this from i18n
+    // the game Japanese even when the player browses AtelierStories in English. Sourcing this from i18n
     // made every variant play identically, which is why the variants read as duplicate store
     // entries. UI language stays the fallback for a world that never declared one.
     const worldLanguage = (session?.world as { language?: unknown } | undefined)?.language;
@@ -755,7 +758,7 @@ export function ChatView({
       style={playZoomStyle}
     >
       <style>{vnDialogTheme}</style>
-      {fullScreenMode && !theaterMode && !vnPerspective && (
+      {fullScreenMode && !theaterMode && !vnPerspective && rc.interfaceId !== "classic" && (
         <FullscreenFloatingBar
           moderationGroupKey={moderationGroupKey}
           onBack={navigateBackFromPlay}
@@ -763,10 +766,10 @@ export function ChatView({
           memorySummaryEnabled={memorySummaryEnabled}
         />
       )}
-      {theaterMode && !vnPerspective && <ImmersiveExitButton />}
+      {theaterMode && !vnPerspective && rc.interfaceId !== "classic" && <ImmersiveExitButton />}
       <StateGuardHost />
-      {!fullScreenMode && <StateGuardHostButton />}
-      {!fullScreenMode && !theaterMode && <SessionHeader showSidebarToggle={false} onBack={navigateBackFromPlay} />}
+      {!fullScreenMode && rc.interfaceId !== "classic" && <StateGuardHostButton />}
+      {!fullScreenMode && !theaterMode && rc.interfaceId !== "classic" && <SessionHeader showSidebarToggle={false} onBack={navigateBackFromPlay} />}
       <StoryEndingStatus overlay={vnPerspective} />
       <StoryNavigation key={sessionId} chapters={worldDef?.chapters ?? []} showTrigger={false} greetings={(worldDef?.entries ?? []).filter(entry => entry.role === "greeting" && entry.enabled !== false).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))} />
       <WorldRenderer

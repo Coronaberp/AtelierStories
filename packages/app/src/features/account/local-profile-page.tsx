@@ -30,19 +30,19 @@ export function LocalProfilePage() {
   }, [fetchProfile]);
 
   return (
-    <div data-scroll-restoration-id="local-profile" className="h-full overflow-y-auto">
+    <div data-scroll-restoration-id="local-profile" className="local-profile-page h-full overflow-y-auto">
       <PersonaEditModal
         isOpen={editingPersona !== undefined}
         onClose={() => setEditingPersona(undefined)}
         persona={editingPersona ?? null}
       />
 
-      <div className="mx-auto w-full max-w-[1000px] px-4 py-8 sm:px-8 sm:py-10">
+      <div className="profile-page-content mx-auto w-full max-w-[1000px] px-4 py-8 sm:px-8 sm:py-10">
         {/* 0. Avatar + display name */}
         <ProfileIdentityHeader />
 
         {/* Sections stacked in the hosted order, minus the platform ones. */}
-        <div className="space-y-10 pb-20">
+        <div className="profile-sections space-y-10 pb-20">
           {/* 1. AI Settings (no plan / wallet block without billing) */}
           <ProfileAiSettings />
 

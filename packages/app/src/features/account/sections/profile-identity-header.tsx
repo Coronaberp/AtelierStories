@@ -125,7 +125,7 @@ export function ProfileIdentityHeader() {
 
   return (
     <>
-    <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="profile-identity-header mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
         {/* Avatar — the upload control */}
         <div className="flex shrink-0 flex-col items-start gap-2">
@@ -228,7 +228,7 @@ export function ProfileIdentityHeader() {
         <span className="mb-2 text-xs text-sub/60">{tSettings("account.saving")}</span>
       )}
     </header>
-    {imageImport && <ImageImportDialog preserveOriginal crop="none" maxBytes={Infinity} title={t("persona.modal.avatarUpload")}
+    {imageImport && <ImageImportDialog preserveOriginal maxBytes={Infinity} title={t("persona.modal.avatarUpload")}
       onImport={(files, context) => handleAvatarUpload(files[0]!, context, imageImport)}
       onClose={() => { imageRequest.current++; setImageImport(null); setUploadingAvatar(false); }} />}
     </>

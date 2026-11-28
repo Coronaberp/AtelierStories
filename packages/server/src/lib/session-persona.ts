@@ -5,8 +5,11 @@ import type { PersonaSelection } from "@yumina/shared";
 /** Stored outside game state so restoring a turn cannot change the player's identity. */
 export interface SessionPersona {
   /** Optimistic write token; lives outside rewindable game state. */
+  presetStartingStats?: Record<string, string | number | boolean>;
   selectionVersion?: string;
   selection?: PersonaSelection;
+  /** A persona chosen at creation takes precedence over the scene default. */
+  explicitOpeningSelection?: boolean;
   /** Irreversible within a save, including rewinds; reset creates a new greeting. */
   started?: boolean;
   persona: (ActivePersonaLike & { id?: string }) | null;

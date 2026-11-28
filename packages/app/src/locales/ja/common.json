@@ -75,6 +75,7 @@
     "followFailed": "フォローを更新できませんでした"
   },
   "action": {
+    "deleted": "削除しました",
     "save": "保存",
     "cancel": "キャンセル",
     "exit": "閉じる",
@@ -107,14 +108,14 @@
   },
   "notifications": {
     "settings": "通知設定",
-    "socialEventAnnouncement": "YUMINA シェアイベントのルールが更新されました。イベント詳細をご確認ください。",
+    "socialEventAnnouncement": "AtelierStories シェアイベントのルールが更新されました。イベント詳細をご確認ください。",
     "socialEventInitialApproved": "SNS投稿が初回審査を通過し、{{amount}} Mushies が付与されました。",
     "socialEventNeedsChanges": "イベント投稿の修正が必要です。審査内容を確認してください。",
     "socialEventInitialRejected": "イベント投稿は初回審査を通過しませんでした。",
     "socialEventDisqualified": "イベント投稿は失格となりました。",
-    "socialEventSettled": "YUMINA シェアイベントの報酬精算が完了しました。",
-    "socialEventFinalDataReminder": "公式確認が開始されました。操作は不要です。YUMINA が最初に提出された公開リンクを確認します。",
-    "socialEventRewardFailed": "イベント結果は保存済みですが、報酬の一部は処理中です。YUMINA が安全に再試行します。",
+    "socialEventSettled": "AtelierStories シェアイベントの報酬精算が完了しました。",
+    "socialEventFinalDataReminder": "公式確認が開始されました。操作は不要です。AtelierStories が最初に提出された公開リンクを確認します。",
+    "socialEventRewardFailed": "イベント結果は保存済みですが、報酬の一部は処理中です。AtelierStories が安全に再試行します。",
     "socialEventRewardRecovered": "遅延していたイベント報酬が付与されました。",
     "title": "通知",
     "centerTitle": "メッセージ",
@@ -442,9 +443,9 @@
     "resultLose": "{{name}} に敗北した"
   },
   "installApp": {
-    "title": "Yumina をインストール",
-    "alreadyInstalled": "Yumina はすでにインストールされています。",
-    "installed": "Yumina がホーム画面に追加されました。",
+    "title": "AtelierStories をインストール",
+    "alreadyInstalled": "AtelierStories はすでにインストールされています。",
+    "installed": "AtelierStories がホーム画面に追加されました。",
     "dismissed": "インストールをキャンセルしました。",
     "iosInstructions": "iOS では、共有をタップして「ホーム画面に追加」を選択してください。",
     "browserInstructions": "ブラウザのメニューから「アプリをインストール」または「ホーム画面に追加」を選択してください。"
@@ -474,13 +475,13 @@
     "invited": "Invited ✓",
     "searchPlaceholder": "Search friends",
     "noMatches": "No friends match that search",
-    "emptyTeach": "Friends are people who follow each other on yumina. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
+    "emptyTeach": "Friends are people who follow each other on AtelierStories. After a match, open your opponent’s profile and follow back — then they’ll show up here, one click from an invite."
   },
   "communityMuted": "発言が制限されています。{{date}}までコミュニティへの投稿・返信やコメントはできません。",
   "krew": {
     "title": "Krew.io",
     "loading": "出航中…",
-    "unavailable": "Krew.io はまだ Yumina で利用できません。",
+    "unavailable": "Krew.io はまだ AtelierStories で利用できません。",
     "unavailableHint": "しばらくしてからもう一度お試しください。",
     "backToDiscover": "ディスカバーに戻る",
     "frameTitle": "Krew.io ゲーム",

@@ -403,7 +403,7 @@ export const THREE_KINGDOMS_WORLD_DEFINITION = {
   name: "Three Kingdoms: Rise of the Warlord",
   description:
     "A strategic campaign set in the Three Kingdoms era of ancient China (190 AD). Create your warlord, choose a faction, and fight to unify the land through military conquest, diplomacy, and cunning strategy.",
-  author: "Yumina Demo",
+  author: "AtelierStories Demo",
 
   messageRenderer: {
     id: "tk-message-renderer",

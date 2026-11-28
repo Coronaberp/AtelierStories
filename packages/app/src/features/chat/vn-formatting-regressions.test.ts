@@ -133,3 +133,23 @@ test("quoted generic speech emphasis stays inside dialogue", () => {
   const attributed = inspect('[SPEAKER:Mei Amery:normal]\n“Hello. *mei says softly* Goodbye.”');
   assert.deepEqual(attributed.map(line => line.kind), ["dialogue", "narration", "dialogue"]);
 });
+
+
+test("VN recovers overescaped provider choices and upgrades only the exact shipped saved helper", () => {
+  const content = '[SPEAKER:Mei Amery:normal]\n"Wait here."\n' + String.raw`[CHOICES:["\\"I will wait.\\"", "*Say \\"Engage\\" and wait*"]]`;
+  const beforeChoices = formattingUpgradeBases['choices.ts']!.at(-1)!;
+  const root: RootComponent = { id: 'saved-choices', name: 'VN', updatedAt: '2026-11-11T00:00:00Z', entryFile: 'index.tsx', files: { ...files, 'choices.ts': beforeChoices } };
+  const upgraded = upgradePersonaRoot(root);
+  assert.equal(upgraded.files!['choices.ts'], files['choices.ts']);
+  assert.equal(root.files!['choices.ts'], beforeChoices);
+  assert.deepEqual(inspect(content, upgraded.files!).map(line => [line.kind, line.name, line.text]), [['dialogue', 'Mei Amery', 'Wait here.']]);
+  const probe = 'import { messageChoices } from "./passages"; export default function Probe(){const api=useYumina();return <pre>{JSON.stringify(messageChoices(api.message))}</pre>}';
+  const result = bundleAndCompile({ files: { ...upgraded.files!, 'probe.tsx': probe }, entryFile: 'probe.tsx' }, () => ({ message: { role: 'assistant', content, activeSwipeIndex: 0, swipes: [{ rawContent: content, choices: [] }] } }));
+  assert.equal(result.error, null);
+  const dom = new JSDOM(renderToStaticMarkup(createElement(result.Component!)));
+  try { assert.deepEqual(JSON.parse(dom.window.document.querySelector('pre')!.textContent!), ['"I will wait."', '*Say "Engage" and wait*']); }
+  finally { dom.window.close(); }
+  assert.equal(upgradePersonaRoot(upgraded), upgraded);
+  const custom = { ...root, files: { ...root.files!, 'choices.ts': beforeChoices + '\n// Authored choices.\n' } };
+  assert.equal(upgradePersonaRoot(custom).files!['choices.ts'], custom.files['choices.ts']);
+});

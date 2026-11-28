@@ -35,6 +35,7 @@ export interface SpeakerEntry {
   portrait?: string | null;
   player?: boolean;
   playerName?: string;
+  id?: string;
 }
 
 export interface Speaker {
@@ -58,6 +59,11 @@ function toSpeaker(e: SpeakerEntry): Speaker {
     name: e.player ? e.playerName || "You" : displayCharacterName(e.name),
     portrait: typeof e.portrait === "string" && e.portrait.length > 0 ? e.portrait : null,
   };
+}
+
+function incidentalSpeaker(name: string): Speaker {
+  const readable = /^[\p{L}][\p{L}\p{M}’' -]{0,60}$/u.test(name) && !/^(?:unknown|npc|player|user)$/i.test(name);
+  return { name: readable ? name : "NPC", portrait: null };
 }
 
 function firstSentence(text: string): string {
@@ -126,6 +132,7 @@ export function resolveSpeaker(
 }
 
 export interface SpeakerSection {
+  thinking?: boolean;
   speaker: Speaker | null;
   /** Original prose, including separators, so splitting never discards text. */
   text: string;
@@ -158,8 +165,10 @@ export function splitSpeakerSections(
   for (const passage of passages) {
     const name = passage.marker?.name;
     const character = name ? characters.find(e => displayCharacterName(e.name) === canonicalCharacterName(names, name)) : undefined;
-    const speaker = name ? name.toLowerCase() === NARRATOR_SPEAKER ? null : character ? toSpeaker(character) : { name: "NPC", portrait: null } : undefined;
-    const parts = splitLegacySpeakerSections(entries, passage.text, rawContent, speaker);
+    const speaker = name ? name.toLowerCase() === NARRATOR_SPEAKER ? null : character ? toSpeaker(character) : incidentalSpeaker(name) : undefined;
+    const identity = passage.marker?.npcId && characters.find(entry => entry.id === passage.marker?.npcId);
+    const shownSpeaker = speaker && identity && !character ? {...speaker,portrait:identity.portrait ?? null} : speaker;
+    const parts = splitLegacySpeakerSections(entries, passage.text, rawContent, shownSpeaker);
     pendingSource += passage.sourcePrefix;
     if (!parts.length) { pendingSource += passage.text; continue; }
     parts[0]!.text = pendingSource + parts[0]!.text;
@@ -204,6 +213,16 @@ function splitLegacySpeakerSections(
       const match = label.pattern.exec(text);
       if (match) return { speaker: label.speaker, content: match[1]! + text.slice(match[0].length) };
     }
+    // Incidental speakers can be introduced by role before they have a character entry.
+    // Require quoted speech so ordinary headings and prose keep their punctuation.
+    const cue = /^(\s*)(?:\*\*)?(\{\{char\}\}|[\p{L}][\p{L}\p{M}’' -]{0,48})(?:\*\*)?[:：]\s*(?=["“「『«])/iu.exec(text);
+    if (cue) {
+      const role = cue[2]!.trim();
+      const speaker = role.toLowerCase() === "{{char}}"
+        ? forcedSpeaker ?? (characters.length === 1 ? toSpeaker(characters[0]!) : npc)
+        : { name: role, portrait: null };
+      return { speaker, content: cue[1]! + text.slice(cue[0].length) };
+    }
     return null;
   };
   const rawTag = parseLeadingSpeakerTag(rawContent);
@@ -211,7 +230,7 @@ function splitLegacySpeakerSections(
   const taggedName = tag.speaker ? canonicalCharacterName(characters.map(e => displayCharacterName(e.name)), displayCharacterName(tag.speaker)) : null;
   const taggedCharacter = taggedName ? characters.find(e => displayCharacterName(e.name) === taggedName) : undefined;
   const hasInitialSpeaker = !!tag.speaker;
-  const initialSpeaker = taggedCharacter ? toSpeaker(taggedCharacter) : tag.speaker && tag.speaker !== NARRATOR_SPEAKER ? npc : null;
+  const initialSpeaker = taggedCharacter ? toSpeaker(taggedCharacter) : tag.speaker && tag.speaker !== NARRATOR_SPEAKER ? incidentalSpeaker(tag.speaker) : null;
 
   // Only cut outside fenced blocks. Retain the whole message when raw HTML
   // containers are present; a split must not leave unbalanced DOM fragments.
@@ -252,16 +271,17 @@ function splitLegacySpeakerSections(
     ).test(text));
     return found ? characters.find(e => displayCharacterName(e.name) === found.name) : undefined;
   };
-  const append = (speaker: Speaker | null, text: string, content: string) => {
+  const append = (speaker: Speaker | null, text: string, content: string, thinking = false) => {
     const previous = sections.at(-1);
-    if (previous && previous.speaker?.name === speaker?.name && previous.speaker?.portrait === speaker?.portrait) {
+    if (previous && !!previous.thinking === thinking && previous.speaker?.name === speaker?.name && previous.speaker?.portrait === speaker?.portrait) {
       previous.text += text;
       previous.content += content;
-    } else sections.push({ speaker, text, content });
+    } else sections.push({ speaker, text, content, ...(thinking && { thinking }) });
   };
   for (let i = 0; i < starts.length; i++) {
     const text = content.slice(starts[i], starts[i + 1] ?? content.length);
-    const label = forcedSpeaker === undefined ? explicitLabel(text) : null;
+    const cue = explicitLabel(text);
+    const label = cue && (!forcedSpeaker || forcedSpeaker.name === "NPC" || !cue.speaker || cue.speaker.name === forcedSpeaker.name) ? cue : null;
     const prose = label?.content ?? text;
     if (hasMarkdownBlockStructure(prose)) {
       append(forcedSpeaker !== undefined ? forcedSpeaker : label?.speaker ?? null, text, prose);
@@ -298,12 +318,12 @@ function splitLegacySpeakerSections(
         const adjacent = preceding.slice(Math.max(...[".", "!", "?", "\n"].map(boundary => preceding.lastIndexOf(boundary))) + 1).replace(/^[\s*_]+/, "");
         const before = speechAttribution(adjacent, names);
         const attribution = before.matched ? before : speechAttribution(prose.slice(span.end), names);
-        if (forcedSpeaker === undefined && !label && attribution.matched) {
+        if (!forcedSpeaker && !label?.speaker && attribution.matched) {
           const attributed = characters.find(e => displayCharacterName(e.name) === attribution.name);
           context = attributed ? toSpeaker(attributed) : null;
         }
-        resolved = label ? label.speaker : context;
-        if (!resolved && forcedSpeaker === undefined && !(label && !label.speaker) && !(i === 0 && tag.speaker === NARRATOR_SPEAKER)) resolved = npc;
+        resolved = label?.speaker ?? context;
+        resolved ??= npc;
         previousDialogueEnd = span.end;
       } else if (span.kind === "action") {
         // Bold text under an explicit dialogue label remains emphasized
@@ -314,7 +334,7 @@ function splitLegacySpeakerSections(
       } else if (span.kind === "text" && (forcedSpeaker !== undefined || label || (i === 0 && hasInitialSpeaker))) {
         // Explicit labels retain ownership of plain speech. Italic actions
         // remain narrator text, even in one-character worlds.
-        resolved = forcedSpeaker !== undefined ? forcedSpeaker : label ? label.speaker : initialSpeaker;
+        resolved = label ? label.speaker : forcedSpeaker !== undefined ? forcedSpeaker : initialSpeaker;
       } else if (span.kind === "text") {
         const before = adjacentAttribution(j - 1);
         const after = adjacentAttribution(j + 1);
@@ -324,7 +344,7 @@ function splitLegacySpeakerSections(
           resolved = attributed ? toSpeaker(attributed) : npc;
         }
       }
-      append(resolved, pendingText + source, pendingContent + span.text);
+      append(resolved, pendingText + source, pendingContent + ("content" in span ? span.content ?? span.text : span.text), span.kind === "thought");
       pendingText = ""; pendingContent = "";
     }
     if (pendingText) {

@@ -223,8 +223,8 @@ function chatPill(key: string, fallback: string, vars?: Record<string, unknown>)
 }
 
 /** Recipe R7: an unanchored failure the user can ask us to try again. */
-function retryAction(onClick: () => void): { label: string; onClick: () => void } {
-  return { label: i18n.t("action.retry", { ns: "common", defaultValue: "Retry" }), onClick };
+function retryAction(onClick: () => void, requireHold = false) {
+  return { label: i18n.t("action.retry", { ns: "common", defaultValue: "Retry" }), onClick, requireHold };
 }
 
 /**
@@ -383,7 +383,7 @@ interface ChatState {
   removeMessage: (id: string) => void;
   sendMessage: (content: string, model?: string, attachments?: Attachment[], retry?: ModelFallbackRetry, retryMessageId?: string) => void;
   retryPendingReply: (messageId: string) => void;
-  regenerateMessage: (messageId: string, model?: string, retry?: ModelFallbackRetry) => void;
+  regenerateMessage: (messageId: string, model?: string, retry?: ModelFallbackRetry, directions?: string) => void;
   generateChoices: (messageId: string) => Promise<string[]>;
   completeEnding: () => Promise<void>;
   retryEnding: () => Promise<void>;
@@ -392,7 +392,7 @@ interface ChatState {
   clearPendingChoices: () => void;
 
   // Continue
-  continueLastMessage: (model?: string, retry?: ModelFallbackRetry) => void;
+  continueLastMessage: (model?: string, retry?: ModelFallbackRetry, directions?: string) => void;
 
   // Revert & restart
   revertLastExchange: () => Promise<void>;
@@ -440,7 +440,7 @@ function storyGenerationBlocked(state: ChatState): boolean {
 }
 
 /**
- * A 401 means the browser no longer has a usable Yumina session. Never show
+ * A 401 means the browser no longer has a usable AtelierStories session. Never show
  * the server's raw "Unauthorized" payload as a model/chat error: clean up the
  * optimistic streaming state, then use the app-wide sign-in recovery path.
  */
@@ -472,6 +472,7 @@ function finishChatAuthLoss(
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 let choicesRequestInFlight = false;
+let choicesAbortController: AbortController | null = null;
 
 // Module-level abort controller for loadSession — prevents stale session data
 // when the user rapidly switches between sessions (#31).
@@ -1076,10 +1077,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   sendMessage: (content: string, model?: string, attachments?: Attachment[], retry?: ModelFallbackRetry, existingUserMessageId?: string) => {
     const { session, isStreaming } = get();
-    if (!session || isStreaming || _isSending || choicesRequestInFlight || get().readOnly || storyGenerationBlocked(get()) || (get().modelFallback && !retry)) {
+    if (!session || isStreaming || _isSending || get().readOnly || storyGenerationBlocked(get()) || (get().modelFallback && !retry)) {
       console.warn("[sendMessage] blocked:", { session: !!session, isStreaming, _isSending });
       return;
     }
+    choicesAbortController?.abort();
+    choicesAbortController = null;
+    choicesRequestInFlight = false;
     _isSending = true;
     const config = useConfigStore.getState();
 
@@ -1567,12 +1571,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const sessionId = state.session.id;
     const index = msg.activeSwipeIndex ?? 0;
     const selected = msg.swipes?.[index];
+    const controller = new AbortController();
+    choicesAbortController = controller;
     choicesRequestInFlight = true;
     try {
       const response = await fetch(`${apiBase}/api/messages/${encodeURIComponent(messageId)}/generate-choices`, {
         method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ activeSwipeIndex: index, model: useConfigStore.getState().selectedModel }),
-        signal: AbortSignal.timeout(100_000),
+        signal: controller.signal,
       });
       const data = await parseGenerateChoicesResponse(response, messageId, index);
       const current = get();
@@ -1582,7 +1588,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set({ messages: next, pendingChoices: pendingChoicesFromMessages(next) });
       if (data.creditCost) void useCreditStore.getState().fetchCredits();
       return data.choices;
-    } finally { choicesRequestInFlight = false; }
+    } finally {
+      if (choicesAbortController === controller) {
+        choicesAbortController = null;
+        choicesRequestInFlight = false;
+      }
+    }
   },
 
   completeEnding: async () => {
@@ -1641,7 +1652,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     await current.completeEnding();
   },
 
-  regenerateMessage: (messageId: string, model?: string, retry?: ModelFallbackRetry) => {
+  regenerateMessage: (messageId: string, model?: string, retry?: ModelFallbackRetry, directions?: string) => {
     const { session, isStreaming } = get();
     if (!session || isStreaming || _isSending || choicesRequestInFlight || get().readOnly || storyGenerationBlocked(get()) || (get().modelFallback && !retry)) return;
     _isSending = true;
@@ -1670,6 +1681,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         telemetry: { model: useModel, endpoint: "regenerate" },
         body: {
           model: useModel,
+          ...(directions ? { directions } : {}),
           modelFallback: fallbackRecord(retry, useModel),
           ...(retry?.apiKeyId ? { fallbackApiKeyId: retry.apiKeyId } : {}),
           overrides: {
@@ -1821,7 +1833,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           },
           onError: (err, meta) => {
             if (pauseForModelFallback(err, meta?.origin, session.id, retry,
-              (next, nextRetry) => get().regenerateMessage(messageId, next, nextRetry))) return;
+              (next, nextRetry) => get().regenerateMessage(messageId, next, nextRetry, directions))) return;
             if (retry) set({ modelFallback: null });
             if (meta?.origin === "http" && meta.status === 401) {
               finishChatAuthLoss(set);
@@ -1844,7 +1856,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             const _tc = ["RATE_LIMITED", "CONCURRENT_LIMIT", "SUSPENDED", "NO_CREDITS", "MODEL_NOT_ALLOWED", "PROTECTED_WORLD", "REPETITIVE_REPLY", "MODEL_UNAVAILABLE"];
             if (errorCode && _tc.includes(errorCode)) {
               showStreamError(errorCode, resolveErrorToast(errorCode, errorMsg, errorBalance), () =>
-                get().regenerateMessage(messageId, model),
+                get().regenerateMessage(messageId, model, undefined, directions),
               );
               if (errorCode === "NO_CREDITS" || errorCode === "MODEL_NOT_ALLOWED" || errorCode === "PROTECTED_WORLD") {
                 handleStreamCreditError(errorCode);
@@ -1883,7 +1895,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ abortController: controller });
   },
 
-  continueLastMessage: (model?: string, retry?: ModelFallbackRetry) => {
+  continueLastMessage: (model?: string, retry?: ModelFallbackRetry, directions?: string) => {
     // "Continue" = generate the next AI message without user input.
     // Works for: AI never replied (case 1) + user wants AI to keep going (case 3).
     const { session, isStreaming } = get();
@@ -1918,6 +1930,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         telemetry: { model: useModel, endpoint: "continue" },
         body: {
           continue: true,
+          ...(directions ? { directions } : {}),
           model: useModel,
           modelFallback: fallbackRecord(retry, useModel),
           ...(retry?.apiKeyId ? { fallbackApiKeyId: retry.apiKeyId } : {}),
@@ -2043,7 +2056,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           },
           onError: (err, meta) => {
             if (pauseForModelFallback(err, meta?.origin, session.id, retry,
-              (next, nextRetry) => get().continueLastMessage(next, nextRetry))) return;
+              (next, nextRetry) => get().continueLastMessage(next, nextRetry, directions))) return;
             if (retry) set({ modelFallback: null });
             if (meta?.origin === "http" && meta.status === 401) {
               finishChatAuthLoss(set);
@@ -2098,7 +2111,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             const _tc = ["RATE_LIMITED", "CONCURRENT_LIMIT", "SUSPENDED", "NO_CREDITS", "MODEL_NOT_ALLOWED", "PROTECTED_WORLD", "REPETITIVE_REPLY", "MODEL_UNAVAILABLE"];
             if (errorCode && _tc.includes(errorCode)) {
               showStreamError(errorCode, resolveErrorToast(errorCode, errorMsg, errorBalance), () =>
-                get().continueLastMessage(model),
+                get().continueLastMessage(model, undefined, directions),
               );
               if (errorCode === "NO_CREDITS" || errorCode === "MODEL_NOT_ALLOWED" || errorCode === "PROTECTED_WORLD") {
                 handleStreamCreditError(errorCode);
@@ -2196,7 +2209,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const fail = () =>
       feedback.error(
         chatPill("feedback.revertFailed", "Couldn't revert the chat"),
-        retryAction(() => void get().revertLastExchange()),
+        retryAction(() => void get().revertLastExchange(), true),
       );
 
     return withSessionHistoryMutation(session.id, async () => {
@@ -2234,7 +2247,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const fail = () =>
       feedback.error(
         chatPill("feedback.revertFailed", "Couldn't revert the chat"),
-        retryAction(() => void get().revertToMessage(messageId)),
+        retryAction(() => void get().revertToMessage(messageId), true),
       );
 
     return withSessionHistoryMutation(session.id, async () => {
@@ -2306,7 +2319,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const fail = () =>
       feedback.error(
         chatPill("feedback.restartFailed", "Couldn't restart the chat"),
-        retryAction(() => void get().restartChat()),
+        retryAction(() => void get().restartChat(), true),
       );
 
     try {
@@ -2443,7 +2456,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const fail = () =>
       feedback.error(
         chatPill("feedback.checkpointDeleteFailed", "Couldn't delete the checkpoint"),
-        retryAction(() => void get().deleteCheckpoint(checkpointId)),
+        retryAction(() => void get().deleteCheckpoint(checkpointId), true),
       );
 
     try {

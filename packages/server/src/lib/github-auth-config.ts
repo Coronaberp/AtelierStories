@@ -39,7 +39,7 @@ export function readGitHubAuthConfig(file:string) {
 }
 
 export async function resolveGitHubIdentity(login:string): Promise<{id:number;login:string}> {
-  const response=await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`,{headers:{Accept:"application/vnd.github+json","User-Agent":"Yumina"},signal:AbortSignal.timeout(10_000)});
+  const response=await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`,{headers:{Accept:"application/vnd.github+json","User-Agent":"AtelierStories"},signal:AbortSignal.timeout(10_000)});
   if (!response.ok) throw new Error("GitHub account could not be found");
   const data=await response.json() as {id?:number;login?:string};
   if (!Number.isSafeInteger(data.id)||!data.login) throw new Error("GitHub returned an invalid account");

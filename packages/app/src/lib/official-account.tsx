@@ -24,7 +24,7 @@ export function OfficialBadge({
     return (
       <span
         className={`inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-cyan-500/15 to-sky-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300 shadow-[0_0_18px_rgba(56,189,248,0.18)] ring-1 ring-cyan-400/30 ${className}`}
-        title="Official Yumina account"
+        title="Official AtelierStories account"
       >
         <BadgeCheck className={iconSize} />
         Official

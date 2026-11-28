@@ -1,3 +1,4 @@
+import { readStartingStats, applyStartingStats } from "../lib/story-persona-stats.js";
 import { hydrateStoryWardrobePage } from "../lib/story-sprite-page.js";
 import { registerChapterRoutes } from "./session-chapters.js";
 import { activeChapter } from "@yumina/engine";
@@ -5,7 +6,7 @@ import { z } from 'zod';
 import { normalizePersonaControlMode, personaControlModeSchema } from '@yumina/shared';
 import { isSessionStreaming } from '../lib/stream-registry.js';
 import { personaSelectionSchema, type PersonaSelection } from "@yumina/shared";
-import { resolvePersonaSelection, setSessionPersonaSelection, canSelectSessionPersona, ensureSessionPersona } from "../lib/persona-selection.js";
+import { resolvePersonaSelection, setSessionPersonaSelection, canSelectSessionPersona, ensureSessionPersona, getScenePersona, upgradeOpeningScenePersona } from "../lib/persona-selection.js";
 import { playtimeDecision } from "../lib/playtime-policy.js";
 import { nextCheckpointName } from "../lib/checkpoint-name.js";
 import { discoveryIdentity, prepareDiscoveryOutcome, recordDiscoveryOutcome } from "../lib/discovery-outcomes.js";
@@ -200,9 +201,10 @@ sessionRoutes.post("/", async (c) => {
     const rawWorldDef = playSchema;
     worldDef = migrateWorldDefinition(rawWorldDef);
 
-    // Load persona in parallel with state initialization (no dependency).
-    // New chats start unlocked and follow the current profile persona.
-    const personaPromise = resolvePersonaSelection(currentUser.id, choice.data, worldDef);
+    const scenePersona = await getScenePersona(currentUser.id, body.worldId);
+    const selected: PersonaSelection = body.personaSelection == null && scenePersona
+      ? { kind: "player", id: scenePersona.id } : choice.data;
+    const personaPromise = resolvePersonaSelection(currentUser.id, selected, worldDef, db, scenePersona?.id);
 
     const stateManager = new GameStateManager(worldDef);
     const resolvedPersona = await personaPromise;
@@ -214,7 +216,8 @@ sessionRoutes.post("/", async (c) => {
       name: currentUser.name,
       image: currentUser.image,
     });
-    const baseInitialState = resolveStoryProgress(worldDef, stateManager.getSnapshot(), { selectEnding: false });
+    const acceptedStats = selected.kind === "preset" ? (activePersona && "startingStats" in activePersona ? activePersona.startingStats ?? {} : {}) : await readStartingStats(currentUser.id, body.worldId, activePersona && "id" in activePersona ? activePersona.id : undefined);
+    const baseInitialState = resolveStoryProgress(worldDef, applyStartingStats(worldDef, stateManager.getSnapshot(), acceptedStats), { selectEnding: false });
 
     // Greeting "scenario presets": a greeting may carry initialVariables that
     // seed session state when that opening is chosen. Greetings render as swipes
@@ -239,7 +242,7 @@ sessionRoutes.post("/", async (c) => {
       // a first-class field (NOT in variables) so it survives normalization.
       snap.activeGreetingId = g.id;
       snap.activeChapterId = activeChapter(worldDef, snap)?.id;
-      return resolveStoryProgress(worldDef, snap, { selectEnding: false });
+      return resolveStoryProgress(worldDef, applyStartingStats(worldDef, snap, acceptedStats), { selectEnding: false });
     };
     initialState = snapshotForGreeting(greetingEntries[0]);
 
@@ -264,7 +267,12 @@ sessionRoutes.post("/", async (c) => {
         .values({
           userId: currentUser.id,
           worldId: body.worldId,
-          sessionPersona: { ...captureSessionPersona(activePersona), selection: choice.data },
+          sessionPersona: {
+            ...captureSessionPersona(activePersona),
+            ...(selected.kind === "preset" && { presetStartingStats: acceptedStats }),
+            ...(body.personaSelection != null && { explicitOpeningSelection: true }),
+            selection: selected,
+          },
           personaLocked: true,
           state: initialState as unknown as Record<string, unknown>,
           ...(body.name !== undefined ? { name: body.name } : {}),
@@ -442,6 +450,7 @@ sessionRoutes.get("/:id", async (c) => {
   if (sessionRows.length === 0) {
     return c.json({ error: "Session not found" }, 404);
   }
+  const session = await upgradeOpeningScenePersona(sessionRows[0]!);
 
   // Fetch messages, world info, and branching context in a single round-trip.
   // All queries depend only on sessionRows[0], which is already loaded.
@@ -467,13 +476,13 @@ sessionRoutes.get("/:id", async (c) => {
     rd
       .select()
       .from(worlds)
-      .where(eq(worlds.id, sessionRows[0]!.worldId)),
+      .where(eq(worlds.id, session.worldId)),
     // Parent name (only if this session is itself a branch)
-    sessionRows[0]!.parentSessionId
+    session.parentSessionId
       ? rd
           .select({ id: playSessions.id, name: playSessions.name })
           .from(playSessions)
-          .where(eq(playSessions.id, sessionRows[0]!.parentSessionId))
+          .where(eq(playSessions.id, session.parentSessionId))
       : Promise.resolve([] as Array<{ id: string; name: string | null }>),
     // Direct children (other timelines forked off this session), oldest first
     rd
@@ -494,7 +503,7 @@ sessionRoutes.get("/:id", async (c) => {
   const parentSessionName = parentRows[0]?.name ?? null;
   const childBranches = childBranchRows;
 
-  const boundSession = await ensureSessionPersona(sessionRows[0]!);
+  const boundSession = await ensureSessionPersona(session);
   const sessionPersona = { ...boundSession.sessionPersona, ...captureSessionPersona(await resolvePersonaForSession(boundSession)) };
 
   // Determine if this session should be read-only (unpublished world, non-creator)
@@ -520,9 +529,9 @@ sessionRoutes.get("/:id", async (c) => {
   const normalizedState = world && renderSchema
     ? normalizeGameState(
         migrateWorldDefinition(renderSchema as unknown as WorldDefinition),
-        sessionRows[0]!.state
+        session.state
       )
-    : (sessionRows[0]!.state as unknown as GameState);
+    : (session.state as unknown as GameState);
 
   // If read-only, return a tombstone world (just metadata, no full schema).
   // Otherwise return the live row, overlaying the held working copy onto its
@@ -548,7 +557,7 @@ sessionRoutes.get("/:id", async (c) => {
   applyPersonaMetadataToState(normalizedState, sessionPersona.persona, currentUser);
   return c.json({
     data: {
-      ...sessionRows[0]!,
+      ...session,
       personaLocked: true,
       sessionPersona: { ...sessionPersona, selectionVersion: boundSession.sessionPersona?.selectionVersion ?? "" },
       personaSelectable: await canSelectSessionPersona(boundSession),
@@ -1278,7 +1287,8 @@ sessionRoutes.post("/:id/restart", async (c) => {
     name: currentUser.name,
     image: currentUser.image,
   });
-  const baseInitialState = resolveStoryProgress(worldDef, stateManager.getSnapshot(), { selectEnding: false });
+  const acceptedStats = session.sessionPersona?.selection?.kind === "preset" ? session.sessionPersona.presetStartingStats ?? {} : await readStartingStats(currentUser.id, session.worldId, resetPersona?.id);
+  const baseInitialState = resolveStoryProgress(worldDef, applyStartingStats(worldDef, stateManager.getSnapshot(), acceptedStats), { selectEnding: false });
 
   // Greeting "scenario presets" — mirror the session-create path so a RESTART
   // also seeds each opening's initialVariables (and stamps activeGreetingId).
@@ -1299,7 +1309,7 @@ sessionRoutes.post("/:id/restart", async (c) => {
     const snap = sm.getSnapshot();
     snap.activeGreetingId = g.id;
       snap.activeChapterId = activeChapter(worldDef, snap)?.id;
-    return resolveStoryProgress(worldDef, snap, { selectEnding: false });
+    return resolveStoryProgress(worldDef, applyStartingStats(worldDef, snap, acceptedStats), { selectEnding: false });
   };
   // The active (first) opening's snapshot becomes the live session state.
   const initialState = snapshotForGreeting(restartGreetingEntries[0]);
@@ -1315,7 +1325,7 @@ sessionRoutes.post("/:id/restart", async (c) => {
     .set({
       state: initialState as unknown as Record<string, unknown>,
       ...restartInvalidation.sessionFields,
-      sessionPersona: { ...captureSessionPersona(resetPersona), selection: session.sessionPersona?.selection, selectionVersion: crypto.randomUUID() },
+      sessionPersona: { ...captureSessionPersona(resetPersona), ...(session.sessionPersona?.selection?.kind === "preset" && { presetStartingStats: acceptedStats }), selection: session.sessionPersona?.selection, selectionVersion: crypto.randomUUID() },
       personaLocked: true,
       updatedAt: new Date(),
     })

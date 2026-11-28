@@ -63,7 +63,7 @@ test("profile avatar uses the common dialog, cancels late uploads, and keeps fai
     await ui.click("editModal.change");
     assert.ok(importer, "avatar must stage the shared image dialog before uploading");
     const staged = importer as ImportProps;
-    assert.equal(uploads.length, 0); assert.equal(staged.crop, "none"); assert.equal(staged.preserveOriginal, true); assert.equal(staged.maxBytes, Infinity);
+    assert.equal(uploads.length, 0); assert.equal(staged.crop, undefined); assert.equal(staged.preserveOriginal, true); assert.equal(staged.maxBytes, Infinity);
     const controller = new AbortController(); let pending!: Promise<void>;
     await act(async () => { pending = staged.onImport([file], { signal: controller.signal, onProgress() {} }); });
     assert.equal((uploads[0]![3] as { signal: AbortSignal }).signal, controller.signal);
@@ -110,7 +110,7 @@ test("report screenshots use the common dialog with four slots and ten-MiB files
     });
     assert.ok(importer, "report image button must stage the shared dialog");
     const staged = importer as ImportProps;
-    assert.equal(staged.crop, "none"); assert.equal(staged.preserveOriginal, true); assert.equal(staged.maxFiles, 4); assert.equal(staged.maxBytes, 10 * 1024 * 1024);
+    assert.equal(staged.crop, undefined); assert.equal(staged.preserveOriginal, true); assert.equal(staged.maxFiles, 4); assert.equal(staged.maxBytes, 10 * 1024 * 1024);
     assert.equal(requests.filter(row => row.path.endsWith("/upload-screenshot")).length, 0);
     const controller = new AbortController();
     await act(async () => staged.onImport([file], { signal: controller.signal, onProgress() {} }));
@@ -152,7 +152,7 @@ test("wallpaper upload uses the common dialog and forwards its cancellation cont
     })));
     await ui.click("wallpaper.upload.button"); assert.ok(importer, "wallpaper upload must open the common dialog");
     const staged = importer as ImportProps;
-    assert.equal(staged.crop, "none"); assert.equal(staged.preserveOriginal, true); assert.equal(staged.maxBytes, Infinity);
+    assert.equal(staged.crop, undefined); assert.equal(staged.preserveOriginal, true); assert.equal(staged.maxBytes, Infinity);
     assert.equal(uploads.length, 0);
     const context = { signal: new AbortController().signal, onProgress() {} };
     await act(async () => staged.onImport([file], context));

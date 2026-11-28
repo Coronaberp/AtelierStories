@@ -29,7 +29,7 @@ export function SessionExportModal({ worldId, worldName, languageGroupId, open, 
   }, [open, worldId, languageGroupId, retry]);
   if (selected !== undefined) return <SessionArchiveDialog open={open} onClose={onClose} sessionId={selected || undefined} />;
   return <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
-    <DialogContent className="max-h-[85dvh] max-w-xl overflow-y-auto border-white/10 bg-[#1F1D21] text-[#FFF5D6]">
+    <DialogContent className="max-h-[85dvh] max-w-xl overflow-y-auto">
       <DialogHeader><DialogTitle>Export and import chat</DialogTitle><DialogDescription className="text-[#D1CEC6]/75">Choose a saved chat from {worldName} to download as HTML.</DialogDescription></DialogHeader>
       <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#C9A25E]/30 p-3 text-sm text-[#E0C27A]" onClick={() => setSelected(null)}><FileUp className="h-4 w-4" />Import HTML or JSON</button>
       <div className="space-y-2">

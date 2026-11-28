@@ -1,5 +1,5 @@
 import type { DialogueSpan } from "./dialogue-spans";
-// Adapted from the existing Yumina chat speaker parser; presentation only.
+// Adapted from the existing AtelierStories chat speaker parser; presentation only.
 /**
  * Which character is "speaking" an assistant message — drives the portrait +
  * name shown above the bubble in the default chat.
