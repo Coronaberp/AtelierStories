@@ -38,6 +38,10 @@
     "recoverDraftAction": "Recover"
   },
   "sections": {
+    "mechanics": "Mechanics",
+    "presentation": "Presentation",
+    "cardDetails": "Card details",
+    "narratives": "Narratives",
     "chapters": "Chapters",
     "characterShowcase": "Character showcase",
     "firstMessage": "First Message",
@@ -56,6 +60,28 @@
     "routes": "Routes",
     "endings": "Endings",
     "personas": "Personas"
+  },
+  "authoringGroups": {
+    "variableList": "Variable list",
+    "behaviorLinks": "Behavior links",
+    "variableLinks": "Variable links",
+    "emptyBehaviors": "Behavior links appear when a behavior uses this variable.",
+    "emptyVariables": "Variable links appear when this behavior uses a variable.",
+    "disabled": "Disabled",
+    "readsAndWrites": "Reads and writes",
+    "reads": "Reads",
+    "writes": "Writes",
+    "showFewer": "Show fewer",
+    "showMore": "Show {{count}} more",
+    "reference": {
+      "trigger": "Trigger",
+      "condition": "Condition",
+      "stop": "Stop condition",
+      "operand": "Source value",
+      "effect": "Effect",
+      "activation": "Activation",
+      "progression": "Progression"
+    }
   },
   "visualNovel": {
     "move": "Move {{name}} — {{variant}}",
@@ -1416,6 +1442,17 @@
       "outputLanguageHint": "Language for Little Idot's replies and summaries. Changes apply from the next reply.",
       "languageSaveFailed": "Could not save the output language. Please try again.",
       "conversations": "Conversations",
+      "messageIdot": "Message Little Idot…",
+      "chatSettings": "Chat settings",
+      "you": "You",
+      "startPrompt": "What would you like to work on?",
+      "reviewOpening": "Review the opening",
+      "reviewOpeningPrompt": "Read the opening of this card. What will the player understand, and what might confuse them?",
+      "findLooseEnds": "Find loose ends",
+      "findLooseEndsPrompt": "Look for loose ends in this card’s story and point me to the passages I should revisit.",
+      "taskStepLimit": "Task step limit",
+      "noStepLimit": "No step limit",
+      "stepLimitHint": "A limit pauses the task and saves its checklist.",
       "newConversation": "New conversation",
       "clearChat": "Clear chat",
       "messages_one": "{{count}} message",

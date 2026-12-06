@@ -22,7 +22,6 @@ test("the play composer honors keyboard settings on touch-capable desktops", asy
   const sentImages: unknown[][] = [];
   let continued = 0;
   let modelPickerRequests = 0;
-  let narrow = false;
   const api = {
     getModels: async () => ({ models: [] }), selectedModel: "google/gemini-2.5-flash", preferredProvider: "official", mixMode: false, modelPool: [],
     isStreaming: false, pendingChoices: [] as string[], readOnly: false, language: "en", user: { name: "Ada" },
@@ -30,26 +29,17 @@ test("the play composer honors keyboard settings on touch-capable desktops", asy
     sendMessage: (content: string, images: unknown[] = []) => { sent.push(content); sentImages.push(images); },
     stopGeneration: noop, continueLastMessage: () => { continued++; }, restartChat: noop,
     clearPendingChoices: noop, showToast: noop, openPersonaManager: noop,
-    openSessionManager: noop, messages: [] as Array<{ id: string }>, getBranchContext: noop,
+    messages: [] as Array<{ id: string }>,
     openModelPicker: () => { modelPickerRequests++; },
-    branchFromMessage: noop, navigate: noop,
+    navigate: noop,
   };
   const require = createRequire(import.meta.url);
   const mocks: Record<string, unknown> = {
-    "../extensions/state-update-guard/focus": require("../../sandbox/extensions/state-update-guard/focus.ts"),
-    "../platform-overlay-portal": { SandboxPlatformOverlay: ({ children }: { children: React.ReactNode }) => children },
     "../sandbox-context": { useYumina: () => api, COMPOSER_DRAFT_EVENT: "synthetic-composer-draft" },
-    "./model-picker-modal": {
-      ModelPickerModal: ({ open }: { open: boolean }) => open ? createElement("div", { "data-legacy-picker": true }) : null,
-      ModelTrigger: ({ onClick }: { onClick: () => void }) => createElement("button", { onClick, "data-model-trigger": true }, "Model"),
-    },
     "./i18n": { makeChatT: () => (key: string) => key },
-    "../extensions/registry": { SlotOutlet: empty, useToolMenuCount: () => 0 },
-    "./composer-tool-menu": {
-      ComposerToolMenu: ({ onOpenModelPicker }: { onOpenModelPicker: () => void }) => createElement("button", { onClick: onOpenModelPicker, "data-model-trigger": true }, "Model menu"),
-      useIsNarrow: () => narrow,
-    },
     "./story-memory-launcher": { StoryMemoryLauncher: () => null },
+    "./story-opening-control": { StoryOpeningControl: empty },
+    "../../src/components/ui/attachment-icon": { AttachmentIcon: empty },
     "./stats-launcher": { StatsLauncher: () => null },
     "./model-selection.svg?raw": { default: "" },
     "../../src/lib/persona-profile": require("./persona-profile.ts"),
@@ -63,11 +53,16 @@ test("the play composer honors keyboard settings on touch-capable desktops", asy
   };
   // Execute the complete production component, including the actual keydown,
   // composition, controlled textarea, and send handlers. No copied handler.
-  const source = readFileSync(new URL("../../sandbox/chat/message-input.tsx", import.meta.url), "utf8");
-  const module = { exports: {} as { MessageInput: () => React.ReactNode } };
-  new Function("require", "module", "exports", transform(source, {
-    transforms: ["typescript", "jsx", "imports"], jsxRuntime: "automatic",
-  }).code)((id: string) => mocks[id] ?? require(id), module, module.exports);
+  function loadChatComponent(file: string) {
+    const source = readFileSync(new URL(`../../sandbox/chat/${file}.tsx`, import.meta.url), "utf8");
+    const module = { exports: {} };
+    new Function("require", "module", "exports", transform(source, {
+      transforms: ["typescript", "jsx", "imports"], jsxRuntime: "automatic",
+    }).code)((id: string) => mocks[id] ?? require(id), module, module.exports);
+    return module.exports;
+  }
+  mocks["./classic-choice-row"] = loadChatComponent("classic-choice-row");
+  const { MessageInput } = loadChatComponent("message-input") as { MessageInput: () => React.ReactNode };
 
   type Device = { coarse?: boolean; touchPoints?: number; touchEvent?: boolean; noMatchMedia?: boolean };
   async function withComposer(device: Device, check: (input: HTMLTextAreaElement, rerender: () => Promise<void>) => Promise<void>, mode = "enter", streaming = false) {
@@ -88,7 +83,7 @@ test("the play composer honors keyboard settings on touch-capable desktops", asy
     });
     const root = createRoot(win.document.getElementById("root")!);
     try {
-      await act(async () => root.render(createElement(module.exports.MessageInput)));
+      await act(async () => root.render(createElement(MessageInput)));
       const input = win.document.querySelector("textarea");
       assert.ok(input, "Render the production play composer");
       await act(async () => {
@@ -96,7 +91,7 @@ test("the play composer honors keyboard settings on touch-capable desktops", asy
         input.dispatchEvent(new win.Event("input", { bubbles: true }));
       });
       assert.equal(input.value, "Hello 世界");
-      await check(input, async () => { await act(async () => root.render(createElement(module.exports.MessageInput))); });
+      await check(input, async () => { await act(async () => root.render(createElement(MessageInput))); });
     } finally {
       await act(async () => root.unmount());
     }
@@ -116,25 +111,20 @@ test("the play composer honors keyboard settings on touch-capable desktops", asy
   };
 
   try {
-    for (const compact of [false, true]) {
-      await t.test(`${compact ? "narrow tool menu" : "desktop model pill"} opens the shared host picker without replacing the draft`, async () => {
-        narrow = compact;
-        modelPickerRequests = 0;
-        await withComposer({}, async input => {
-          const trigger = win.document.querySelector<HTMLButtonElement>("[data-model-trigger]");
-          assert.ok(trigger);
-          await act(async () => trigger.click());
-          assert.equal(modelPickerRequests, 1);
-          assert.equal(win.document.querySelector("[data-legacy-picker]"), null);
-          assertDraft(input);
-        });
+    await t.test("the model button opens the shared picker and preserves the draft", async () => {
+      modelPickerRequests = 0;
+      await withComposer({}, async input => {
+        const trigger = win.document.querySelector<HTMLButtonElement>('button[aria-label="Browse models"]');
+        assert.ok(trigger);
+        await act(async () => trigger.click());
+        assert.equal(modelPickerRequests, 1);
+        assertDraft(input);
       });
-    }
-    narrow = false;
-    await t.test("image paste keeps the original plus actions and survives model gating and send failure", async () => withComposer({}, async (input, rerender) => {
+    });
+    await t.test("image paste keeps the story tools and survives model gating and send failure", async () => withComposer({}, async (input, rerender) => {
       const plus = win.document.querySelector<HTMLButtonElement>('button[title="Story tools"]')!;
       await act(async () => plus.click());
-      for (const action of ["Overview", "branches", "State Update Guard"]) assert.ok(win.document.body.textContent?.includes(action), action);
+      for (const action of ["Overview", "State Update Guard"]) assert.ok(win.document.body.textContent?.includes(action), action);
       const paste = new win.Event("paste", { bubbles: true, cancelable: true });
       const file = new win.File([new Uint8Array([1, 2, 3])], "clipboard.png", { type: "image/png" });
       Object.defineProperty(paste, "clipboardData", { value: { items: [{ kind: "file", type: "image/png", getAsFile: () => file }] } });
@@ -242,34 +232,27 @@ test("the play composer honors keyboard settings on touch-capable desktops", asy
       await press(input);
       assertDraft(input);
     }, "enter", true));
-    await t.test("choice labels render chat emphasis while sending the original choice", async () => {
-      const choice = "*Turn the key-driver over in {{user}}'s hand and inspect it*";
-      api.pendingChoices = [choice];
+    await t.test("choosing an authored reply fills the composer and waits for Send", async () => {
+      api.pendingChoices = ["*Turn the key-driver over in {{user}}'s hand and inspect it*"];
       try {
-        await withComposer({}, async () => {
+        await withComposer({}, async input => {
+          await act(async () => {
+            Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype, "value")!.set!.call(input, "");
+            input.dispatchEvent(new win.Event("input", { bubbles: true }));
+          });
           const chip = win.document.querySelector<HTMLButtonElement>(".play-choice-chip");
           assert.ok(chip);
-          assert.equal(chip.querySelector("em")?.textContent, "Turn the key-driver over in Ada's hand and inspect it");
-          assert.equal(chip.textContent, "Turn the key-driver over in Ada's hand and inspect it");
+          const options = chip.closest("section")!;
+          assert.equal(options.getAttribute("aria-label"), "options");
+          assert.equal(options.querySelector("h3"), null);
+          assert.deepEqual([...options.querySelectorAll("button")], [chip]);
+          const visibleText = "Turn the key-driver over in Ada's hand and inspect it";
+          assert.equal(chip.querySelector("em")?.textContent, visibleText);
           await act(async () => chip.click());
           assert.deepEqual(sent, []);
-          const dialog = win.document.querySelector('[role="dialog"]')!;
-          assert.equal(dialog.querySelector("em")?.textContent, chip.textContent);
-          assert.equal(dialog.querySelector("textarea"), null);
-          await act(async () => dialog.querySelectorAll("button")[2]!.click());
-          assert.deepEqual(sent, [choice]);
-          await act(async () => chip.click());
-          const reopened = win.document.querySelector('[role="dialog"]')!;
-          await act(async () => reopened.querySelectorAll("button")[1]!.click());
-          const extra = reopened.querySelector("textarea")!;
-          assert.equal(extra.value, "*Turn the key-driver over in Ada's hand and inspect it*");
-          assert.equal(extra.selectionStart, extra.value.length);
-          await act(async () => {
-            Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype, "value")!.set!.call(extra, '"What does this open?"');
-            extra.dispatchEvent(new win.Event("input", { bubbles: true }));
-          });
-          await act(async () => reopened.querySelectorAll("button")[1]!.click());
-          assert.deepEqual(sent, [choice, '"What does this open?"']);
+          assert.equal(input.value, `*${visibleText}*`);
+          await press(input);
+          assert.deepEqual(sent, [`*${visibleText}*`]);
         });
       } finally {
         api.pendingChoices = [];

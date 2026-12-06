@@ -329,6 +329,7 @@ function createEmptyWorld(): WorldDefinition {
 
 
 export type EditorSection =
+  | "narratives"
   | "chapters"
   | "generation"
   | "first-message"

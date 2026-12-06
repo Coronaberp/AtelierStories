@@ -2,7 +2,8 @@ import { isFirstPartyGamePath } from "@yumina/shared";
 import { GenerationDebugContent } from "./generation-debug-content";
 import { StoryNavigation } from "./chapter-navigation";
 import { useChatTabTitle } from "./chat-tab-title";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
+import type { ReadPlaytestVnPassage } from "../../../sandbox/protocol";
 import { StateGuardHost, StateGuardHostButton } from "./state-guard-host";
 import { guardLabels } from "../../../sandbox/extensions/state-update-guard/details";
 import { useTranslation } from "react-i18next";
@@ -77,6 +78,8 @@ interface ChatViewProps {
   isActive?: boolean;
   moderationGroupKey?: string;
   returnContext?: StoryReturnContext;
+  onDirectPassage?: (turnId?: string) => void;
+  readPlaytestVnPassageRef?: Ref<ReadPlaytestVnPassage>;
 }
 
 export function ChatView({
@@ -84,6 +87,8 @@ export function ChatView({
   isActive = true,
   moderationGroupKey,
   returnContext = {},
+  onDirectPassage,
+  readPlaytestVnPassageRef,
 }: ChatViewProps) {
   const { t, i18n } = useTranslation("chat");
   const session = useChatStore(s => s.session);
@@ -430,7 +435,7 @@ export function ChatView({
       if (event.key === "Escape") {
         // The auto-fullscreen ask dialog handles its own ESC (dismiss); don't
         // also navigate away underneath it.
-        if (fullscreenAskOpen) return;
+        if (fullscreenAskOpen || event.defaultPrevented || useUiStore.getState().sessionManagerOpen || document.querySelector('[role="dialog"][data-state="open"]')) return;
         if (useUiStore.getState().theaterMode) {
           toggleImmersive();
         } else {
@@ -596,7 +601,8 @@ export function ChatView({
     canPersistSession: true,
     canUseSessionApis: true,
     requiresAuth: false,
-  }), [storyProgress.status, isCompletingEnding, readOnly]);
+    canDirectPassages: Boolean(onDirectPassage && !readOnly),
+  }), [storyProgress.status, isCompletingEnding, readOnly, onDirectPassage]);
   const fullScreenAPI = useMemo<YuminaAPI>(
     () => ({
       ...yuminaAPI,
@@ -771,7 +777,7 @@ export function ChatView({
       {!fullScreenMode && rc.interfaceId !== "classic" && <StateGuardHostButton />}
       {!fullScreenMode && !theaterMode && rc.interfaceId !== "classic" && <SessionHeader showSidebarToggle={false} onBack={navigateBackFromPlay} />}
       <StoryEndingStatus overlay={vnPerspective} />
-      <StoryNavigation key={sessionId} chapters={worldDef?.chapters ?? []} showTrigger={false} greetings={(worldDef?.entries ?? []).filter(entry => entry.role === "greeting" && entry.enabled !== false).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))} />
+      <StoryNavigation key={sessionId} chapters={worldDef?.chapters ?? []} greetings={(worldDef?.entries ?? []).filter(entry => entry.role === "greeting" && entry.enabled !== false).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))} />
       <WorldRenderer
         interfaceId={rc.interfaceId}
         dialogTheme={vnPerspective ? "vn" : undefined}
@@ -782,6 +788,8 @@ export function ChatView({
         variableDefs={worldDef?.variables ?? []}
         api={fullScreenAPI}
         capabilities={storyCapabilities}
+        onDirectPassage={onDirectPassage}
+        readPlaytestVnPassageRef={readPlaytestVnPassageRef}
         sessionId={sessionId}
         worldId={session?.worldId ?? ""}
         user={sandboxUser}

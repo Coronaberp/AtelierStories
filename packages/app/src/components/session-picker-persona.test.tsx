@@ -26,6 +26,7 @@ for (const mode of ["single", "language", "versions"] as const) {
     const t = (key: string) => key;
     const modules: Record<string, unknown> = {
       "react-i18next": { useTranslation: () => ({ t, i18n: { language: "en" } }) },
+      "@/features/sessions/session-library": { SessionLibrary: () => null },
       "@/stores/personas": { usePersonasStore: store },
       "@/lib/auth-client": { useSession: () => ({ data: { user: { id: "user" } } }) },
       "@/lib/session-picker-cache": { getCachedSessions: () => [], setCachedSessions: () => {} },

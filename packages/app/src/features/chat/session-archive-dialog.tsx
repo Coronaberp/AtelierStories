@@ -8,7 +8,7 @@ import { useStoryNavigation } from "@/hooks/use-story-navigation";
 import { useWorldsStore } from "@/stores/worlds";
 
 const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#b69a6966] bg-[#ccaa671c] px-4 py-2 text-sm text-[#ecd8a6] disabled:opacity-50";
-export function SessionArchiveDialog({ open, onClose, sessionId }: { open: boolean; onClose: () => void; sessionId?: string }) {
+export function SessionArchiveDialog({ open, onClose, sessionId, onImported }: { open: boolean; onClose: () => void; sessionId?: string; onImported?: () => void }) {
   const [mode, setMode] = useState<ArchiveMode>("transcript");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -49,7 +49,7 @@ export function SessionArchiveDialog({ open, onClose, sessionId }: { open: boole
         {preview && <div className="space-y-3 rounded-lg border border-[#b69a694d] p-3">
           <p className="break-words text-sm font-semibold">{preview.sessionName || preview.worldName}</p><p className="text-xs text-[#bfb097]">{preview.worldName} · {preview.messageCount} messages · {preview.mode === "full-save" ? "Full save" : "Transcript"}</p>
           <p className="text-xs text-[#bfb097]">{preview.mode === "full-save" ? "Creates a new card and session with the saved progress and embedded images." : "Creates a new session on the original card and reuses its images. Progress starts from the card's defaults."}</p>
-          <button type="button" className={`${buttonClass} w-full`} disabled={busy} onClick={() => void run(async active => { if (!upload) return; setProgress("Restoring the saved chat…"); const result = await importArchive(upload.payload, { requestId: upload.requestId, contextSessionId: sessionId, onProgress: text => { if (active()) setProgress(text); } }); if (active()) { void useWorldsStore.getState().fetchWorlds(); onClose(); navigateToStory(result.sessionId); } })}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Import as a new session</button>
+          <button type="button" className={`${buttonClass} w-full`} disabled={busy} onClick={() => void run(async active => { if (!upload) return; setProgress("Restoring the saved chat…"); const result = await importArchive(upload.payload, { requestId: upload.requestId, contextSessionId: sessionId, onProgress: text => { if (active()) setProgress(text); } }); if (active()) { void useWorldsStore.getState().fetchWorlds(); onClose(); onImported?.(); navigateToStory(result.sessionId); } })}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Import as a new session</button>
         </div>}
       </section>
       {progress && <p className="text-sm text-[#bfb097]" role="status" aria-live="polite">{progress}</p>}

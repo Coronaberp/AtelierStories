@@ -8,11 +8,13 @@ const labels: Record<StudioTask["status"], string> = {
   stalled: "Paused", budget_paused: "Step limit reached", stopped: "Stopped", interrupted: "Interrupted",
 };
 
-export function TaskStatusCard({ task, working, onContinue, allowContinue = true }: { task: StudioTask; working: boolean; allowContinue?: boolean; onContinue: () => void }) {
+export function TaskStatusCard({ task, working, onContinue, allowContinue = true, fullGoal }: { fullGoal?: string; task: StudioTask; working: boolean; allowContinue?: boolean; onContinue: () => void }) {
   const world = useEditorStore(state => state.worldDraft);
   if (task.mode === "answer" && !task.requirements.length) return null;
   const total = task.requirements.length;
   const passed = task.requirements.filter(item => item.verified).length;
+  const manuscript = (fullGoal ?? task.goal).split("\n\nManuscript lines:\n")[1]?.split("\n");
+  const next = task.requirements.find(item => !item.verified);
   const resumable = allowContinue && !working && ["stalled", "budget_paused", "interrupted", "stopped"].includes(task.status);
 
   return <section aria-label="Task progress" data-studio-task={task.status} className="my-3 min-w-0 rounded-xl border border-border bg-muted/20 p-3 text-xs sm:p-4">
@@ -32,10 +34,14 @@ export function TaskStatusCard({ task, working, onContinue, allowContinue = true
           const checks = item.checks.map((check, index) => ({ check, passed: taskCheckPassed(item.evidence[index]) }));
           const checked = checks.filter(check => check.passed !== null).length;
           const remaining = checks.filter(check => check.passed !== true).length;
-          return <li key={item.id} className="flex gap-2.5">
+          const range = manuscript && /^source-(\d+)-(\d+)$/.exec(item.id);
+          const excerpt = range && manuscript.slice(Number(range[1]) - 1, Number(range[2])).map(line => line.replace(/^\d+ \| /, "")).join("\n");
+          return <li key={item.id} className={excerpt && next === item && working ? "flex gap-2.5 rounded border-l-2 border-primary bg-primary/10 p-2" : "flex gap-2.5"}>
             <span aria-label={item.verified ? "Complete" : "To do"} className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${item.verified ? "bg-emerald-400/15 text-emerald-400" : "border border-border text-muted-foreground"}`}>{item.verified && <Check aria-hidden="true" className="h-3 w-3" />}</span>
             <div className="min-w-0 flex-1">
               <p className="break-words leading-relaxed">{item.text}</p>
+              {excerpt && <details open={next === item && working} className="mt-1"><summary>Source lines {range[1]}–{range[2]}</summary>
+                <blockquote className="my-1 max-h-32 overflow-auto whitespace-pre-wrap border-l-2 border-primary/50 pl-2">{excerpt}</blockquote></details>}
               <p className={`mt-1 text-[11px] ${item.verified ? "text-emerald-400" : "text-muted-foreground"}`}>{item.verified ? "Complete" : !checks.length ? "Needs a check before it can be confirmed" : !checked ? "Not checked yet" : remaining ? `${remaining} ${remaining === 1 ? "check" : "checks"} still to do` : "Awaiting confirmation"}</p>
               {(checks.length > 0 || item.evidence.length > 0) && <details className="mt-1 min-w-0 text-muted-foreground">
                 <summary className="cursor-pointer py-1 text-[11px] hover:text-foreground">View checks</summary>

@@ -18,6 +18,7 @@ export interface SandboxCapabilities {
   canPersistSession: boolean;
   canUseSessionApis: boolean;
   requiresAuth: boolean;
+  canDirectPassages?: boolean;
 }
 
 /** Read-only lorebook entry exposed to sandboxed cards. Slim subset of
@@ -116,6 +117,8 @@ export interface SandboxState {
   streamingReasoning: string;
   /** Whether the session is read-only (e.g. viewing someone else's session) */
   readOnly: boolean;
+  /** The Studio is previewing one authored opening. */
+  openingPreview?: boolean;
   /** Saved checkpoints for this session */
   checkpoints: Array<{ id: string; name: string; messageCount: number; createdAt: string }>;
   /** Greeting content extracted from world entries (parent computes this) */
@@ -231,6 +234,7 @@ export interface UIChannelData {
   pendingChoices: string[];
   error: string | null;
   readOnly: boolean;
+  openingPreview?: boolean;
   checkpoints: Array<{ id: string; name: string; messageCount: number; createdAt: string }>;
   greetingContent: string | null;
   selectedModel: string;
@@ -385,8 +389,16 @@ export interface OpenMemoryPanelMessage {
   type: "open-memory-panel";
 }
 
+export interface PlaytestVnPassage {
+  turnId: string;
+  visibleText: string;
+}
+
+export type ReadPlaytestVnPassage = () => Promise<PlaytestVnPassage | null>;
+
 export type ParentMessage =
   | { type: "restore-transcript-position"; position: TranscriptPosition }
+  | { type: "read-playtest-vn-passage"; requestId: number }
   | InstallRootMessage
   | ChannelUpdateMessage
   | ThemeMessage
@@ -470,6 +482,7 @@ export interface ComposerDraftMessage {
 export type SandboxMessage =
   | { type: "play-interaction" }
   | { type: "transcript-position"; position: TranscriptPosition }
+  | { type: "playtest-vn-passage"; requestId: number; passage: PlaytestVnPassage | null }
   | ReadyMessage
   | ApiCallMessage
   | GameEventMessage

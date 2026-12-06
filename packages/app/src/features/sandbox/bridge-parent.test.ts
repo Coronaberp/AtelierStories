@@ -59,7 +59,7 @@ function harness(t: TestContext, onApiCall: ApiHandler, onStreamCall?: StreamHan
     sessionId: "s1", messages: [], mode: "session",
   } as unknown as Parameters<typeof buildAPI>[0]);
   const request = (callId: string, method = "test") => emit({ type: "api-call", callId, method, args: [] });
-  return { api, responses, request, emit, fakeWindow };
+  return { api, bridge, responses, request, emit, fakeWindow };
 }
 
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
@@ -143,4 +143,29 @@ test("RPC requests from a foreign window or origin cannot execute or obtain a re
   await flush();
   assert.equal(calls, 0);
   assert.deepEqual(h.responses, []);
+});
+
+test("reading the VN passage accepts the matching sandbox reply and falls back if unavailable", async (t) => {
+  const h = harness(t, () => {});
+  let resolved = false;
+  const read = h.bridge.readPlaytestVnPassage().then(value => {
+    resolved = true;
+    return value;
+  });
+  const request = h.responses.at(-1);
+  assert.equal(request?.type, "read-playtest-vn-passage");
+  if (request?.type !== "read-playtest-vn-passage") return;
+
+  const passage = { turnId: "first-reply", visibleText: "The clerk looks up." };
+  const response = { type: "playtest-vn-passage", requestId: request.requestId, passage } as const;
+  h.emit(response, {});
+  h.emit({ ...response, requestId: request.requestId + 1 });
+  await flush();
+  assert.equal(resolved, false);
+  h.emit(response);
+  assert.deepEqual(await read, passage);
+
+  const unavailable = h.bridge.readPlaytestVnPassage();
+  t.mock.timers.tick(300);
+  assert.equal(await unavailable, null);
 });

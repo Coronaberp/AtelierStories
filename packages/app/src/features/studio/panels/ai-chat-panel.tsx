@@ -1,3 +1,4 @@
+import { AttachmentIcon } from "@/components/ui/attachment-icon";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 import type { ReactNode } from "react";
@@ -8,13 +9,12 @@ import {
   Sparkles,
   Trash2,
   Square,
-  Paperclip,
+  SlidersHorizontal,
   X,
   FileCode,
-  MessageSquare,
+  History,
   Plus,
   Trash,
-  GripHorizontal,
   Undo2,
   RefreshCw,
   PlugZap,
@@ -51,8 +51,8 @@ import { feedback } from "@/lib/feedback";
 import { classifyUsage, estimateHistoryTokens, getContextBudget, type ContextHealth } from "../lib/context-tokens";
 import { getStudioQuestionReplies, isReadTool, serializeStudioChatMessages } from "../lib/types";
 import type { StudioChatMessage, StudioImageProposal, ToolCall } from "../lib/types";
+import { PlaytestDirectAuthor, usePlaytestDirect } from "./direct-playtest";
 
-const MIN_INPUT_HEIGHT = 48;
 const PASTED_IMAGE_EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 
 function PendingImageAttachment({ file, label, onPreview }: {
@@ -197,7 +197,6 @@ function DisconnectedCard({ dead, busy, onReconnect, onResend }: {
   );
 }
 
-const MAX_INPUT_HEIGHT = 320;
 
 /** Memoized markdown renderer for historical messages.
  *  `content` is immutable once a message is in chatMessages, so memo
@@ -276,7 +275,12 @@ function ContextUsageBar({
 // ── Main Panel ──
 
 export function AiChatPanel() {
+  return <LittleIdotChat />;
+}
+
+export function LittleIdotChat({ context }: { context?: string }) {
   const activeTask = useStudioStore(s => s.activeTask);
+  const directRequest = usePlaytestDirect(state => state.request);
   const taskStepLimit = useStudioStore(s => s.taskStepLimit);
   const resumeTask = useStudioStore(s => s.resumeTask);
   const [previewImage, setPreviewImage] = useState<PreviewImage | null>(null);
@@ -310,7 +314,6 @@ export function AiChatPanel() {
   const resolveStudioProfile = useCallback((selected: string | null, error: string | null) => {
     setModel(selected ?? ""); setEndpointError(error);
   }, []);
-  const [inputHeight, setInputHeight] = useState(MIN_INPUT_HEIGHT);
   const [reasoningExpanded, setReasoningExpanded] = useState(false);
   // Inline two-step confirm for the AI-chat undo button. Undo deletes the
   // last message exchange AND rolls back every world.schema mutation the
@@ -331,23 +334,19 @@ export function AiChatPanel() {
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [composerOpen, setComposerOpen] = useState(false);
-  useEffect(() => {
-    const open = () => { setComposerOpen(true); inputRef.current?.focus(); };
-    window.addEventListener("studio:open-composer", open);
-    return () => window.removeEventListener("studio:open-composer", open);
-  }, []);
-  const portraitRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (composerOpen) inputRef.current?.focus(); }, [composerOpen]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const focusComposer = () => inputRef.current?.focus({ preventScroll: true });
+    window.addEventListener("studio:open-composer", focusComposer);
+    return () => window.removeEventListener("studio:open-composer", focusComposer);
+  }, []);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageImportEpoch = useRef(0);
   const imageImportAlive = useRef(true);
   const [imageImport, setImageImport] = useState<{ files?: File[]; worldId: string | null; conversationId: string | null; token: number } | null>(null);
-  const inputResizeRef = useRef<{ startY: number; startHeight: number } | null>(null);
 
   const chatMessages = useStudioStore(s => s.chatMessages);
-  const pendingVisualizationTask = useStudioStore(s => s.pendingVisualizationTask);
+  const pendingAuthoringTask = useStudioStore(s => s.pendingAuthoringTask);
   const [conversationListReady, setConversationListReady] = useState(false);
   const isChatStreaming = useStudioStore(s => s.isChatStreaming);
   const chatStreamContent = useStudioStore(s => s.chatStreamContent);
@@ -426,8 +425,8 @@ export function AiChatPanel() {
   const apiBase = import.meta.env.VITE_API_URL || "";
   const [conversations, setConversations] = useState<Array<{ id: string; title: string; updatedAt: string }>>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
-  const [convDropdownOpen, setConvDropdownOpen] = useState(false);
-  const convDropdownRef = useRef<HTMLDivElement>(null);
+  const [headerMenu, setHeaderMenu] = useState<"history" | "settings" | null>(null);
+  const headingRef = useRef<HTMLElement>(null);
   useEffect(() => {
     imageImportEpoch.current++; setImageImport(null);
   }, [serverWorldId, activeConversationId]);
@@ -536,17 +535,20 @@ export function AiChatPanel() {
     return () => clearTimeout(timer);
   }, [chatMessages, activeConversationId, serverWorldId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Close conv dropdown on outside click
   useEffect(() => {
-    if (!convDropdownOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (convDropdownRef.current && !convDropdownRef.current.contains(e.target as Node)) {
-        setConvDropdownOpen(false);
-      }
+    if (!headerMenu) return;
+    const closeOutside = (event: PointerEvent | FocusEvent) => {
+      const target = event.target;
+      if (target instanceof Element && !headingRef.current?.contains(target)
+        && !target.closest("[data-radix-popper-content-wrapper]")) setHeaderMenu(null);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [convDropdownOpen]);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [headerMenu]);
 
   async function loadConversation(convId: string, worldId = serverWorldId) {
     if (!worldId) return;
@@ -658,7 +660,7 @@ export function AiChatPanel() {
         });
       }
     }
-    if (isCurrentStudioWorld(requestedWorldId) && conversationLoadRef.current === loadId) setConvDropdownOpen(false);
+    if (isCurrentStudioWorld(requestedWorldId) && conversationLoadRef.current === loadId) setHeaderMenu(null);
   }
 
   async function deleteConversation(convId: string) {
@@ -795,13 +797,7 @@ export function AiChatPanel() {
         if (!group.items.has(proposal.toolCallId)) group.items.set(proposal.toolCallId, {
           id: proposal.toolCallId, kind: "image", title, detail: proposal.purpose ?? "Image generation", status,
         });
-        group.cards.set(proposal.toolCallId, <ImageProposalCard
-          key={`${message.id}:${proposal.toolCallId}`}
-          proposal={proposal}
-          interactive={!!_pendingImage && _pendingImage.toolCallId === proposal.toolCallId}
-          onConfirm={confirmImageProposal}
-          onDecline={declineImageProposal}
-        />);
+
       }
 
       if (message.imageBatchProposal && serverWorldId && chatWorldId === serverWorldId) {
@@ -869,7 +865,7 @@ export function AiChatPanel() {
   const questionReplyIds = useMemo(() => new Set([...questionReplies.values()].map(reply => reply.id)), [questionReplies]);
   const visibleChatMessages = chatMessages.filter(message =>
     (!questionReplyIds.has(message.id) || !!message.attachments?.length) && (message.role === "user"
-    || !!message.disconnected
+    || !!message.disconnected || !!message.imageProposal
     || !!message.content.trim()
     || tracePresentationsByMessage.has(message.id)));
 
@@ -933,13 +929,13 @@ export function AiChatPanel() {
   // Wait until the regular conversation list/adoption has settled. Starting from
   // a child editor while that request is in flight would stop/overwrite the run.
   useEffect(() => {
-    if (!pendingVisualizationTask || pendingVisualizationTask.worldId !== serverWorldId || !conversationListReady
+    if (!pendingAuthoringTask || pendingAuthoringTask.worldId !== serverWorldId || !conversationListReady
       || isConversationLoading || isAgentWorking || _pendingApproval || creditPause || sendPendingRef.current !== null) return;
-    const task = useStudioStore.getState().pendingVisualizationTask;
-    if (task !== pendingVisualizationTask) return;
-    useStudioStore.setState({ pendingVisualizationTask: null, activePanel: "visualizations" });
+    const task = useStudioStore.getState().pendingAuthoringTask;
+    if (task !== pendingAuthoringTask) return;
+    useStudioStore.setState({ pendingAuthoringTask: null, activePanel: task.panel ?? "visualizations" });
     void handleSend(task.prompt);
-  }, [pendingVisualizationTask, serverWorldId, conversationListReady, isConversationLoading, isAgentWorking, _pendingApproval, creditPause, handleSend]);
+  }, [pendingAuthoringTask, serverWorldId, conversationListReady, isConversationLoading, isAgentWorking, _pendingApproval, creditPause, handleSend]);
 
   // IME-safe Enter-to-send: won't fire while composing a pinyin/CJK candidate,
   // and honors the user's Enter vs Ctrl/⌘+Enter preference.
@@ -985,60 +981,43 @@ export function AiChatPanel() {
     if (supported.length) stageImages(supported);
   }, [stageImages, t]);
 
-  const handleInputResizeMove = useCallback((event: PointerEvent) => {
-    const session = inputResizeRef.current;
-    if (!session) return;
-    const nextHeight = Math.max(
-      MIN_INPUT_HEIGHT,
-      Math.min(MAX_INPUT_HEIGHT, session.startHeight + (session.startY - event.clientY))
-    );
-    setInputHeight(nextHeight);
-  }, []);
-
-  const stopInputResize = useCallback(() => {
-    inputResizeRef.current = null;
-    document.body.style.userSelect = "";
-    window.removeEventListener("pointermove", handleInputResizeMove);
-    window.removeEventListener("pointerup", stopInputResize);
-  }, [handleInputResizeMove]);
-
-  const startInputResize = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    inputResizeRef.current = {
-      startY: event.clientY,
-      startHeight: inputHeight,
-    };
-    document.body.style.userSelect = "none";
-    window.addEventListener("pointermove", handleInputResizeMove);
-    window.addEventListener("pointerup", stopInputResize);
-  }, [handleInputResizeMove, inputHeight, stopInputResize]);
-
-  useEffect(() => () => {
-    stopInputResize();
-  }, [stopInputResize]);
-
   const hasPendingApproval = !!_pendingApproval || !!_pendingImage;
 
+  if (directRequest && directRequest.anchor.worldId === serverWorldId) {
+    return <PlaytestDirectAuthor key={JSON.stringify(directRequest.anchor)} anchor={directRequest.anchor} choosePassage={directRequest.choosePassage} onReturn={() => {
+      directRequest.returnToPlaytest();
+      usePlaytestDirect.setState({ request: null });
+    }} />;
+  }
+
+  const placeholder = hasPendingApproval ? t("studio.aiChat.placeholderReview")
+    : isAgentWorking ? t("studio.aiChat.placeholderWorking", { defaultValue: "Add instructions to this run…" })
+    : t("studio.aiChat.messageIdot");
+  const settingsLabel = t("studio.aiChat.chatSettings");
+  const you = t("studio.aiChat.you");
   return (
-    <div className="flex h-full flex-col bg-background">
-      {/* Model selector */}
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <Sparkles className="h-3.5 w-3.5 text-primary" />
-        <StudioProfilePicker refreshKey={nsfwProfileId} onResolved={resolveStudioProfile} disabled={isAgentWorking || isChatStreaming} />
-        {/* Conversation switcher */}
-        <div ref={convDropdownRef} className="relative">
-          <button
-            onClick={() => setConvDropdownOpen(!convDropdownOpen)}
-            className="hover-surface flex items-center gap-1 rounded-md p-1 text-muted-foreground"
-            title={t("studio.aiChat.conversations")}
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            {conversations.length > 0 && (
-              <span className="text-[9px] font-medium">{conversations.length}</span>
-            )}
-          </button>
-          {convDropdownOpen && (
-            <div className="absolute right-0 top-[calc(100%+4px)] z-50 w-[220px] rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+    <div className="idot-chat">
+      <header className="idot-heading" ref={headingRef} onKeyDown={event => {
+        if (event.key !== "Escape" || !headerMenu || event.defaultPrevented || event.nativeEvent.isComposing
+          || document.querySelector('[role="menu"][data-state="open"]')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        headingRef.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+        setHeaderMenu(null);
+      }}>
+        <img src="/little-idot.png" alt="" />
+        <div className="idot-identity">
+          <h2>Little Idot</h2>
+          {context && <p title={context}>{context}</p>}
+        </div>
+        <button type="button" className="idot-icon-button" aria-expanded={headerMenu === "history"}
+          aria-label={t("studio.aiChat.conversations")} title={t("studio.aiChat.conversations")}
+          onClick={() => setHeaderMenu(headerMenu === "history" ? null : "history")}>
+          <History size={19} />
+        </button>
+        {headerMenu === "history" && (
+          <section className="idot-popover" aria-label={t("studio.aiChat.conversations")}>
+            <h3>{t("studio.aiChat.conversations")}</h3>
               <button
                 onClick={createNewConversation}
                 className="hover-surface flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left"
@@ -1057,8 +1036,8 @@ export function AiChatPanel() {
                     )}
                   >
                     <button
-                      onClick={() => { loadConversation(conv.id); setConvDropdownOpen(false); }}
-                      className="flex-1 min-w-0"
+                      onClick={() => { loadConversation(conv.id); setHeaderMenu(null); }}
+                      className="flex-1 min-w-0 text-left"
                     >
                       <p className="text-xs text-foreground truncate">{conv.title}</p>
                       <p className="text-[9px] text-muted-foreground/50">
@@ -1075,38 +1054,51 @@ export function AiChatPanel() {
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-        </div>
-
-        {chatMessages.length > 0 && (
-          <HoldToConfirm
-            onClick={handleClearChat}
-            className="hover-surface rounded-md p-1 text-muted-foreground"
-            title={t("studio.aiChat.clearChat")}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </HoldToConfirm>
+            {chatMessages.length > 0 && (
+              <HoldToConfirm onClick={handleClearChat} intent="clear" className="idot-clear"
+                title={t("studio.aiChat.clearChat")}>
+                <Trash2 size={15} />
+                {t("studio.aiChat.clearChat")}
+              </HoldToConfirm>
+            )}
+          </section>
         )}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-3 border-b border-border px-3 py-1">
-        <label htmlFor="studio-output-language" className="shrink-0 text-xs text-muted-foreground">
-          {t("studio.aiChat.outputLanguage", { defaultValue: "Output language" })}
-        </label>
-        <Select
-          id="studio-output-language"
-          aria-label="Agent output language"
-          title={t("studio.aiChat.outputLanguageHint", { defaultValue: "Language for Little Idot's replies and summaries. Changes apply from the next reply." })}
-          value={savingLanguage ?? outputLanguage}
-          disabled={!!savingLanguage || !profile}
-          onValueChange={value => void changeOutputLanguage(normalizeStudioOutputLanguage(value))}
-          options={STUDIO_OUTPUT_LANGUAGES.map(language => ({ value: language.code, label: language.label }))}
-          className="h-[44px] min-h-[44px] min-w-0 max-w-[240px] flex-1 rounded-md px-2 py-0 text-xs"
-          contentClassName="min-w-0 max-h-[min(320px,var(--radix-dropdown-menu-content-available-height))] overscroll-contain [&_[role=menuitem]]:min-h-[44px]"
-        />
-        {savingLanguage && <Loader2 aria-label="Saving output language" className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
-      </div>
+        <button type="button" className="idot-icon-button" aria-expanded={headerMenu === "settings"}
+          aria-label={settingsLabel} title={settingsLabel}
+          onClick={() => setHeaderMenu(headerMenu === "settings" ? null : "settings")}>
+          <SlidersHorizontal size={19} />
+        </button>
+        {headerMenu === "settings" && (
+          <section className="idot-popover idot-settings" aria-label={settingsLabel}>
+            <h3>{settingsLabel}</h3>
+            <label htmlFor="studio-output-language" className="shrink-0 text-xs text-muted-foreground">
+              {t("studio.aiChat.outputLanguage", { defaultValue: "Output language" })}
+            </label>
+            <Select
+              id="studio-output-language"
+              aria-label="Agent output language"
+              title={t("studio.aiChat.outputLanguageHint", { defaultValue: "Language for Little Idot's replies and summaries. Changes apply from the next reply." })}
+              value={savingLanguage ?? outputLanguage}
+              disabled={!!savingLanguage || !profile}
+              onValueChange={value => void changeOutputLanguage(normalizeStudioOutputLanguage(value))}
+              options={STUDIO_OUTPUT_LANGUAGES.map(language => ({ value: language.code, label: language.label }))}
+              className="h-[44px] min-h-[44px] min-w-0 max-w-[240px] flex-1 rounded-md px-2 py-0 text-xs"
+              contentClassName="min-w-0 max-h-[min(320px,var(--radix-dropdown-menu-content-available-height))] overscroll-contain [&_[role=menuitem]]:min-h-[44px]"
+            />
+            {savingLanguage && <Loader2 aria-label="Saving output language" className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
+            <label htmlFor="idot-step-limit">{t("studio.aiChat.taskStepLimit")}</label>
+            <input id="idot-step-limit" type="number" min={1} max={100000}
+              value={taskStepLimit ?? ""} disabled={isAgentWorking}
+              onChange={event => {
+                const value = event.target.valueAsNumber;
+                useStudioStore.setState({ taskStepLimit: Number.isInteger(value) && value >= 1 && value <= 100000 ? value : null });
+              }}
+              placeholder={t("studio.aiChat.noStepLimit")} />
+            <p>{t("studio.aiChat.stepLimitHint")}</p>
+            <p>{t("studio.aiChat.summarizeHint", { defaultValue: "Type /summarize to compact history toward 10k tokens." })}</p>
+          </section>
+        )}
+      </header>
 
       {/* Context usage meter — token-based, mirrors server's getContextBudget logic.
           Replaces the old message-count heuristic which was off by 10x+ on conversations
@@ -1118,13 +1110,18 @@ export function AiChatPanel() {
       />
 
       {/* Messages */}
-      <div ref={messagesContainerRef} className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
-        {visibleChatMessages.length === 0 && !isChatStreaming && !visibleCreditPause && (
-          <div className="flex flex-col items-center justify-center h-full text-muted-foreground/50 gap-2">
-            <LittleIdotAvatar className="h-12 w-12" />
-            <p className="text-xs text-center max-w-[200px]">
-              {t("studio.aiChat.emptyDesc")}
-            </p>
+      <div ref={messagesContainerRef} className="idot-transcript">
+        {visibleChatMessages.length === 0 && !isConversationLoading && !isAgentWorking && !isChatStreaming && !visibleCreditPause && (
+          <div className="idot-intro">
+            <p>{t("studio.aiChat.startPrompt")}</p>
+            <div className="idot-starters">
+              {(["reviewOpening", "findLooseEnds"] as const).map(starter =>
+                <button key={starter} type="button" disabled={Boolean(input.trim())} onClick={() => {
+                  setInput(t(`studio.aiChat.${starter}Prompt`));
+                  inputRef.current?.focus();
+                }}>{t(`studio.aiChat.${starter}`)}</button>
+              )}
+            </div>
           </div>
         )}
 
@@ -1144,28 +1141,27 @@ export function AiChatPanel() {
           />
         ) : (
           <div key={msg.id}>
-          <div
-            className={cn(
-              "flex gap-2.5",
-              msg.role === "user" ? "justify-end" : "justify-start"
-            )}
-          >
-            {msg.role === "assistant" && (
-              <LittleIdotAvatar className="mt-0.5" />
-            )}
-            <div className="max-w-[85%] min-w-0">
+          <div className="idot-turn" data-speaker={msg.role}>
+            <div className="idot-speaker">
+              {msg.role === "assistant" ? <LittleIdotAvatar /> : <span className="idot-user-avatar"><User size={15} /></span>}
+              <strong>{msg.role === "assistant" ? "Little Idot" : you}</strong>
+            </div>
+            <div className="min-w-0">
               {msg.role === "user" ? (
                 <div>
-                  {!questionReplyIds.has(msg.id) && <div className="rounded-2xl rounded-br-md bg-muted px-3 py-2 text-xs text-foreground whitespace-pre-wrap break-words">
-                    {msg.content}
+                  {!questionReplyIds.has(msg.id) && <div className="idot-user-text whitespace-pre-wrap break-words">
+                    {msg.content.startsWith("Build this manuscript into the current playable Yumina world") && msg.content.includes("\n\nManuscript lines:\n")
+                      ? <details><summary className="cursor-pointer font-medium">Source manuscript</summary>
+                        <div className="mt-2 max-h-64 overflow-auto">{msg.content.split("\n\nManuscript lines:\n")[1]}</div></details>
+                      : msg.content}
                   </div>}
-                  {msg.steering && <p className="mt-1 text-right text-[10px] text-muted-foreground" role="status">
+                  {msg.steering && <p className="mt-1 text-left text-[10px] text-muted-foreground" role="status">
                     {t(`studio.aiChat.steeringStatus.${msg.steering.status}`, { defaultValue: {
                       sending: "Sending instruction…", queued: "Queued for next step", applied: "Received by agent", failed: "Instruction not applied",
                     }[msg.steering.status] })}
                   </p>}
                   {msg.attachments && msg.attachments.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1 justify-end">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {msg.attachments.map((att, i) => (
                         <button
                           key={i}
@@ -1184,6 +1180,9 @@ export function AiChatPanel() {
                 <>
                   {/* Assistant text with markdown rendering */}
                   {msg.content && <MessageContent content={msg.content} />}
+                  {msg.imageProposal && <ImageProposalCard proposal={msg.imageProposal}
+                    interactive={_pendingImage?.runId === msg.imageProposal.runId && _pendingImage.toolCallId === msg.imageProposal.toolCallId}
+                    onConfirm={confirmImageProposal} onDecline={declineImageProposal} />}
                   {(() => {
                     const runId = msg.activityTrace?.runId ?? msg.agentRunId ?? msg.imageProposal?.runId;
                     const summary = runId ? imageTaskSummaries.get(runId) : undefined;
@@ -1205,15 +1204,10 @@ export function AiChatPanel() {
                 </>
               )}
             </div>
-            {msg.role === "user" && (
-              <div className="shrink-0 mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-muted">
-                <User className="h-3 w-3 text-muted-foreground" />
-              </div>
-            )}
           </div>
           {/* Undo / Regenerate buttons on the last assistant message */}
           {msg.role === "assistant" && msgIdx === visibleChatMessages.length - 1 && !isAgentWorking && !_pendingApproval && !_pendingImage && !visibleCreditPause && (
-            <div className="flex gap-1 ml-7 mt-1">
+            <div className="flex gap-1 mt-1">
               {confirmingUndo ? (
                 <>
                   <button
@@ -1278,9 +1272,9 @@ export function AiChatPanel() {
 
         {/* Streaming text (token-by-token) */}
         {isChatStreaming && (
-          <div className="flex gap-2.5 justify-start">
-            <LittleIdotAvatar className="mt-0.5" />
-            <div className="max-w-[85%] min-w-0">
+          <div className="idot-turn" data-speaker="assistant">
+            <div className="idot-speaker"><LittleIdotAvatar /><strong>Little Idot</strong></div>
+            <div className="min-w-0">
               {chatStreamContent ? (
                 <StreamingText content={chatStreamContent} />
               ) : reasoningContent ? null : (
@@ -1306,19 +1300,10 @@ export function AiChatPanel() {
           />
         )}
 
-        {activeTask && <TaskStatusCard task={activeTask.task} working={isAgentWorking} allowContinue={!creditPause} onContinue={resumeTask} />}
+        {activeTask && <TaskStatusCard fullGoal={chatMessages.find(message => message.role === "user" && message.content.startsWith(activeTask.task.goal))?.content} task={activeTask.task} working={isAgentWorking} allowContinue={!creditPause} onContinue={resumeTask} />}
         <div ref={messagesEndRef} />
       </div>
 
-      <details className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
-        <summary className="cursor-pointer">Task limits{taskStepLimit ? ` · ${taskStepLimit} steps` : " · continue while progressing"}</summary>
-        <label className="mt-2 flex items-center gap-2">Optional step limit
-          <input aria-label="Optional step limit" type="number" min={1} max={100000} value={taskStepLimit ?? ""} disabled={isAgentWorking}
-            onChange={event => { const value = event.target.value === "" ? null : Number(event.target.value); useStudioStore.setState({ taskStepLimit: value !== null && Number.isInteger(value) && value >= 1 && value <= 100000 ? value : null }); }}
-            placeholder="No step limit" className="min-h-9 w-28 rounded-md border border-border bg-background px-2 text-foreground" />
-        </label>
-        <p className="mt-1">Leave blank to keep working while making progress. A set limit pauses the task and saves its checklist.</p>
-      </details>
       {/* Agent status bar */}
       {isAgentWorking && !hasPendingApproval && (
         isRecovering ? (
@@ -1408,62 +1393,37 @@ export function AiChatPanel() {
         </div>
       )}
 
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 border-t border-border p-2">
-        <button type="button" ref={portraitRef} aria-expanded={composerOpen}
-          aria-label={composerOpen ? "Collapse Little Idot" : "Ask Little Idot about this card"}
-          title={composerOpen ? "Collapse Little Idot" : "Ask Little Idot about this card"}
-          onClick={() => setComposerOpen(open => !open)}
-          className="col-start-2 row-start-1 block h-11 w-11 overflow-hidden rounded-full border border-border focus-visible:ring-2 focus-visible:ring-primary">
-          <img src="/little-idot.png" alt="" className="h-full w-full object-cover" />
-        </button>
-        <div inert={!composerOpen} onKeyDown={event => {
-          if (event.key === "Escape" && !event.nativeEvent.isComposing) {
-            setComposerOpen(false);
-            portraitRef.current?.focus();
-          }
-        }} className={cn("col-start-1 row-start-1 grid min-w-0 transition-[grid-template-rows] duration-200 motion-reduce:transition-none",
-          composerOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-        <div className="min-h-0 overflow-hidden">
-        {/* Attachment thumbnails */}
-        {chatAttachments.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-2 px-1">
-            {chatAttachments.map((file, i) => (
-              <div key={i} className="relative group">
-                {file.type.startsWith("image/") ? (
-                  <PendingImageAttachment
-                    file={file}
-                    label={t("studio.aiChat.previewAttachment", { defaultValue: "Preview image {{name}}", name: file.name })}
-                    onPreview={setPreviewImage}
-                  />
-                ) : (
-                  <div className="h-12 px-2 rounded-lg border border-border/50 bg-muted flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                    <FileCode className="h-3.5 w-3.5 shrink-0" />
-                    <span className="max-w-[80px] truncate">{file.name}</span>
-                  </div>
-                )}
-                <button
-                  onClick={() => removeChatAttachment(i)}
-                  aria-label={t("studio.aiChat.removeAttachment", { defaultValue: "Remove attachment {{name}}", name: file.name })}
-                  className="touch-reveal absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="flex items-end gap-2">
-          <div className="relative flex-1">
-            <button
-              type="button"
-              onPointerDown={startInputResize}
-              className="absolute right-2 top-2 z-10 flex h-5 w-5 cursor-ns-resize items-center justify-center rounded-md text-muted-foreground/45 transition-colors hover:text-foreground"
-              style={{ touchAction: "none" }}
-              aria-label={t("studio.aiChat.resizeInput")}
-              title={t("studio.aiChat.resizeInput")}
-            >
-              <GripHorizontal className="h-3 w-3" />
-            </button>
+      <div className="idot-compose-shell">
+        <div className="idot-composer">
+          {/* Attachment thumbnails */}
+          {chatAttachments.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 px-3 pt-2">
+              {chatAttachments.map((file, i) => (
+                <div key={i} className="relative group">
+                  {file.type.startsWith("image/") ? (
+                    <PendingImageAttachment
+                      file={file}
+                      label={t("studio.aiChat.previewAttachment", { defaultValue: "Preview image {{name}}", name: file.name })}
+                      onPreview={setPreviewImage}
+                    />
+                  ) : (
+                    <div className="h-12 px-2 rounded-lg border border-border/50 bg-muted flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <FileCode className="h-3.5 w-3.5 shrink-0" />
+                      <span className="max-w-[80px] truncate">{file.name}</span>
+                    </div>
+                  )}
+                  <button
+                    onClick={() => removeChatAttachment(i)}
+                    aria-label={t("studio.aiChat.removeAttachment", { defaultValue: "Remove attachment {{name}}", name: file.name })}
+                    className="touch-reveal absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="play-composer-grow" data-replicated-value={input || placeholder}>
             <textarea
               ref={inputRef}
               value={input}
@@ -1472,66 +1432,60 @@ export function AiChatPanel() {
               onKeyDown={composer.onKeyDown}
               onCompositionStart={composer.onCompositionStart}
               onCompositionEnd={composer.onCompositionEnd}
-              placeholder={
-                hasPendingApproval
-                  ? t("studio.aiChat.placeholderReview")
-                  : isAgentWorking
-                    ? t("studio.aiChat.placeholderWorking", { defaultValue: "Add instructions to this run…" })
-                    : t("studio.aiChat.placeholderDefault")
-              }
+              placeholder={placeholder}
+              aria-label={placeholder}
               rows={1}
-              className="w-full resize-none overflow-y-auto rounded-lg bg-muted px-3 py-2 pr-10 text-xs text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50"
-              style={{ minHeight: `${MIN_INPUT_HEIGHT}px`, height: `${inputHeight}px`, maxHeight: `${MAX_INPUT_HEIGHT}px` }}
+              className="play-composer-textarea block w-full resize-none bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
           </div>
-          {/* Hidden file input */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".tsx,.jsx,.ts,.js,.json,.md,.txt,.html,.css"
-            multiple
-            className="hidden"
-            onChange={handleFileSelect}
-          />
-          {imageImport && <ImageImportDialog multiple maxFiles={Math.max(1, 5 - chatAttachments.length)} maxBytes={Infinity} preserveOriginal
-            initialFiles={imageImport.files} title={t("studio.aiChat.attachImages", { defaultValue: "Attach images" })}
-            description={t("studio.aiChat.attachImagesHint", { defaultValue: "Choose, drop or paste images to attach. Up to five files total; attaching does not send a message." })}
-            onImport={confirmImages} onClose={() => { imageImportEpoch.current++; setImageImport(null); }} />}
-          {/* Images share acquisition; source/code files retain their own chooser. */}
-          {isAgentWorking ? <button type="button" onClick={() => stageImages()} disabled={chatAttachments.length >= 5}
-            aria-label={t("studio.aiChat.attachImages", { defaultValue: "Attach images" })}
-            className="rounded-lg p-2 text-muted-foreground hover:text-foreground disabled:opacity-30"><Paperclip className="h-3.5 w-3.5" /></button> :
-            <DropdownMenu><DropdownMenuTrigger asChild><button type="button" disabled={chatAttachments.length >= 5}
-              className="rounded-lg p-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
-              aria-label={t("studio.aiChat.attachFile")} title={t("studio.aiChat.attachFile")}><Paperclip className="h-3.5 w-3.5" /></button></DropdownMenuTrigger>
-              <DropdownMenuContent align="start"><DropdownMenuItem onSelect={() => stageImages()}>{t("studio.aiChat.attachImages", { defaultValue: "Attach images" })}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>{t("studio.aiChat.attachDocuments", { defaultValue: "Attach code or documents" })}</DropdownMenuItem>
-              </DropdownMenuContent></DropdownMenu>}
-          {isAgentWorking ? (
-            <button
-              onClick={stopAgent}
-              aria-label={t("studio.aiChat.stop")}
-              title={t("studio.aiChat.stop")}
-              className="rounded-lg bg-destructive p-2 text-destructive-foreground transition-opacity"
-            >
-              <Square className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
+          <div className="idot-toolbar">
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".tsx,.jsx,.ts,.js,.json,.md,.txt,.html,.css"
+              multiple
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+            {imageImport && <ImageImportDialog multiple maxFiles={Math.max(1, 5 - chatAttachments.length)} maxBytes={Infinity} preserveOriginal
+              initialFiles={imageImport.files} title={t("studio.aiChat.attachImages", { defaultValue: "Attach images" })}
+              description={t("studio.aiChat.attachImagesHint", { defaultValue: "Choose, drop or paste images to attach. Up to five files total; attaching does not send a message." })}
+              onImport={confirmImages} onClose={() => { imageImportEpoch.current++; setImageImport(null); }} />}
+            {/* Images share acquisition; source/code files retain their own chooser. */}
+            {isAgentWorking ? <button type="button" onClick={() => stageImages()} disabled={chatAttachments.length >= 5}
+              aria-label={t("studio.aiChat.attachImages", { defaultValue: "Attach images" })}
+              className="idot-icon-button"><AttachmentIcon /></button> :
+              <DropdownMenu><DropdownMenuTrigger asChild><button type="button" disabled={chatAttachments.length >= 5}
+                className="idot-icon-button"
+                aria-label={t("studio.aiChat.attachFile")} title={t("studio.aiChat.attachFile")}><AttachmentIcon /></button></DropdownMenuTrigger>
+                <DropdownMenuContent align="start"><DropdownMenuItem onSelect={() => stageImages()}>{t("studio.aiChat.attachImages", { defaultValue: "Attach images" })}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>{t("studio.aiChat.attachDocuments", { defaultValue: "Attach code or documents" })}</DropdownMenuItem>
+                </DropdownMenuContent></DropdownMenu>}
+            <StudioProfilePicker refreshKey={nsfwProfileId} onResolved={resolveStudioProfile} disabled={isAgentWorking || isChatStreaming} />
+            {isAgentWorking ? (
+              <button
+                onClick={stopAgent}
+                aria-label={t("studio.aiChat.stop")}
+                title={t("studio.aiChat.stop")}
+                className="idot-send bg-destructive text-destructive-foreground"
+              >
+                <Square className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
             <button
               onClick={() => void handleSend()}
               aria-label={isAgentWorking ? t("studio.aiChat.sendSteering", { defaultValue: "Send steering" }) : t("studio.aiChat.send", { defaultValue: "Send" })}
               title={isAgentWorking ? t("studio.aiChat.sendSteering", { defaultValue: "Send steering" }) : t("studio.aiChat.send", { defaultValue: "Send" })}
               disabled={!!savingLanguage || (!input.trim() && chatAttachments.length === 0) || (!isAgentWorking && isChatStreaming) || isSendingSteering || isConversationLoading}
-              className="rounded-lg bg-primary p-2 text-primary-foreground transition-opacity disabled:opacity-40"
+              className="idot-send bg-primary text-primary-foreground disabled:opacity-30"
             >
               <Send className="h-3.5 w-3.5" />
             </button>
+          </div>
         </div>
-        {endpointError && <p role="alert" className="mt-1.5 text-[11px] text-amber-300">{endpointError}</p>}
-        <p className="mt-1.5 text-[10px] text-muted-foreground/60">{t("studio.aiChat.summarizeHint", { defaultValue: "Type /summarize to compact history toward 10k tokens." })}</p>
+        {endpointError && <p role="alert" className="mt-1.5 text-xs text-destructive">{endpointError}</p>}
       </div>
-
-      </div></div>
       <ImageLightbox image={previewImage} onClose={() => setPreviewImage(null)} />
     </div>
   );

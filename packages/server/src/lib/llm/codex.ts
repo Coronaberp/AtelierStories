@@ -168,9 +168,18 @@ class CodexSession {
     const thread = await this.rpc("thread/start", {
       model: "gpt-6.2-astra", allowProviderModelFallback: false, ephemeral: true, cwd: this.directory,
       sandbox: "read-only", approvalPolicy: "never", environments: [],
-      config: this.isolatedConfig(settings),
+      config: {
+        ...this.isolatedConfig(settings),
+        web_search: "live",
+        mcp_servers: {
+          ...this.isolatedConfig(settings).mcp_servers,
+          ...(settings?.config?.mcp_servers?.openai_search ? {
+            openai_search: { enabled: true, enabled_tools: ["openai_web_search"] },
+          } : {}),
+        },
+      },
       baseInstructions: systemText(params.messages),
-      developerInstructions: "You are the AtelierStories Studio agent. The input contains the saved chronological conversation. Continue its latest request. Use only the provided AtelierStories tools. AtelierStories executes tool calls and handles proposals and approvals; do not use filesystem, shell, external integrations or coding tools."
+      developerInstructions: "You are the AtelierStories Studio agent. The input contains the saved chronological conversation. Continue its latest request. Use native web search or openai_web_search for public research and cite the sources. Use AtelierStories tools for world edits and image proposals so the creator can review and approve images."
         + " Saved assistant tool calls and tool results are historical completion receipts. Do not replay completed calls; continue from the latest result."
         + toolPolicy(params),
       dynamicTools: tools.map(tool => ({ type: "function", name: tool.function.name, description: tool.function.description, inputSchema: tool.function.parameters })),
@@ -339,7 +348,7 @@ function combineUsage(previous: StreamChunk["usage"], current: StreamChunk["usag
 function toolPolicy(params: GenerateParams): string {
   if (params.toolChoice === "none") return " Do not call tools. Finish the requested response now.";
   if (typeof params.toolChoice === "object") return " The host requires the next call to be " + params.toolChoice.function.name + ". Call only that tool until the host updates this policy.";
-  return " The host permits these tools at this step: " + selectedTools(params).map(tool => tool.function.name).join(", ")
+  return " The available AtelierStories tools at this step are: " + selectedTools(params).map(tool => tool.function.name).join(", ")
     + (params.toolChoice === "required" ? ". You must invoke a permitted tool." : ". Choose the necessary tools or finish the response when the request is satisfied.");
 }
 

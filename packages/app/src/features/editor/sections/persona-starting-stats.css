@@ -1,0 +1,150 @@
+.persona-starting-stats {
+  container: persona-starting-stats / inline-size;
+  min-width: 0;
+}
+
+.persona-stats-toolbar,
+.persona-stats-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.persona-stats-toolbar {
+  justify-content: space-between;
+  margin-bottom: .875rem;
+}
+
+.persona-stats-toolbar > h3 {
+  color: var(--color-foreground);
+  font: 500 24px/1.2 Georgia, serif;
+  letter-spacing: -.02em;
+}
+
+.persona-stats-controls button[aria-label="Add override"]:not(:disabled) {
+  border-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-border));
+}
+
+.persona-stats-controls button[aria-label="Add override"]:not(:disabled) span {
+  color: var(--color-foreground);
+}
+
+.persona-stats-table {
+  --surface: var(--color-card);
+  --surface-muted: color-mix(in oklab, var(--color-primary) 8%, var(--color-card));
+  --foreground: var(--color-foreground);
+  --text-muted: var(--color-muted-foreground);
+  --text-secondary: var(--color-muted-foreground);
+  --border: var(--color-border);
+  --border-subtle: color-mix(in oklab, var(--color-border) 72%, transparent);
+  --font-body: var(--font-sans, system-ui, sans-serif);
+  --leading-body: 1.4;
+  --tracking-body: normal;
+  --radius-control: .5rem;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: .875rem;
+  --space-6: 1.5rem;
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --duration-fast: 120ms;
+  --duration-standard: 180ms;
+  --ease-standard: ease;
+  --focus-outline: var(--color-primary);
+  --focus-outline-width: 2px;
+  --focus-outline-offset: -2px;
+}
+
+.persona-stats-table table {
+  min-width: 0;
+}
+
+.persona-stats-table table col:nth-child(2) { width: auto !important; }
+
+.persona-stats-table thead button:focus-visible {
+  outline: var(--focus-outline-width) solid var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.persona-stats-table table .persona-stat-reset {
+  display: flex;
+  margin: auto;
+}
+
+.persona-stats-table th[data-key="actions"] {
+  text-align: center;
+}
+
+.persona-stats-table table td {
+  padding-block: .375rem;
+}
+
+.persona-stat-name,
+.persona-stat-unavailable-value,
+.persona-stat-summary-value {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.persona-stat-name {
+  font-weight: 500;
+  color: var(--color-foreground);
+}
+
+.persona-stat-value {
+  display: grid;
+  min-width: 0;
+  gap: .25rem;
+}
+
+.persona-stat-status {
+  display: block;
+  margin-top: .125rem;
+  color: var(--color-muted-foreground);
+  font-size: .75rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.persona-stat-summary-value,
+.persona-stat-unavailable-value {
+  font-variant-numeric: tabular-nums;
+}
+
+@container persona-starting-stats (max-width: 38.75rem) {
+  .persona-stats-table table { display: table; table-layout: fixed; }
+  .persona-stats-table table colgroup { display: table-column-group; }
+  .persona-stats-table table thead { display: table-header-group; }
+  .persona-stats-table table tbody { display: table-row-group; }
+  .persona-stats-table table thead tr,
+  .persona-stats-table table tbody tr { display: table-row; padding: 0; }
+  .persona-stats-table table tbody tr::after { display: none; }
+
+  .persona-stats-table:not(.persona-stats-table--summary) table col:last-child { width: 3rem !important; }
+  .persona-stats-table table th {
+    display: table-cell;
+    height: 2.375rem;
+    padding: 0 .5rem;
+    border-bottom: 1px solid var(--border);
+    font-size: .75rem;
+    white-space: normal;
+  }
+
+  .persona-stats-table table th[data-sortable] { padding: 0; }
+  .persona-stats-table table th[data-key="actions"] { padding-inline: .25rem; }
+  .persona-stats-table table thead button { height: 2.375rem; padding-inline: .5rem; }
+
+  .persona-stats-table table td {
+    display: table-cell;
+    height: 3rem;
+    padding: .3125rem .5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: var(--cell-fill);
+  }
+
+  .persona-stats-table table tbody tr:last-child td { border-bottom: 0; }
+  .persona-stats-table table td:last-child { padding-inline: .25rem; }
+}

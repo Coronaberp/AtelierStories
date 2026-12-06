@@ -60,7 +60,7 @@ export function SwipeControls({ message }: SwipeControlsProps) {
   };
 
   return (
-    <div className="flex items-center gap-1 rounded-full bg-muted/30 px-2 py-0.5">
+    <div className="classic-swipe-pager flex shrink-0 items-center gap-1 rounded-full bg-muted/30 px-2 py-0.5">
       <button
         onClick={() => handleSwipe("left")}
         disabled={currentIndex <= 0 || api.isStreaming || swipePending}
@@ -82,7 +82,7 @@ export function SwipeControls({ message }: SwipeControlsProps) {
         </svg>
       </button>
 
-      <span className="min-w-[32px] text-center text-xs text-muted-foreground/50">
+      <span className="classic-swipe-count min-w-[32px] text-center text-xs text-muted-foreground/50">
         {totalSwipes > 0 ? `${currentIndex + 1}/${totalSwipes}` : "1/1"}
       </span>
 

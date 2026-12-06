@@ -11,6 +11,7 @@ import { createCreatorAudioGate } from "./creator-audio-gate";
 
 import React, { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { observeSceneAssets } from './scene-asset-readiness';
+import { visiblePlaytestVnPassage } from "./chat/playtest-vn-passage";
 
 /**
  * Track every AudioContext a card creates so the host can suspend them when the
@@ -308,6 +309,7 @@ function assembleState(channels: ChannelState): SandboxState {
     endingError: channels.ui?.endingError ?? null,
     error: channels.ui?.error ?? null,
     readOnly: channels.ui?.readOnly ?? false,
+    openingPreview: channels.ui?.openingPreview ?? false,
     checkpoints: channels.ui?.checkpoints ?? [],
     greetingContent: channels.ui?.greetingContent ?? null,
     selectedModel: channels.ui?.selectedModel ?? "",
@@ -1028,6 +1030,8 @@ export function ComponentHost() {
 
   // Assemble channel state into a single SandboxState for the API
   const assembledState = useMemo(() => assembleState(channels), [channels]);
+  const playtestVnState = useRef(assembledState);
+  playtestVnState.current = assembledState;
   const [assetVersion, setAssetVersion] = useState(0);
   useEffect(() => {
     const refresh = () => setAssetVersion(version => version + 1);
@@ -1319,6 +1323,16 @@ export function ComponentHost() {
 
       case "restore-transcript-position": {
         restoreTranscriptPosition(msg.position);
+        break;
+      }
+
+      case "read-playtest-vn-passage": {
+        if (!Number.isSafeInteger(msg.requestId)) break;
+        const state = playtestVnState.current;
+        const passage = state.capabilities?.canDirectPassages && !state.isStreaming
+          ? visiblePlaytestVnPassage(hostRef.current, state.messages)
+          : null;
+        postToParentWindow(wrapMessage({ type: "playtest-vn-passage", requestId: msg.requestId, passage }));
         break;
       }
 

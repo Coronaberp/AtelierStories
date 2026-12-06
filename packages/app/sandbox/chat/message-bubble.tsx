@@ -30,7 +30,7 @@ import {
   FALLBACK_MODEL_ID,
 } from "./i18n";
 import type { SandboxMessage } from "./types";
-import { resolveSpeaker, splitSpeakerSections, stripLeadingSpeakerTag, isPartialLeadingSpeakerTag } from "./speaker";
+import { resolveSpeaker, labelClassicNpcs, splitSpeakerSections, stripLeadingSpeakerTag, isPartialLeadingSpeakerTag } from "./speaker";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -76,7 +76,6 @@ interface MessageBubbleProps {
   streamingReasoning?: string;
   dimmed?: boolean;
   children?: React.ReactNode; // actions slot
-  swipeControls?: React.ReactNode;
   rendererComponent?: React.ComponentType<Record<string, unknown>> | null;
   variables?: Record<string, unknown>;
   messageIndex?: number;
@@ -84,7 +83,7 @@ interface MessageBubbleProps {
   /** Retry only makes sense for the trailing turn — `continueLastMessage`
    *  generates a reply for the newest message, not an arbitrary one. */
   isLastMessage?: boolean;
-  /** Fingerprint of everything the `children`/`swipeControls` slots depend on
+  /** Fingerprint of everything the actions slot depends on
    *  (isLast flags, swipe count, status). The memo comparator can't see into
    *  those element trees, so without this a bubble that stops being the last
    *  message would keep its stale action row (ghost regenerate button). */
@@ -107,7 +106,6 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
   streamingReasoning,
   dimmed,
   children,
-  swipeControls,
   rendererComponent: RendererComp,
   variables,
   messageIndex,
@@ -197,10 +195,11 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
     () => (isUser || isSystem ? null : resolveSpeaker(api.entries, speakerSource)),
     [api.entries, isUser, isSystem, speakerSource],
   );
-  const sections = useMemo(
+  const parsedSections = useMemo(
     () => (isUser || isSystem ? [] : splitSpeakerSections([...(api.entries || []), ...["{{user}}", "You", "Player", api.user?.name].filter((name): name is string => !!name && !(api.entries || []).some(e => e.name === name && e.role === "character")).map(name => ({ name, role: "character", player: true, playerName: api.user?.name ? `${api.user.name} (You)` : "You", portrait: api.user?.avatar || null }))], displayContent, speakerSource, { streaming: isStreaming })),
     [api.entries, api.user, displayContent, isUser, isSystem, speakerSource, isStreaming],
   );
+  const sections = useMemo(() => labelClassicNpcs(api.entries ?? [], api.messages ?? [], message, parsedSections), [api.entries, api.messages, message, parsedSections]);
   const playerThoughtSections = useMemo(() => {
     if (!isUser || !displayContent.includes("`")) return null;
     const parts = splitSpeakerSections([], displayContent);
@@ -256,6 +255,7 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
     <div
       className={cn(
         "play-message-block group relative",
+        isLastMessage && "classic-latest-message",
         isUser && "play-message-block--user",
         dimmed && "opacity-50",
       )}
@@ -513,19 +513,12 @@ const MessageBubbleInner: React.FC<MessageBubbleProps> = function MessageBubbleI
           <ModelFallbackBadge record={(activeSwipe ? activeSwipe.modelFallback : message.modelFallback)!} />
         )}
 
-        {/* Swipe controls — separate centered row */}
-        {!isStreaming && !dimmed && swipeControls && (
-          <div className="touch-reveal mt-2 flex justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-            {swipeControls}
-          </div>
-        )}
-
         {/* Hover-reveal actions + metadata. flex-wrap: on touch the action
             buttons grow to 40px targets — metadata wraps below on narrow
             phones instead of squeezing the buttons. */}
         {!isStreaming && !dimmed && (children || hasMetadata) && (
-          <div className="touch-reveal mt-1 flex flex-wrap items-start justify-between gap-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
-            <div className="min-w-0 flex-1">
+          <div className="classic-message-tools touch-reveal mt-1 flex flex-col items-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+            <div className="w-full min-w-0">
               {children}
             </div>
             {hasMetadata && (
@@ -569,7 +562,7 @@ export const MessageBubble = React.memo(MessageBubbleInner, (prev, next) => {
   if ((prev.isEditing || next.isEditing) && (prev.onEditContentChange !== next.onEditContentChange
     || prev.onSaveEdit !== next.onSaveEdit || prev.onCancelEdit !== next.onCancelEdit)) return false;
   // Action-row dependencies (isLast flags, swipe count, status) live inside the
-  // children/swipeControls elements, which this comparator can't diff.
+  // actions slot, which this comparator can't diff.
   if (prev.actionsKey !== next.actionsKey) return false;
   return true;
 });

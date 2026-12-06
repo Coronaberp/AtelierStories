@@ -1,20 +1,19 @@
+import { Image as PortraitImage } from "@radix-ui/react-avatar";
+import { resolveImageUrl } from "@/lib/asset-url";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import "./card-workspace.css";
-import { PersonasSection } from "../editor/sections/personas";
 import { RoutesSection } from "../editor/sections/routes";
 import { EndingsSection } from "../editor/sections/endings";
 import { StudioBanner } from "./studio-banner";
 import { ModalHeader } from "../../components/ui/modal-surface";
 import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { navigateBackSafely } from "@/lib/safe-back";
 import type { IDockviewPanelProps } from "dockview-react";
 import {
   ArrowLeft,
-  ContactRound,
-  Flag,
-  GitBranch,
   Check,
   ChevronDown,
   ChevronRight,
@@ -23,7 +22,6 @@ import {
   Layers2,
   Loader2,
   Maximize2,
-  MessageSquare,
   MoreVertical,
   Package,
   Play,
@@ -69,12 +67,17 @@ import {
   SidebarPanel,
   VariablesPanel,
 } from "./panels";
-import { getStudioPanelMenuGroups, migrateStudioPanelId, type StudioPanelMenuItem } from "./studio-page-catalog";
+import { isStudioPersonasLink, migrateStudioPanelDestination, type StudioNarrativeView } from "./studio-page-catalog";
 import { CustomUiPanel, ChaptersPanel, CharacterShowcasePanel, VnSpritesPanel, VnBackgroundsPanel } from "./panels/editor-panels";
+import { FloatingLittleIdot } from "./floating-little-idot";
+import { CardDetailsPanel, MechanicsPanel, PresentationPanel } from "./panels/grouped-authoring";
+import { WorkspaceIcon, type WorkspacePanel } from "./workspace-icon";
+import { usePlaytestDirect, type ChooseDirectPassage, type DirectPlaytestAnchor } from "./panels/direct-playtest";
 import type { ToolCall } from "./lib/types";
 import { buildReviewDiffTokens } from "./lib/review-diff";
 
 
+import { NarrativesSection } from "../editor/sections/narratives";
 import { FirstMessageSection } from "../editor/sections/first-message";
 import { ChaptersSection } from "../editor/sections/chapters";
 import { ComponentsSection } from "../editor/sections/components";
@@ -83,8 +86,9 @@ import { VnSpritesSection, VnBackgroundsSection } from "../editor/sections/visua
 import { OverviewSection } from "../editor/sections/overview";
 
 const tabSections = {
+  mechanics: MechanicsPanel, presentation: PresentationPanel, "card-details": CardDetailsPanel,
   chapters: ChaptersSection, "first-message": FirstMessageSection, variables: VariablesSection,
-  rules: BehaviorsSection, routes: RoutesSection, endings: EndingsSection, personas: PersonasSection,
+  rules: BehaviorsSection, routes: RoutesSection, endings: EndingsSection,
   "custom-ui": ComponentsSection, audio: AudioSection, "character-showcase": CharacterShowcaseSection,
   "vn-sprites": VnSpritesSection, "vn-backgrounds": VnBackgroundsSection, overview: OverviewSection,
 };
@@ -93,6 +97,8 @@ type MobilePane = "active" | "top" | "bottom";
 type MobileWorkspaceMode = "single" | "split" | "review";
 
 type MobileStudioPanelId =
+  | "mechanics" | "presentation" | "card-details"
+  | "narratives"
   | "ai-chat"
   | "lorebook"
   | "variables"
@@ -107,22 +113,50 @@ type MobileStudioPanelId =
   | "overview"
   | "playtest"
   | "sidebar"
-  | "marketplace" | "personas" | "routes" | "endings";
+  | "marketplace" | "routes" | "endings";
+type MobileStudioDestination = MobileStudioPanelId | "personas";
 
+const ADE_GROUPS = [
+  {labelKey: "studio.groups.story", items:[
+    {id:"narratives", labelKey:"sections.narratives"},
+    {id:"lorebook", labelKey:"studio.panels.lorebook"},
+    {id:"mechanics", labelKey:"sections.mechanics"},
+  ]},
+  {labelKey:"studio.groups.display", items:[
+    {id:"presentation", labelKey:"sections.presentation"},
+    {id:"card-details", labelKey:"sections.cardDetails"},
+  ]},
+] as const;
+function workspaceGroup(id: MobileStudioPanelId): WorkspacePanel {
+  switch (id) {
+    case "ai-chat": case "first-message": case "chapters": case "routes": case "endings":
+      return "narratives";
+    case "rules": case "variables":
+      return "mechanics";
+    case "sidebar": case "custom-ui": case "audio": case "vn-sprites": case "vn-backgrounds":
+      return "presentation";
+    case "overview": case "character-showcase":
+      return "card-details";
+    default:
+      return id;
+  }
+}
 type MobileLayoutState = {
   mode: MobileWorkspaceMode;
   activePanel: MobileStudioPanelId;
   topPanel: MobileStudioPanelId;
   bottomPanel: MobileStudioPanelId;
   splitPercent: number;
+  narrativeViews: Partial<Record<MobilePane, StudioNarrativeView>>;
 };
 
 const DEFAULT_MOBILE_LAYOUT: MobileLayoutState = {
   mode: "single",
-  activePanel: "ai-chat",
-  topPanel: "ai-chat",
+  activePanel: "narratives",
+  topPanel: "narratives",
   bottomPanel: "lorebook",
   splitPercent: 50,
+  narrativeViews: {},
 };
 
 type MobileReviewPayload = {
@@ -137,6 +171,8 @@ type MobileServerReviewPayload = MobileReviewPayload & {
 };
 
 const MOBILE_PANEL_COMPONENTS: Record<MobileStudioPanelId, React.FC<IDockviewPanelProps>> = {
+  narratives: () => <NarrativesSection />,
+  mechanics: () => <MechanicsPanel/>, presentation: () => <PresentationPanel/>, "card-details": () => <CardDetailsPanel/>,
   "ai-chat": AiChatPanel,
   lorebook: LorebookPanel,
   variables: VariablesPanel,
@@ -151,11 +187,12 @@ const MOBILE_PANEL_COMPONENTS: Record<MobileStudioPanelId, React.FC<IDockviewPan
   overview: OverviewPanel,
   playtest: PlaytestPanel,
   sidebar: SidebarPanel,
-  personas: PersonasSection, routes: RoutesSection, endings: EndingsSection,
+  routes: RoutesSection, endings: EndingsSection,
   marketplace: BundlesPanel,
 };
 
 const MOBILE_PANEL_LABEL_KEYS: Record<MobileStudioPanelId, string> = {
+  narratives: "sections.narratives", mechanics: "sections.mechanics", presentation: "sections.presentation", "card-details": "sections.cardDetails",
   "ai-chat": "studio.panels.aiAssistant",
   lorebook: "studio.panels.lorebook",
   variables: "studio.panels.variables",
@@ -170,7 +207,7 @@ const MOBILE_PANEL_LABEL_KEYS: Record<MobileStudioPanelId, string> = {
   overview: "studio.panels.overview",
   playtest: "studio.panels.playtest",
   sidebar: "studio.panels.previewControls",
-  personas: "sections.personas", routes: "sections.routes", endings: "sections.endings",
+  routes: "sections.routes", endings: "sections.endings",
   marketplace: "studio.panels.marketplace",
 };
 
@@ -184,6 +221,25 @@ function getMobileLayoutKey(worldId: string) {
 
 function isMobileStudioPanelId(id: string): id is MobileStudioPanelId {
   return MOBILE_PANEL_IDS.has(id as MobileStudioPanelId);
+}
+
+function mobilePanelDestination(id: string) {
+  const { panelId, narrativeView } = migrateStudioPanelDestination(id);
+  return { panel: isMobileStudioPanelId(panelId) ? workspaceGroup(panelId) : undefined, narrativeView };
+}
+
+function loadPinnedPanels(pinKey: string): MobileStudioPanelId[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(pinKey) ?? '["lorebook"]');
+    if (!Array.isArray(saved)) return ["lorebook"];
+    return [...new Set(saved.flatMap(id => {
+      if (typeof id !== "string") return [];
+      const { panel } = mobilePanelDestination(id);
+      return panel && panel !== "narratives" ? [panel] : [];
+    }))];
+  } catch {
+    return ["lorebook"];
+  }
 }
 
 function clampSplitPercent(value: number) {
@@ -202,8 +258,16 @@ function loadMobileLayout(worldId: string | null): MobileLayoutState {
     const saved = localStorage.getItem(getMobileLayoutKey(worldId ?? "new"));
     if (!saved) return DEFAULT_MOBILE_LAYOUT;
     const parsed = JSON.parse(saved) as Partial<MobileLayoutState>;
-    for (const slot of ["activePanel", "topPanel", "bottomPanel"] as const) {
-      if (typeof parsed[slot] === "string") parsed[slot] = migrateStudioPanelId(parsed[slot]!) as MobileStudioPanelId;
+    const narrativeViews: MobileLayoutState["narrativeViews"] = {};
+    for (const pane of ["active", "top", "bottom"] as const) {
+      const slot = `${pane}Panel` as const;
+      const destination = parsed[slot];
+      if (typeof destination !== "string") continue;
+      const { panel, narrativeView } = mobilePanelDestination(destination);
+      parsed[slot] = panel;
+      if (panel === "narratives" && (narrativeView === "personas" || parsed.narrativeViews?.[pane] === "personas")) {
+        narrativeViews[pane] = "personas";
+      }
     }
     return {
       mode: isMobileWorkspaceMode(parsed.mode) ? parsed.mode : DEFAULT_MOBILE_LAYOUT.mode,
@@ -211,10 +275,21 @@ function loadMobileLayout(worldId: string | null): MobileLayoutState {
       topPanel: parsed.topPanel && isMobileStudioPanelId(parsed.topPanel) ? parsed.topPanel : DEFAULT_MOBILE_LAYOUT.topPanel,
       bottomPanel: parsed.bottomPanel && isMobileStudioPanelId(parsed.bottomPanel) ? parsed.bottomPanel : DEFAULT_MOBILE_LAYOUT.bottomPanel,
       splitPercent: clampSplitPercent(parsed.splitPercent ?? DEFAULT_MOBILE_LAYOUT.splitPercent),
+      narrativeViews,
     };
   } catch {
     return DEFAULT_MOBILE_LAYOUT;
   }
+}
+
+function initialMobileLayout(worldId: string | null, opensPersonas: boolean): MobileLayoutState {
+  const layout = loadMobileLayout(worldId);
+  return {
+    ...layout,
+    mode: "single",
+    activePanel: "narratives",
+    narrativeViews: opensPersonas ? { ...layout.narrativeViews, active: "personas" } : layout.narrativeViews,
+  };
 }
 
 function saveMobileLayout(worldId: string | null, layout: MobileLayoutState) {
@@ -372,7 +447,14 @@ function buildMobileReviewPayload(toolCall: ToolCall): MobileReviewPayload {
   };
 }
 
-function MobilePanelRenderer({ panelId }: { panelId: MobileStudioPanelId }) {
+function MobilePanelRenderer({ panelId, narrativeView, onNarrativeViewChange }: {
+  panelId: MobileStudioPanelId;
+  narrativeView?: StudioNarrativeView;
+  onNarrativeViewChange?: (view?: StudioNarrativeView) => void;
+}) {
+  if (panelId === "narratives") {
+    return <NarrativesSection key={narrativeView ?? "outline"} initialView={narrativeView} onViewChange={onNarrativeViewChange} />;
+  }
   if (panelId === "lorebook") {
     return <EntriesSection compact mobileListMode />;
   }
@@ -396,12 +478,16 @@ function MobilePaneFrame({
   focused,
   onPickPanel,
   onFocus,
+  narrativeView,
+  onNarrativeViewChange,
 }: {
   pane: MobilePane;
   panelId: MobileStudioPanelId;
   focused: boolean;
   onPickPanel: (pane: MobilePane) => void;
   onFocus: (pane: MobilePane) => void;
+  narrativeView?: StudioNarrativeView;
+  onNarrativeViewChange?: (view?: StudioNarrativeView) => void;
 }) {
   const { t } = useTranslation("editor");
   const paneLabel = pane === "active"
@@ -445,7 +531,7 @@ function MobilePaneFrame({
         </button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <MobilePanelRenderer panelId={panelId} />
+        <MobilePanelRenderer panelId={panelId} narrativeView={narrativeView} onNarrativeViewChange={onNarrativeViewChange} />
       </div>
     </section>
   );
@@ -465,33 +551,7 @@ function MobilePanelPicker({
   onSelect: (panelId: MobileStudioPanelId) => void;
 }) {
   const { t } = useTranslation("editor");
-  const root = useEditorStore(s => s.worldDraft.rootComponent);
-
-  const groups = useMemo(() => {
-    const baseGroups = getStudioPanelMenuGroups(root).map(group => ({
-      labelKey: group.labelKey,
-      items: group.items.filter(item => isMobileStudioPanelId(item.id) && item.id !== "ai-chat" && item.id !== "playtest"),
-    })).filter(group => group.items.length > 0);
-
-    return [
-      {
-        labelKey: "studio.mobile.quickActions",
-        items: [
-          {
-            id: "ai-chat",
-            labelKey: "studio.panels.aiAssistant",
-            icon: MessageSquare,
-          },
-          {
-            id: "playtest",
-            labelKey: "studio.panels.playtest",
-            icon: Play,
-          },
-        ] satisfies StudioPanelMenuItem[],
-      },
-      ...baseGroups,
-    ];
-  }, [root]);
+  const groups = ADE_GROUPS;
 
   if (!open || !pane) return null;
 
@@ -525,7 +585,6 @@ function MobilePanelPicker({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {group.items.map(item => {
-                  const Icon = item.icon;
                   const id = item.id as MobileStudioPanelId;
                   const active = id === currentPanel;
                   return (
@@ -541,7 +600,7 @@ function MobilePanelPicker({
                       )}
                     >
                       <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/80">
-                        <Icon className="h-4 w-4" />
+                        <WorkspaceIcon name={item.id} />
                       </span>
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                         {t(item.labelKey as never)}
@@ -670,18 +729,18 @@ export function MobileStudioShell() {
   const variantLabel = useEditorStore(s => s.variantLabel);
   const readOnlyInspect = useEditorStore(s => s.readOnlyInspect);
   const mode = useStudioStore(s => s.mode);
-  const pendingVisualizationTask = useStudioStore(s => s.pendingVisualizationTask);
+  const pendingAuthoringTask = useStudioStore(s => s.pendingAuthoringTask);
+  const opensPersonas = useRouterState({ select: state => isStudioPersonasLink(state.location.search) });
+  const [agentOpen, setAgentOpen] = useState(false);
+  const lastEditor = useRef<MobileStudioDestination>("narratives");
   const setMode = useStudioStore(s => s.setMode);
-  const [layout, setLayout] = useState<MobileLayoutState>(() => loadMobileLayout(serverWorldId));
+  const [layout, setLayout] = useState<MobileLayoutState>(() => initialMobileLayout(serverWorldId, opensPersonas));
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [entryId, setEntryId] = useState<string>();
   const [manageLore, setManageLore] = useState(false);
   const [search, setSearch] = useState("");
   const pinKey = "studio-card-tabs-" + serverWorldId;
-  const [pinned, setPinned] = useState<MobileStudioPanelId[]>(() => {
-    try { return (JSON.parse(localStorage.getItem(pinKey) || '["lorebook"]') as string[]).filter(isMobileStudioPanelId); }
-    catch { return ["lorebook"]; }
-  });
+  const [pinned, setPinned] = useState<MobileStudioPanelId[]>(() => loadPinnedPanels(pinKey));
   const [focusedPane, setFocusedPane] = useState<MobilePane | null>(null);
   const [pickerPane, setPickerPane] = useState<MobilePane | null>(null);
   const [reviewPayload, setReviewPayload] = useState<MobileReviewPayload | null>(null);
@@ -694,12 +753,20 @@ export function MobileStudioShell() {
   const apiBase = import.meta.env.VITE_API_URL || "";
 
   useEffect(() => {
-    setLayout({ ...loadMobileLayout(serverWorldId), mode: "single", activePanel: "ai-chat" });
+    setAgentOpen(false);
+    usePlaytestDirect.setState({request:null});
+    setLayout(initialMobileLayout(serverWorldId, opensPersonas));
     setFocusedPane(null);
     setPickerPane(null);
     setReviewPayload(null);
     setReviewLoading(false);
-  }, [serverWorldId]);
+  }, [serverWorldId, opensPersonas]);
+
+  useEffect(() => {
+    const migrated = loadPinnedPanels(pinKey);
+    setPinned(migrated);
+    try { localStorage.setItem(pinKey, JSON.stringify(migrated)); } catch { /* Optional layout preference. */ }
+  }, [pinKey]);
 
   useEffect(() => {
     saveMobileLayout(serverWorldId, layout);
@@ -711,6 +778,12 @@ export function MobileStudioShell() {
       ...updates,
       splitPercent: clampSplitPercent(updates.splitPercent ?? current.splitPercent),
     }));
+  }, []);
+
+  const updateNarrativeView = useCallback((pane: MobilePane, view?: StudioNarrativeView) => {
+    setLayout(current => current.narrativeViews[pane] === view
+      ? current
+      : { ...current, narrativeViews: { ...current.narrativeViews, [pane]: view } });
   }, []);
 
   const [showPublishModal, setShowPublishModal] = useState(false);
@@ -775,6 +848,7 @@ export function MobileStudioShell() {
 
   const selectPanelForPicker = useCallback((panelId: MobileStudioPanelId) => {
     if (!pickerPane) return;
+    updateNarrativeView(pickerPane);
     updateLayout(
       pickerPane === "active"
         ? { activePanel: panelId, mode: "single" }
@@ -787,7 +861,7 @@ export function MobileStudioShell() {
     setReviewPayload(null);
     setReviewLoading(false);
     setPickerPane(null);
-  }, [mode, pickerPane, setMode, updateLayout]);
+  }, [mode, pickerPane, setMode, updateLayout, updateNarrativeView]);
 
   const resetSplit = useCallback(() => {
     updateLayout({ splitPercent: DEFAULT_MOBILE_LAYOUT.splitPercent, mode: "split" });
@@ -795,22 +869,21 @@ export function MobileStudioShell() {
   }, [updateLayout]);
 
   const openSingleWorkspace = useCallback(() => {
-    updateLayout({ mode: "single", activePanel: layout.activePanel === "playtest" && mode !== "playtest" ? "ai-chat" : layout.activePanel });
+    updateLayout({ mode: "single", activePanel: layout.activePanel === "playtest" && mode !== "playtest" ? "narratives" : layout.activePanel });
     setFocusedPane(null);
     setReviewPayload(null);
     setReviewLoading(false);
   }, [layout.activePanel, mode, updateLayout]);
 
   const openAgentWorkspace = useCallback(() => {
-    updateLayout({ mode: "single", activePanel: "ai-chat" });
-    setFocusedPane(null);
+    setAgentOpen(true);
     setReviewPayload(null);
     setReviewLoading(false);
-  }, [updateLayout]);
+  }, []);
 
   useEffect(() => {
-    if (pendingVisualizationTask?.worldId === serverWorldId) openAgentWorkspace();
-  }, [pendingVisualizationTask, serverWorldId, openAgentWorkspace]);
+    if (pendingAuthoringTask?.worldId === serverWorldId) openAgentWorkspace();
+  }, [pendingAuthoringTask, serverWorldId, openAgentWorkspace]);
 
   const openSplitWorkspace = useCallback(() => {
     updateLayout({ mode: "split" });
@@ -893,27 +966,44 @@ export function MobileStudioShell() {
   const focusedPanel = focusedPane === "top" ? topPanel : focusedPane === "bottom" ? bottomPanel : null;
   const pickerCurrentPanel = pickerPane === "active" ? activePanel : pickerPane === "top" ? topPanel : bottomPanel;
 
-  function openTab(id: MobileStudioPanelId) {
+  function openTab(destination: MobileStudioDestination) {
+    if (destination === "ai-chat") {openAgentWorkspace(); return;}
+    const { panel: id, narrativeView } = mobilePanelDestination(destination);
+    if (!id) return;
+    if (id === "playtest" && activePanel !== "playtest") {
+      lastEditor.current = activePanel === "narratives" && layout.narrativeViews.active === "personas" ? "personas" : activePanel;
+    }
+    if (id !== "playtest" && usePlaytestDirect.getState().request) usePlaytestDirect.setState({request:null});
+    if (activePanel !== id) useStudioStore.setState({ activePanel:id, selectedElementId:null, selectedElementType:null });
+
     setCatalogOpen(false);
     setManageLore(false);
     setReviewPayload(null);
     setMode(id === "playtest" ? "playtest" : "edit");
     updateLayout({ mode: "single", activePanel: id });
-    if (!["ai-chat", "playtest"].includes(id) && !pinned.includes(id)) {
+    updateNarrativeView("active", narrativeView);
+    if (!["ai-chat", "playtest", "narratives"].includes(id) && !pinned.includes(id)) {
       const next = [...pinned, id];
       setPinned(next);
       localStorage.setItem(pinKey, JSON.stringify(next));
     }
+  }
+  function openDirectInWorkspace(anchor: DirectPlaytestAnchor, returnFocus: () => void, choosePassage: ChooseDirectPassage) {
+    usePlaytestDirect.setState({request:{anchor, choosePassage, returnToPlaytest: () => {
+      setAgentOpen(false);
+      requestAnimationFrame(returnFocus);
+    }}});
+    setAgentOpen(true);
   }
   function closeTab(id: MobileStudioPanelId) {
     const index = pinned.indexOf(id);
     const next = pinned.filter(panel => panel !== id);
     setPinned(next);
     localStorage.setItem(pinKey, JSON.stringify(next));
-    if (activePanel === id) openTab(next[index] ?? next[index - 1] ?? "ai-chat");
+    if (activePanel === id) openTab(next[index] ?? next[index - 1] ?? "narratives");
   }
   const TabSection = tabSections[activePanel as keyof typeof tabSections];
-  const groups = getStudioPanelMenuGroups(worldDraft.rootComponent);
+  const groups = ADE_GROUPS;
   const lore = worldDraft.entries.filter(entry => entry.role !== "greeting");
   const label = (id: MobileStudioPanelId) => t(MOBILE_PANEL_LABEL_KEYS[id] as never);
   return (
@@ -1013,7 +1103,7 @@ export function MobileStudioShell() {
             )}
           </div>
 
-          <button className="studio-preview" onClick={() => openTab(isPlaytest ? "ai-chat" : "playtest")}><Play size={15}/>{isPlaytest ? "Edit" : "Preview"}</button>
+          <button className="studio-preview" onClick={() => openTab(isPlaytest ? lastEditor.current : "playtest")}><Play size={15}/>{isPlaytest ? "Edit" : "Preview"}</button>
           <button
             type="button"
             onClick={undo}
@@ -1117,23 +1207,28 @@ export function MobileStudioShell() {
       </div>
 
       <nav aria-label="Card workspace" className="card-tabs">
-        <button aria-pressed={!catalogOpen && activePanel === "ai-chat"} onClick={() => openTab("ai-chat")}><img src="/little-idot.png" alt="" />Little Idot</button>
-        {pinned.map(id => <span className="inline-flex shrink-0" key={id}>
-          <button aria-pressed={!catalogOpen && activePanel === id} onClick={() => openTab(id)}>{label(id)}</button>
-          <button className="card-tab-close" aria-label={`Close ${label(id)}`} title={`Close ${label(id)}`} onClick={() => closeTab(id)}><X size={14}/></button>
+        <button aria-pressed={!catalogOpen && activePanel === "narratives"} onClick={() => openTab("narratives")}><WorkspaceIcon name="narratives" />{label("narratives")}</button>
+        {pinned.filter(id => !["narratives","first-message","chapters","routes","endings"].includes(id)).map(id => <span className="inline-flex shrink-0" key={id}>
+          <button aria-pressed={!catalogOpen && activePanel === id} onClick={() => openTab(id)}><WorkspaceIcon name={workspaceGroup(id)} />{label(id)}</button>
+          <button className="card-tab-close" aria-label={`Close ${label(id)}`} title={`Close ${label(id)}`} onClick={() => closeTab(id)}><WorkspaceIcon name="close" size={14}/></button>
         </span>)}
-        <button aria-pressed={catalogOpen} onClick={() => setCatalogOpen(open => !open)}>＋ Panels</button>
+        <button aria-pressed={catalogOpen} onClick={() => setCatalogOpen(open => !open)}><WorkspaceIcon name="panels" />Panels</button>
       </nav>
       <div ref={splitContainerRef} className="relative flex min-h-0 flex-1 overflow-hidden">
-        <div className="card-chat" hidden={catalogOpen || workspaceMode !== "single" || activePanel !== "ai-chat"}>
-          <MobilePanelRenderer panelId="ai-chat"/>
-        </div>
+        {!catalogOpen && workspaceMode === "single" && activePanel === "playtest" && <main className="card-panel">
+          <PlaytestPanel isActive openDirectInWorkspace={openDirectInWorkspace} openPreflightEditor={(destination, entityId) => {
+            openTab(destination);
+            if (destination === "lorebook" && entityId && worldDraft.entries.some(entry => entry.id === entityId)) {
+              setSearch("");
+              setEntryId(entityId);
+              useStudioStore.getState().setSelectedElement(entityId, "entry");
+            }
+          }}/>
+        </main>}
         {catalogOpen ? <section className="card-catalog">
           {groups.map(group => <section key={group.labelKey}><h2>{t(group.labelKey as never)}</h2>
             <div className="card-catalog-options">
-              {group.items.map(item => <button type="button" key={item.id} onClick={() => openTab(item.id as MobileStudioPanelId)}><item.icon size={18} aria-hidden="true"/>{t(item.labelKey as never)}</button>)}
-              {group.labelKey === "studio.groups.story" && ([["personas", ContactRound], ["routes", GitBranch], ["endings", Flag]] as const).map(([id, Icon]) =>
-                <button type="button" key={id} onClick={() => openTab(id)}><Icon size={18} aria-hidden="true"/>{label(id)}</button>)}
+              {group.items.map(item => <button type="button" key={item.id} onClick={() => openTab(item.id)}><WorkspaceIcon name={item.id} />{t(item.labelKey as never)}</button>)}
             </div>
           </section>)}
         </section> : workspaceMode === "review" && reviewPayload ? (
@@ -1145,27 +1240,34 @@ export function MobileStudioShell() {
           />
         ) : workspaceMode === "single" ? (
           <>
-            {activePanel !== "playtest" && <aside className={cn("card-lore", activePanel === "lorebook" && !entryId && !manageLore && "card-lore-mobile")}>
+            {activePanel === "lorebook" && <aside className={cn("card-lore", activePanel === "lorebook" && !entryId && !manageLore && "card-lore-mobile")}>
               <h2>Lorebook <small>{lore.length}</small></h2>
-              <button type="button" onClick={() => {openTab("lorebook"); setManageLore(true);}}>Manage entries</button>
+              <button type="button" aria-pressed={manageLore} onClick={() => {openTab("lorebook"); setManageLore(true); useStudioStore.getState().setSelectedElement(null);}}>Manage entries</button>
               <input type="search" placeholder="Find an entry…" aria-label="Find a lorebook entry" value={search} onChange={e => setSearch(e.target.value)}/>
               {[...new Set(lore.map(e => e.role))].map(role => {
                 const matches = lore.filter(e => e.role === role && e.name.toLowerCase().includes(search.toLowerCase()));
-                return matches.length > 0 && <section key={role}><h3>{role}</h3>{matches.map(e => <button key={e.id} onClick={() => {setEntryId(e.id); openTab("lorebook");}}>{e.name}</button>)}</section>;
+                return matches.length > 0 && <section key={role}><h3>{role}</h3>{matches.map(e => <button key={e.id} type="button" aria-pressed={!manageLore && entryId === e.id} onClick={() => {setEntryId(e.id); openTab("lorebook"); useStudioStore.getState().setSelectedElement(e.id, "entry");}}>
+                  {role === "character" && e.portrait && <Avatar aria-hidden="true" className="mr-2 inline-flex h-7 w-7 align-middle">
+                    <PortraitImage src={resolveImageUrl(e.portrait)} alt="" draggable={false} className="h-full w-full object-cover" />
+                    <AvatarFallback>{e.name.trim().slice(0, 1)}</AvatarFallback>
+                  </Avatar>}
+                  {e.name}
+                </button>)}</section>;
               })}
             </aside>}
-            {activePanel !== "ai-chat" && <main className="card-panel" key={activePanel}>
-              {activePanel === "lorebook" ? (manageLore ? <EntriesSection compact mobileListMode/> : entryId ? <EntriesSection key={entryId} initialEntryId={entryId} onEntrySelect={id => setEntryId(id ?? undefined)}/> : <p className="card-entry-prompt">Select a lorebook entry.</p>) : TabSection ? <div className="card-tab-sheet"><TabSection/></div> : <MobilePanelRenderer panelId={activePanel}/>}
+            {activePanel !== "ai-chat" && activePanel !== "playtest" && <main className="card-panel" key={activePanel}>
+              {activePanel === "lorebook" ? (manageLore ? <EntriesSection compact mobileListMode/> : entryId ? <EntriesSection key={entryId} initialEntryId={entryId} onEntrySelect={id => setEntryId(id ?? undefined)}/> : <p className="card-entry-prompt">Select a lorebook entry.</p>) : activePanel === "narratives" ? (
+                <div className="card-tab-sheet"><MobilePanelRenderer panelId="narratives" narrativeView={layout.narrativeViews.active}
+                  onNarrativeViewChange={view => updateNarrativeView("active", view)} /></div>
+              ) : TabSection ? <div className="card-tab-sheet"><TabSection/></div> : <MobilePanelRenderer panelId={activePanel}/>}
             </main>}
-            {activePanel !== "ai-chat" && activePanel !== "playtest" && <button className="card-ask" title="Ask Little Idot about this card" aria-label="Ask Little Idot about this card" onClick={() => {
-              openTab("ai-chat");
-              requestAnimationFrame(() => window.dispatchEvent(new Event("studio:open-composer")));
-            }}><img src="/little-idot.png" alt=""/></button>}
           </>
         ) : focusedPanel ? (
           <MobilePaneFrame
             pane={focusedPane ?? "top"}
             panelId={focusedPanel}
+            narrativeView={layout.narrativeViews[focusedPane ?? "top"]}
+            onNarrativeViewChange={view => updateNarrativeView(focusedPane ?? "top", view)}
             focused
             onPickPanel={setPickerPane}
             onFocus={() => setFocusedPane(null)}
@@ -1180,6 +1282,8 @@ export function MobileStudioShell() {
             <MobilePaneFrame
               pane="top"
               panelId={topPanel}
+              narrativeView={layout.narrativeViews.top}
+              onNarrativeViewChange={view => updateNarrativeView("top", view)}
               focused={false}
               onPickPanel={setPickerPane}
               onFocus={setFocusedPane}
@@ -1200,6 +1304,8 @@ export function MobileStudioShell() {
             <MobilePaneFrame
               pane="bottom"
               panelId={bottomPanel}
+              narrativeView={layout.narrativeViews.bottom}
+              onNarrativeViewChange={view => updateNarrativeView("bottom", view)}
               focused={false}
               onPickPanel={setPickerPane}
               onFocus={setFocusedPane}
@@ -1207,6 +1313,8 @@ export function MobileStudioShell() {
           </div>
         )}
       </div>
+
+      {!readOnlyInspect && serverWorldId && <FloatingLittleIdot key={serverWorldId} open={agentOpen} onOpenChange={setAgentOpen}/>}
 
       <MobilePanelPicker
         open={pickerPane !== null}

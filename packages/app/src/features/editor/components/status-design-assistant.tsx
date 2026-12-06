@@ -10,7 +10,7 @@ export function StatusDesignAssistant({ disabled, vn = true }: { disabled: boole
   const [request, setRequest] = useState("");
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState("");
-  const working = useStudioStore(state => state.isAgentWorking || !!state._pendingApproval || !!state.creditPause || !!state.pendingVisualizationTask);
+  const working = useStudioStore(state => state.isAgentWorking || !!state._pendingApproval || !!state.creditPause || !!state.pendingAuthoringTask);
   async function send() {
     if (disabled || launching || working || !request.trim()) return;
     setLaunching(true); setError("");
@@ -23,7 +23,7 @@ export function StatusDesignAssistant({ disabled, vn = true }: { disabled: boole
       if (!worldId || (editor.serverWorldId && worldId !== editor.serverWorldId)) return;
       const studio = useStudioStore.getState();
       if (studio.isAgentWorking || studio._pendingApproval || studio.creditPause) throw new Error("Finish the current agent task first, then try again.");
-      useStudioStore.setState({ pendingVisualizationTask: { worldId, prompt: statusDesignPrompt(request, vn) } });
+      useStudioStore.setState({ pendingAuthoringTask: { worldId, prompt: statusDesignPrompt(request, vn) } });
       await router.navigate({ to: "/app/studio/$worldId", params: { worldId } });
     } catch (error) { setError(error instanceof Error ? error.message : "Could not open the agent. Try again."); }
     finally { setLaunching(false); }

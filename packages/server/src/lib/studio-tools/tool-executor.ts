@@ -22,7 +22,7 @@ import type {
   StoryEnding,
 } from "@yumina/engine";
 import type { EventPattern, EventMatchCondition, VariableActivation } from "@yumina/engine";
-import { deriveSectionDefaults, deriveSectionDefaultsForEntry, isVariableBoundEntry, estimateTokens, isManagedStatusHelper, installStatusLayoutFiles, storyRouteSchema, storyEndingSchema, getStoryValidationIssues, readCardShowcase, updateCardShowcase } from "@yumina/engine";
+import { deriveSectionDefaults, deriveSectionDefaultsForEntry, isVariableBoundEntry, estimateTokens, isManagedStatusHelper, installStatusLayoutFiles, upgradeStatusFiles, storyRouteSchema, storyEndingSchema, getStoryValidationIssues, readCardShowcase, updateCardShowcase } from "@yumina/engine";
 import crypto from "crypto";
 import { nameGeneratorProfilesSchema } from "@yumina/shared";
 import { parseToolArgs } from "./parse-tool-args.js";
@@ -557,14 +557,14 @@ export function executeValidateWorld(world: WorldDefinition, options?: { skipTsx
 
   // ── Variables: missing behaviorRules ──
   for (const v of world.variables) {
-    const rules = (v as { behaviorRules?: string }).behaviorRules ?? "";
-    if (!rules.trim()) {
+    // Only variables the model could write need author guidance for updates.
+    if (!v.internal && (v.aiAccess ?? "write") === "write" && !(v.behaviorRules || v.updateHints)?.trim()) {
       issues.push({
         severity: "warning",
         code: "variable-no-behavior-rules",
         entity: { type: "variable", id: v.id },
-        message: `Variable "${v.id}" has no behaviorRules. The gameplay AI has no guidance to update it, so it will remain at its default value.`,
-        fix: "Add behaviorRules describing specific ranges, thresholds, and what triggers changes.",
+        message: `Variable "${v.id}" has no update rules.`,
+        fix: "Describe when the variable changes and any ranges or thresholds the AI should follow.",
       });
     }
   }
@@ -1085,7 +1085,7 @@ function applySingleChange(
         if (data.status_visualization_operation !== undefined) {
           const root = draft.rootComponent;
           if (!root || root.interfaceId === "classic") return { index, action: change.action, entityType: "customUI", id, status: "error", error: "Chat uses the native Stats panel. Configure its fields in status-config.ts and keep the current interface." };
-          const files = installStatusLayoutFiles(root.files);
+          const files = installStatusLayoutFiles(replayHistoricalChanges ? root.files : upgradeStatusFiles(root.files));
           if (!files["status-sheet.tsx"]?.includes('from "./status-layout"') || !files["status-layout.tsx"]) {
             return { index, action: change.action, entityType: "customUI", id, status: "error", error: "This card needs the standard Status sheet connection before customizing Visualizations. Preserve its menu and Back action." };
           }

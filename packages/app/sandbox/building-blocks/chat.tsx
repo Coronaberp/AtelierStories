@@ -3,7 +3,6 @@ import { useYumina } from "../sandbox-context";
 import { MessageList } from "../chat/message-list";
 import { MessageInput } from "../chat/message-input";
 import { renderMessage } from "../chat/markdown";
-import { StoryOpeningControl } from "../chat/story-opening-control";
 
 /**
  * Props for the creator's custom bubble renderer.
@@ -146,7 +145,6 @@ export function Chat({ renderBubble, className, children }: ChatProps) {
       {/* Optional creator header content */}
       {children}
 
-      <StoryOpeningControl />
 
       {/* Message list with optional custom renderer */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

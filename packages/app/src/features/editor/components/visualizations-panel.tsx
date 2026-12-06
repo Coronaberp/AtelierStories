@@ -1,6 +1,7 @@
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Select } from "@/components/ui/select";
 import { ColorPicker } from "@/components/ui/color-picker";
+import { CardFormatTitle } from "@/components/card-format-title";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
@@ -12,7 +13,7 @@ import { StatusDesignImport } from "./status-design-import";
 import { StatusPreviewValues } from "./status-preview-values";
 import { authoredVariableChoices } from "../lib/variable-data";
 import { statusPreviewValues } from "../lib/status-preview-values";
-import { applyStatusDrop } from "../lib/status-builder";
+import { applyStatusDrop, statusBuilderSelection } from "../lib/status-builder";
 import { StatusLayoutPreview } from "./status-layout-preview";
 import { isVnInterface } from "../lib/vn-assets";
 import { initialStatusConfig, installStatusSettings, readStatusConfig, STATUS_CONFIG_FILE } from "../lib/status-visualizations";
@@ -20,7 +21,7 @@ import { formatStatusCurrency, normalizeStatusCurrency, type StatusConfig, type 
 import { StatusView } from "../../../../sandbox/chat/vn-status-view.js";
 import { statusSourceTemplates as templates } from "../lib/status-source-templates";
 
-const inputClass = "w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-primary @md:text-sm";
+const inputClass = "min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-primary @md:text-sm";
 
 function CurrencySettings({ value, onChange }: { value: StatusCurrency; onChange: (update: Partial<StatusCurrency>) => void }) {
   const [error, setError] = useState("");
@@ -34,7 +35,7 @@ function CurrencySettings({ value, onChange }: { value: StatusCurrency; onChange
     setError("");
     onChange({ [key]: next });
   }
-  return <section aria-label="Currency exchange rates" className="space-y-3 border-t border-border pt-4 sm:col-span-2">
+  return <section aria-label="Currency exchange rates" className="space-y-3 border-t border-border pt-4 @md:col-span-2">
     <h4 className="text-sm font-semibold">Denominations</h4>
     <p className="text-xs text-muted-foreground">The balance is stored in base units. Enter how many base units each higher denomination is worth.</p>
     <div className="grid min-w-0 gap-3 @md:grid-cols-2">
@@ -80,7 +81,6 @@ export function VisualizationsPanel() {
     const choices=authoredVariableChoices(reactions ?? []);
     return variables.map(variable=>variable.type === "string" && variable.enumValues === undefined && choices[variable.id] ? {...variable,enumValues:choices[variable.id]} : variable);
   },[variables,reactions]);
-  const updateRoot = useEditorStore(s => s.updateRootComponent);
   const setSection = useEditorStore(s => s.setActiveSection);
   const readOnly = useEditorStore(s => s.readOnlyInspect || s.guestMode || s.editingLocked);
   const [error, setError] = useState("");
@@ -98,8 +98,9 @@ export function VisualizationsPanel() {
   const { config } = parsed;
   const previewDefaults = useMemo(() => statusPreviewValues(variables), [variables]);
   const previewValues = useMemo(() => statusPreviewValues(variables, previewOverrides), [variables, previewOverrides]);
-  const category = config.groups.some(group => group.id === categorySelection.id) ? categorySelection.id : config.groups[0]!.id;
-  const selected = config.fields.find(field => field.id === selectedId) ?? (selectedId ? undefined : config.fields.find(field => field.group === category));
+  const { category: activeCategory, fields: categoryFields, selected } = statusBuilderSelection(config, categorySelection.id, selectedId);
+  const category = activeCategory.id;
+  const disabled = readOnly || !!parsed.error;
   const requiredCharacters = [...new Set([...(selected?.characterIds ?? []), ...(selected?.characterId ? [selected.characterId] : [])])];
   const vn = isVnInterface(root);
   const characters = useMemo(() => entries.filter(entry => entry.role === "character" && entry.enabled !== false), [entries]);
@@ -107,18 +108,21 @@ export function VisualizationsPanel() {
     setCategorySelection(current => ({ id, revision: current.revision + 1 }));
   }
 
-  function commit(next: StatusConfig) {
-    const currentRoot = useEditorStore.getState().worldDraft.rootComponent;
-    if (!currentRoot || readOnly || parsed.error) return;
-    try {
-      updateRoot({ files: installStatusSettings(currentRoot, next, templates) });
-      setError("");
-    } catch (error) { setError(error instanceof Error ? error.message : "Unable to update status settings."); }
-  }
   function mutateConfig(update: (current: StatusConfig) => StatusConfig) {
-    const currentRoot = useEditorStore.getState().worldDraft.rootComponent;
-    const current = currentRoot?.files[STATUS_CONFIG_FILE] ? readStatusConfig(currentRoot.files[STATUS_CONFIG_FILE]) : config;
-    commit(update(current));
+    const store = useEditorStore.getState();
+    const currentRoot = store.worldDraft.rootComponent;
+    if (!currentRoot || store.readOnlyInspect || store.guestMode || store.editingLocked || parsed.error) return false;
+    try {
+      const current = currentRoot.files[STATUS_CONFIG_FILE] ? readStatusConfig(currentRoot.files[STATUS_CONFIG_FILE]) : config;
+      const next = update(current);
+      if (next === current) return false;
+      store.updateRootComponent({ files: installStatusSettings(currentRoot, next, templates) });
+      setError("");
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to update status settings.");
+      return false;
+    }
   }
   function changeConfig(updates: Partial<StatusConfig>) {
     mutateConfig(current => ({ ...current, ...updates }));
@@ -126,10 +130,13 @@ export function VisualizationsPanel() {
   function changeField(updates: Partial<StatusField>) {
     if (!selected) return;
     // Debounced edits merge against the latest draft, including intervening edits.
-    const currentRoot = useEditorStore.getState().worldDraft.rootComponent;
-    const current = currentRoot?.files[STATUS_CONFIG_FILE] ? readStatusConfig(currentRoot.files[STATUS_CONFIG_FILE]) : config;
-    commit({ ...current, fields: current.fields.map(field => field.id === selected.id ? { ...field, ...updates } : field) });
-    if (updates.group !== undefined) selectCategory(updates.group);
+    const changed = mutateConfig(current => current.fields.some(field => field.id === selected.id)
+      ? { ...current, fields: current.fields.map(field => field.id === selected.id ? { ...field, ...updates } : field) }
+      : current);
+    if (changed && updates.group !== undefined) {
+      setSelectedId(selected.id);
+      selectCategory(updates.group);
+    }
   }
   function changeCurrency(update: Partial<StatusCurrency>) {
     mutateConfig(current => ({ ...current, fields: current.fields.map(field => field.id === selected?.id
@@ -147,69 +154,68 @@ export function VisualizationsPanel() {
 
   if (!root) return <p className="p-4 text-sm text-muted-foreground">{t("visualizations.noInterface", "Save the card to open its visualizations.")}</p>;
 
-  return <div className="@container space-y-5 pb-8">
+  return <div className="@container min-w-0 space-y-4 pb-8" data-visualizations-workspace>
     <header className="border-b border-primary/25 pb-4">
       <h2 className="text-xl font-semibold text-foreground">{t("visualizations.workspaceTitle", "Player stats")}</h2>
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{vn ? "Players open Status from the story menu." : "Players open Stats from the chat toolbar."}</p>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{vn ? "Players open Status from the story menu." : "Players open Stats from Story tools."}</p>
     </header>
     <div role="group" aria-label="Visualization workspace" className="grid grid-cols-2 gap-2 @4xl:hidden">
-      {(["build", "preview"] as const).map(view => <button type="button" key={view} aria-pressed={pane === view} onClick={() => setPane(view)} className="min-h-11 rounded-md border border-border px-3 text-sm font-medium aria-pressed:border-primary/70 aria-pressed:bg-primary/10 aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-primary">{view === "build" ? "Build" : "Preview"}</button>)}
+      {(["build", "preview"] as const).map(view => <button type="button" key={view} aria-pressed={pane === view} onClick={() => setPane(view)} className="min-h-11 rounded-md border border-border px-3 text-sm font-medium aria-pressed:border-primary/70 aria-pressed:bg-primary/10 aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-primary">{view === "build" ? "Fields" : "Preview"}</button>)}
     </div>
     {(error || parsed.error) && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{error || parsed.error}</p>}
-    <div className="grid min-w-0 gap-6 @4xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <fieldset disabled={readOnly || !!parsed.error} className={`min-w-0 space-y-5 disabled:opacity-60 ${pane === "preview" ? "hidden @4xl:block" : ""}`}>
-        <details className="space-y-3 border-b border-border pb-3">
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary">Title, accent and categories</summary>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-xs text-muted-foreground">Sheet title<DebouncedInput aria-label="Sheet title" value={config.title} onCommit={title => changeConfig({ title })} className={inputClass} /></label>
-          <label className="space-y-1.5 text-xs text-muted-foreground">Subtitle<DebouncedInput aria-label="Status subtitle" value={config.subtitle} onCommit={subtitle => changeConfig({ subtitle })} className={inputClass} /></label>
-          <label className="flex items-center gap-3 text-xs text-muted-foreground">Accent color<ColorPicker aria-label="Status accent color"  value={config.accent} onValueChange={color => changeConfig({ accent: color })} className="h-9 w-12 cursor-pointer rounded border border-border bg-background p-1" /></label>
-        </div>
-        <details className="rounded-xl border border-border p-4 space-y-3">
-          <summary className="cursor-pointer text-xs font-medium">Edit categories</summary>
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-medium">Categories</h3>
-            <button type="button" disabled={config.groups.length >= 24} onClick={() => mutateConfig(current => ({ ...current,
-              groups: [...current.groups, { id: `category-${crypto.randomUUID()}`, label: "New category" }] }))}
-              className="flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-40"><Plus size={13} />Add category</button>
-          </div>
-          {config.groups.map((group, index) => <div key={group.id} className="flex items-center gap-2">
-            <DebouncedInput aria-label={`Category label ${index + 1}`} value={group.label} maxLength={80}
-              onCommit={label => {
-                const currentRoot = useEditorStore.getState().worldDraft.rootComponent;
-                const current = currentRoot?.files[STATUS_CONFIG_FILE] ? readStatusConfig(currentRoot.files[STATUS_CONFIG_FILE]) : config;
-                commit({ ...current, groups: current.groups.map(item => item.id === group.id ? { ...item, label: label.trim() || item.label } : item) });
-              }} className={inputClass} />
-            <EditorDeleteControl disabled={config.groups.length <= 1} title={`Remove category ${group.label}`} onClick={() => {
-              mutateConfig(current => {
-              const groups = current.groups.filter(item => item.id !== group.id);
-              const fallback = groups.find(item => item.id === "overview")?.id ?? groups[0]?.id;
-              if (!fallback) return current;
-              return { ...current, groups, fields: current.fields.map(field => field.group === group.id ? { ...field, group: fallback } : field) };
-              });
-            }} className="rounded p-2 text-destructive hover:bg-destructive/10 disabled:opacity-30"><Trash2 size={15} /></EditorDeleteControl>
-          </div>)}
-          <p className="text-[11px] text-muted-foreground">These labels appear as tabs in the status sheet. Removing a category keeps its fields and assigns them to a remaining category.</p>
-        </details>
-        </details>
-        <StatusBuilder config={config} variables={visibleVariables} category={category} onCategoryChange={selectCategory} selectedId={selected?.id} disabled={readOnly || !!parsed.error} onSelect={setSelectedId} onDrop={(active, over) => {
-          const currentRoot = useEditorStore.getState().worldDraft.rootComponent;
-          const current = currentRoot?.files[STATUS_CONFIG_FILE] ? readStatusConfig(currentRoot.files[STATUS_CONFIG_FILE]) : config;
-          const next = applyStatusDrop(current, visibleVariables, active, over);
-          if (next === current) return;
-          commit(next);
-          setSelectedId(active.startsWith("field:") ? active.slice(6) : next.fields.find(field => !current.fields.some(previous => previous.id === field.id))?.id ?? "");
+    <div className="grid min-w-0 gap-6 @4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className={`@container min-w-0 space-y-4 ${pane === "preview" ? "hidden @4xl:block" : ""}`} data-visualization-editor>
+        <fieldset disabled={disabled} className="min-w-0 disabled:opacity-60">
+          <details className="space-y-3 rounded-xl border border-border bg-card/40 px-4 pb-3">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">Sheet settings</summary>
+            <div className="grid gap-3 @md:grid-cols-2">
+              <label className="space-y-1.5 text-xs text-muted-foreground">Sheet title<DebouncedInput aria-label="Sheet title" value={config.title} onCommit={title => changeConfig({ title })} className={inputClass} /></label>
+              <label className="space-y-1.5 text-xs text-muted-foreground">Subtitle<DebouncedInput aria-label="Status subtitle" value={config.subtitle} onCommit={subtitle => changeConfig({ subtitle })} className={inputClass} /></label>
+              <label className="flex items-center gap-3 text-xs text-muted-foreground">Accent color<ColorPicker aria-label="Status accent color" value={config.accent} onValueChange={color => changeConfig({ accent: color })} className="h-11 w-12 cursor-pointer rounded border border-border bg-background p-1" /></label>
+            </div>
+            <section className="space-y-3 border-t border-border pt-3" aria-label="Edit categories">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Categories</h3>
+                <button type="button" disabled={config.groups.length >= 24} onClick={() => mutateConfig(current => ({ ...current,
+                  groups: [...current.groups, { id: `category-${crypto.randomUUID()}`, label: "New category" }] }))}
+                  className="flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-accent disabled:opacity-40"><Plus size={14} aria-hidden="true" />Add category</button>
+              </div>
+              {config.groups.map((group, index) => <div key={group.id} className="flex items-center gap-2">
+                <DebouncedInput aria-label={`Category label ${index + 1}`} value={group.label} maxLength={80}
+                  onCommit={label => mutateConfig(current => ({ ...current, groups: current.groups.map(item => item.id === group.id ? { ...item, label: label.trim() || item.label } : item) }))}
+                  className={inputClass} />
+                <EditorDeleteControl disabled={config.groups.length <= 1} title={`Remove category ${group.label}`} onClick={() => {
+                  mutateConfig(current => {
+                    const groups = current.groups.filter(item => item.id !== group.id);
+                    const fallback = groups.find(item => item.id === "overview")?.id ?? groups[0]?.id;
+                    if (!fallback) return current;
+                    return { ...current, groups, fields: current.fields.map(field => field.group === group.id ? { ...field, group: fallback } : field) };
+                  });
+                }} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10 disabled:opacity-30"><Trash2 size={15} aria-hidden="true" /></EditorDeleteControl>
+              </div>)}
+              <p className="text-xs text-muted-foreground">Removing a category moves its fields to a remaining category.</p>
+            </section>
+          </details>
+        </fieldset>
+        <StatusBuilder config={config} variables={visibleVariables} category={category} onCategoryChange={selectCategory} selectedId={selected?.id} disabled={disabled} onSelect={setSelectedId} onDrop={(active, over) => {
+          let fieldId = active.startsWith("field:") ? active.slice(6) : "";
+          const changed = mutateConfig(current => {
+            const next = applyStatusDrop(current, visibleVariables, active, over);
+            if (!fieldId && next !== current) fieldId = next.fields.find(field => !current.fields.some(previous => previous.id === field.id))?.id ?? "";
+            return next;
+          });
+          if (changed) setSelectedId(fieldId);
         }} />
-        {selected && <div key={selected.id} className="space-y-4 rounded-xl border border-border p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="min-w-0 truncate text-sm font-medium">{selected.label}</h3>
-            <div className="flex items-center gap-1">
-              <button type="button" title="Move up" aria-label="Move field up" disabled={config.fields.filter(field => field.group === selected.group)[0]?.id === selected.id} onClick={() => move(-1)} className="rounded p-2 text-muted-foreground hover:bg-muted disabled:opacity-30"><ArrowUp size={15} /></button>
-              <button type="button" title="Move down" aria-label="Move field down" disabled={config.fields.filter(field => field.group === selected.group).at(-1)?.id === selected.id} onClick={() => move(1)} className="rounded p-2 text-muted-foreground hover:bg-muted disabled:opacity-30"><ArrowDown size={15} /></button>
-              <EditorDeleteControl title="Remove field" onClick={() => mutateConfig(current => ({ ...current, fields: current.fields.filter(field => field.id !== selected.id) }))} className="rounded p-2 text-destructive hover:bg-destructive/10"><Trash2 size={15} /></EditorDeleteControl>
+        {selected && <fieldset key={selected.id} disabled={disabled} data-visualization-field-settings className="min-w-0 space-y-4 rounded-xl border border-border bg-card/40 p-4 disabled:opacity-60">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <h3 className="min-w-0 break-words text-base font-semibold">{selected.label}</h3>
+            <div className="flex shrink-0 items-center">
+              <button type="button" title="Move up" aria-label="Move field up" disabled={categoryFields[0]?.id === selected.id} onClick={() => move(-1)} className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-30"><ArrowUp size={15} aria-hidden="true" /></button>
+              <button type="button" title="Move down" aria-label="Move field down" disabled={categoryFields.at(-1)?.id === selected.id} onClick={() => move(1)} className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-30"><ArrowDown size={15} aria-hidden="true" /></button>
+              <EditorDeleteControl title="Remove field" onClick={() => mutateConfig(current => ({ ...current, fields: current.fields.filter(field => field.id !== selected.id) }))} className="inline-flex size-11 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10"><Trash2 size={15} aria-hidden="true" /></EditorDeleteControl>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @md:grid-cols-2">
             <label className="space-y-1.5 text-xs text-muted-foreground">Label<DebouncedInput aria-label="Field label" value={selected.label} onCommit={label => changeField({ label })} className={inputClass} /></label>
             <label className="space-y-1.5 text-xs text-muted-foreground">Variable<Select compact aria-label="Field variable" value={selected.variableId} onValueChange={selectedValue => changeField({ variableId: selectedValue, path: "" })} className={inputClass}>
               <option value="">Choose a variable</option>{!visibleVariables.some(variable => variable.id === selected.variableId) && selected.variableId && <option value={selected.variableId}>Missing: {selected.variableId}</option>}{visibleVariables.map(variable => <option key={variable.id} value={variable.id}>{variable.name}</option>)}
@@ -225,8 +231,8 @@ export function VisualizationsPanel() {
             </Select></label>
             <label className="space-y-1.5 text-xs text-muted-foreground">Icon<DebouncedInput aria-label="Field icon" value={selected.icon} maxLength={8} onCommit={icon => changeField({ icon })} className={inputClass} /></label>
             <label className="flex items-center gap-3 text-xs text-muted-foreground">Color<ColorPicker aria-label="Field color"  value={selected.color} onValueChange={color => changeField({ color: color })} className="h-9 w-12 cursor-pointer rounded border border-border bg-background p-1" /></label>
-            <label className="space-y-1.5 text-xs text-muted-foreground sm:col-span-2">JSON property (optional)<DebouncedInput aria-label="Field JSON property" value={selected.path} placeholder="e.g. health.current" onCommit={path => changeField({ path })} className={inputClass} /></label>
-            {(characters.length > 0 || requiredCharacters.length > 0) && <details className="min-w-0 space-y-2 border-t border-border pt-2 sm:col-span-2">
+            <label className="space-y-1.5 text-xs text-muted-foreground @md:col-span-2">JSON property (optional)<DebouncedInput aria-label="Field JSON property" value={selected.path} placeholder="e.g. health.current" onCommit={path => changeField({ path })} className={inputClass} /></label>
+            {(characters.length > 0 || requiredCharacters.length > 0) && <details className="min-w-0 space-y-2 border-t border-border pt-2 @md:col-span-2">
               <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary">Show after meeting{requiredCharacters.length ? ` (${requiredCharacters.length})` : ""}</summary>
               <p className="text-xs text-muted-foreground">Players must meet every selected character. With no selection, the builder infers a match from the field or variable name.</p>
               <div className="max-h-44 overflow-y-auto">
@@ -248,31 +254,33 @@ export function VisualizationsPanel() {
             {selected.format === "xp-ring" && <>
               <label className="space-y-1.5 text-xs text-muted-foreground">Level variable (optional)<Select compact aria-label="Level variable" value={selected.levelVariableId} onValueChange={selectedValue => changeField({ levelVariableId: selectedValue, levelPath: "" })} className={inputClass}><option value="">Progress only</option>{selected.levelVariableId && !visibleVariables.some(variable => variable.id === selected.levelVariableId) && <option value={selected.levelVariableId}>Missing: {selected.levelVariableId}</option>}{visibleVariables.map(variable => <option key={variable.id} value={variable.id}>{variable.name}</option>)}</Select></label>
               {selected.levelVariableId && <label className="space-y-1.5 text-xs text-muted-foreground">Level JSON property<DebouncedInput aria-label="Level JSON property" value={selected.levelPath} onCommit={levelPath => changeField({ levelPath })} className={inputClass} /></label>}
-              <p className="text-xs text-muted-foreground sm:col-span-2">A brief glow plays when the bound level increases.</p>
+              <p className="text-xs text-muted-foreground @md:col-span-2">A brief glow plays when the bound level increases.</p>
             </>}
             {selected.format === "scene" && <label className="space-y-1.5 text-xs text-muted-foreground">Scene icon<Select compact aria-label="Scene icon" value={selected.sceneIcon} onValueChange={selectedValue => changeField({ sceneIcon: selectedValue as StatusField["sceneIcon"] })} className={inputClass}><option value="auto">Match weather or time of day</option><option value="field">Use field icon</option></Select></label>}
-            {selected.format === "chips" && <p className="text-xs text-muted-foreground sm:col-span-2">Use effect names or objects with name, icon and remaining, expiresIn or turns. Effects with 1 or fewer remaining pulse once.</p>}
+            {selected.format === "chips" && <p className="text-xs text-muted-foreground @md:col-span-2">Use effect names or objects with name, icon and remaining, expiresIn or turns. Effects with 1 or fewer remaining pulse once.</p>}
             {["bar", "segments", "gauge", "resource", "affinity", "pips", "xp-ring"].includes(selected.format) && <>
               <label className="space-y-1.5 text-xs text-muted-foreground">Minimum<input aria-label="Field minimum" type="number" value={selected.min} onChange={event => { if (Number.isFinite(event.target.valueAsNumber)) changeField({ min: event.target.valueAsNumber }); }} className={inputClass} /></label>
               <label className="space-y-1.5 text-xs text-muted-foreground">Maximum<input aria-label="Field maximum" type="number" value={selected.max} onChange={event => { if (Number.isFinite(event.target.valueAsNumber)) changeField({ max: event.target.valueAsNumber }); }} className={inputClass} /></label>
               <label className="space-y-1.5 text-xs text-muted-foreground">Maximum from variable<Select compact aria-label="Field maximum variable" value={selected.maxVariableId} onValueChange={selectedValue => changeField({ maxVariableId: selectedValue })} className={inputClass}><option value="">Use fixed maximum</option>{visibleVariables.map(variable => <option key={variable.id} value={variable.id}>{variable.name}</option>)}</Select></label>
               {selected.maxVariableId && <label className="space-y-1.5 text-xs text-muted-foreground">Maximum JSON property<DebouncedInput aria-label="Field maximum JSON property" value={selected.maxPath} onCommit={maxPath => changeField({ maxPath })} className={inputClass} /></label>}
-              {selected.max <= selected.min && !selected.maxVariableId && <p role="alert" className="text-xs text-destructive sm:col-span-2">Maximum must be greater than minimum.</p>}
+              {selected.max <= selected.min && !selected.maxVariableId && <p role="alert" className="text-xs text-destructive @md:col-span-2">Maximum must be greater than minimum.</p>}
             </>}
           </div>
           {!visibleVariables.some(variable => variable.id === selected.variableId) && <p className="text-xs text-muted-foreground">This field needs a variable. <button type="button" className="text-primary underline" onClick={() => setSection("variables")}>Open Variables</button></p>}
-        </div>}
-      </fieldset>
-      <div className={`min-w-0 space-y-4 self-start ${pane === "build" ? "hidden @4xl:block" : ""}`}>
+        </fieldset>}
+      </div>
+      <div className={`@container min-w-0 space-y-3 self-start ${pane === "build" ? "hidden @4xl:block" : ""}`} data-visualization-preview>
         {vn ? <StatusLayoutPreview root={root} config={config} variables={previewValues} templates={templates} worldName={worldName} category={category} categoryRevision={categorySelection.revision} /> :
-          <section aria-label="Stats preview" className="min-w-0 space-y-4 rounded-lg border border-border bg-[#201b17] p-4">
-            <div className="border-b border-white/10 pb-3"><p className="text-xs text-[#c8b17e]">Player preview</p><h3 className="mt-1 text-xl font-semibold text-[#f0e5ce]">{config.title}</h3></div>
-            <StatusView key={`${previewScope}:${categorySelection.revision}`} config={config} variables={previewValues} initialCategory={category} preview classic />
+          <section aria-label="Stats preview" className="min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
+            <header className="min-w-0 border-b border-border px-4 py-3 @md:px-5">
+              <h3 className="break-words text-lg font-semibold">{config.title}</h3>
+              <p className="mt-0.5 break-words text-sm text-muted-foreground"><CardFormatTitle name={worldName} /></p>
+            </header>
+            <div className="min-w-0 p-4 @md:p-5">
+              <StatusView key={`${previewScope}:${categorySelection.revision}`} config={config} variables={previewValues} initialCategory={category} preview classic />
+            </div>
           </section>}
-        <details className="space-y-2 border-b border-border pb-3">
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary">Try different values</summary>
-          <StatusPreviewValues key={previewScope} variables={previewVariables} values={previewDefaults} overrides={previewOverrides} onOverridesChange={overrides => setPreviewState({ scope: previewScope, overrides })} />
-        </details>
+        <StatusPreviewValues key={previewScope} variables={previewVariables} values={previewDefaults} overrides={previewOverrides} onOverridesChange={overrides => setPreviewState({ scope: previewScope, overrides })} />
         <details className="space-y-3 border-b border-border pb-3">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary">{vn ? "Custom layout and agent" : "Ask the Studio agent"}</summary>
           {vn && <StatusDesignImport key={previewScope} root={root} variables={variables} config={config} templates={templates} worldName={worldName} previewValues={previewValues} category={category} disabled={readOnly || !!parsed.error} />}

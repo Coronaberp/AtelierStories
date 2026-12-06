@@ -43,8 +43,8 @@ One turn: the client sends a message, the server builds the prompt (system prese
 Requirements: Node.js 22 or newer, and pnpm (`corepack enable` gives you pnpm).
 
 ```
-git clone https://github.com/lovetimo0421/yumina-oss.git
-cd yumina-oss
+git clone https://github.com/Coronaberp/AtelierStories.git
+cd AtelierStories
 pnpm install
 pnpm start
 ```

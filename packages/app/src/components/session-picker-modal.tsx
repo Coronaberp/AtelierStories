@@ -1,5 +1,5 @@
 import { ModalHeader } from "./ui/modal-surface";
-import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { SessionLibrary, type SavedSession } from "@/features/sessions/session-library";
 import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { memo, useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
@@ -8,40 +8,17 @@ import {
   Loader2,
   Plus,
   X,
-  MessageSquare,
-  Clock,
-  Pencil,
-  Trash2,
-  Check,
   Globe,
 } from "lucide-react";
-import { feedback } from "@/lib/feedback";
-import { formatPlaytimeHours } from "@/lib/playtime";
-import { formatTimeAgo } from "@/lib/format-time";
 import type { LanguageVariant } from "@/lib/languages";
 import { LANGUAGE_SHORT, variantRowLabels } from "@/lib/languages";
-import { SESSION_MODAL_GROUP_CLASS } from "@/components/session-modal-styles";
 import { useSession } from "@/lib/auth-client";
 import { getCachedSessions, setCachedSessions } from "@/lib/session-picker-cache";
 import { StoryPersonaPicker } from "@/features/personas/story-persona-picker";
 import type { PersonaSelection } from "@yumina/shared";
 import { usePersonasStore } from "@/stores/personas";
-import { syncCurrentSessionName } from "@/features/sessions/session-name-sync";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
-
-interface SessionItem {
-  id: string;
-  name: string | null;
-  worldId: string;
-  worldName: string;
-  worldLanguage: string | null;
-  playtimeSeconds: number;
-  messageCount: number;
-  lastMessagePreview: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export interface SessionPickerModalProps {
   open: boolean;
@@ -56,13 +33,7 @@ export interface SessionPickerModalProps {
   };
   variants: LanguageVariant[];
   creating?: boolean;
-}
-
-function versionBadgeText(session: SessionItem, variants: LanguageVariant[]): string | null {
-  const variant = variants.find((v) => v.id === session.worldId);
-  if (!variant) return null;
-  if (variant.language && LANGUAGE_SHORT[variant.language]) return LANGUAGE_SHORT[variant.language];
-  return null;
+  startNew?: boolean;
 }
 
 function SessionPickerModalImpl({
@@ -73,11 +44,14 @@ function SessionPickerModalImpl({
   world,
   variants,
   creating,
+  startNew = false,
 }: SessionPickerModalProps) {
   const { t, i18n } = useTranslation(["chat", "common"]);
   const { t: tProfile } = useTranslation("profile");
   const contentRef = useRef<HTMLDivElement>(null);
-  const renameInputRef = useRef<HTMLInputElement>(null);
+  const [setup,setSetup] = useState(startNew);
+  const [failed,setFailed] = useState(false);
+  const request = useRef<AbortController | null>(null);
   const hasVariants = variants.length > 1;
 
   // The cached list is scoped to the signed-in user (see session-picker-cache):
@@ -91,12 +65,8 @@ function SessionPickerModalImpl({
       ? `group:${world.languageGroupId}`
       : `world:${world.id}`;
 
-  const [sessions, setSessions] = useState<SessionItem[]>([]);
-  const [loadingSessions, setLoadingSessions] = useState(false);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<SavedSession[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(true);
   const [showVersionPicker, setShowVersionPicker] = useState(false);
   const [newSessionVersionId, setNewSessionVersionId] = useState<string>(world.id);
   const [chosenPersona, setChosenPersona] = useState<{ worldId: string; selection: PersonaSelection } | null>(null);
@@ -125,6 +95,10 @@ function SessionPickerModalImpl({
       : variantsInCurrentLanguage;
 
   const fetchSessions = useCallback(async (showSpinner = true) => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setFailed(false);
     if (showSpinner) {
       setLoadingSessions(true);
     }
@@ -133,24 +107,24 @@ function SessionPickerModalImpl({
         ? `languageGroupId=${encodeURIComponent(world.languageGroupId)}`
         : `worldId=${encodeURIComponent(world.id)}`;
       const res = await fetch(`${apiBase}/api/sessions?${params}`, {
-        credentials: "include",
+        credentials: "include", signal: controller.signal,
       });
-      if (res.ok) {
-        const { data } = await res.json();
-        const nextSessions = data ?? [];
-        setCachedSessions(userId, cacheKey, nextSessions);
-        setSessions(nextSessions);
-      }
+      if (!res.ok) throw new Error();
+      const { data } = await res.json();
+      if (controller.signal.aborted) return;
+      const nextSessions = data ?? [];
+      setCachedSessions(userId, cacheKey, nextSessions);
+      setSessions(nextSessions);
     } catch {
-      // silent
+      if (!controller.signal.aborted) setFailed(true);
     } finally {
-      setLoadingSessions(false);
+      if (!controller.signal.aborted) setLoadingSessions(false);
     }
   }, [cacheKey, hasVariants, userId, world.id, world.languageGroupId]);
 
   useEffect(() => {
     if (open) {
-      const cached = getCachedSessions<SessionItem>(userId, cacheKey);
+      const cached = getCachedSessions<SavedSession>(userId, cacheKey);
       if (cached) {
         setSessions(cached);
         setLoadingSessions(false);
@@ -158,89 +132,16 @@ function SessionPickerModalImpl({
       } else {
         void fetchSessions(true);
       }
-      setRenamingId(null);
-      setConfirmDeleteId(null);
+      setSetup(startNew);
       setShowVersionPicker(false);
       setNewSessionVersionId(world.id);
       setShowAllLanguages(false);
       setChosenPersona(null);
     }
-  }, [cacheKey, open, fetchSessions, userId, world.id]);
+    return () => request.current?.abort();
+  }, [cacheKey, open, fetchSessions, userId, world.id, startNew]);
 
 
-
-  // All sessions shown — no filtering by variant
-  const sessionOrdinalMap = new Map(
-    sessions
-      .slice()
-      .sort((left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime())
-      .map((session, index) => [session.id, index + 1])
-  );
-
-  const startRename = (session: SessionItem) => {
-    setRenamingId(session.id);
-    setRenameValue(session.name ?? "");
-    setConfirmDeleteId(null);
-    window.setTimeout(() => renameInputRef.current?.select(), 0);
-  };
-
-  // Optimistic: the row shows the new name immediately, so success is silent.
-  // A failure rolls the list back, which needs a pill with the name in hand.
-  const applyRename = async (sessionId: string, trimmed: string) => {
-    setSessions((prev) =>
-      prev.map((session) =>
-        session.id === sessionId ? { ...session, name: trimmed || null } : session
-      )
-    );
-    setRenamingId(null);
-
-    try {
-      const res = await fetch(`${apiBase}/api/sessions/${sessionId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ name: trimmed }),
-      });
-      if (!res.ok) throw new Error();
-      void syncCurrentSessionName(sessionId, trimmed || null).catch(() => {});
-    } catch {
-      await fetchSessions();
-      feedback.error(t("feedback.renameFailed"), {
-        label: t("common:action.retry"),
-        onClick: () => void applyRename(sessionId, trimmed),
-      });
-    }
-  };
-
-  const submitRename = (sessionId: string) => void applyRename(sessionId, renameValue.trim().slice(0, 100));
-
-  const handleDelete = async (sessionId: string) => {
-    setDeletingId(sessionId);
-    const fail = () =>
-      feedback.error(t("feedback.sessionDeleteFailed"), {
-        label: t("common:action.retry"),
-        requireHold: true,
-        onClick: () => void handleDelete(sessionId),
-      });
-    try {
-      const res = await fetch(`${apiBase}/api/sessions/${sessionId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        fail();
-        return;
-      }
-      feedback.deleted();
-
-      setSessions((prev) => prev.filter((session) => session.id !== sessionId));
-    } catch {
-      fail();
-    } finally {
-      setDeletingId(null);
-      setConfirmDeleteId(null);
-    }
-  };
 
   const handleNewSessionClick = () => {
     if (usePersonasStore.getState().savingSelection || usePersonasStore.getState().selectionFailed) return;
@@ -261,13 +162,25 @@ function SessionPickerModalImpl({
   };
 
   if (!open) return null;
+  if (!setup && (loadingSessions || failed || sessions.length > 0)) {
+    return <SessionLibrary scope={world.name} close={onClose} rows={sessions} setRows={setSessions} loading={loadingSessions}
+      failed={failed} reload={() => void fetchSessions()} start={row => {
+        setSetup(true);
+        if (row && hasVariants) {
+          setNewSessionVersionId(row.worldId);
+          setShowVersionPicker(true);
+          setShowAllLanguages(true);
+        }
+      }} resume={onSelectSession} />;
+  }
 
   return createPortal(
     <ModalFrame onDismiss={onClose}>
-        <ModalPanel aria-label="Session picker" overlayClassName="z-[90]" className="flex flex-col gap-0 p-0 z-[90] max-w-[28rem]" ref={contentRef} tabIndex={-1} onEscapeKeyDown={event => { if (renamingId || showVersionPicker) { event.preventDefault(); if (renamingId) setRenamingId(null); else setShowVersionPicker(false); } }}>
+        <ModalPanel aria-label={t("header.newSession")} overlayClassName="z-[90]" className="flex flex-col gap-0 p-0 z-[90] max-w-[28rem]" ref={contentRef} tabIndex={-1} onEscapeKeyDown={event => { if (showVersionPicker || (setup && sessions.length)) { event.preventDefault(); if (showVersionPicker) setShowVersionPicker(false); else setSetup(false); } }}>
         <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pb-4 pt-5">
           <div>
-            <h2 data-vn-dialog-title="" className="text-[0.95rem] font-semibold text-foreground">{world.name}</h2>
+            <h2 data-vn-dialog-title="" className="text-lg font-semibold text-foreground">{t("header.newSession")}</h2>
+            <p className="text-sm text-muted-foreground">{world.name}</p>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             <button
@@ -285,160 +198,8 @@ function SessionPickerModalImpl({
         <div className="mx-5 pb-4"><StoryPersonaPicker key={pickerWorldId} worldId={pickerWorldId} value={personaSelection} onChange={setPersonaSelection} disabled={!!creating} /></div>
         <div className="mx-5 h-px bg-white/[0.06]" />
 
-        <div className="flex-1 overflow-y-auto px-3 py-3">
-          {loadingSessions ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground/30" />
-            </div>
-          ) : sessions.length > 0 ? (
-            <div className={`${SESSION_MODAL_GROUP_CLASS} space-y-1.5 p-1.5`}>
-              {sessions.map((session) => {
-                const isRenaming = renamingId === session.id;
-                const isConfirming = confirmDeleteId === session.id;
-                const isDeleting = deletingId === session.id;
-                const displayName =
-                  session.name?.trim() || `Session ${sessionOrdinalMap.get(session.id) ?? 1}`;
-                const badge = hasVariants ? versionBadgeText(session, variants) : null;
-
-                if (isRenaming) {
-                  return (
-                    <div
-                      key={session.id}
-                      className="rounded-xl border border-primary/20 bg-primary/[0.03] px-3.5 py-3"
-                    >
-                      <div className="flex items-center gap-2">
-                        <input
-                          ref={renameInputRef}
-                          value={renameValue}
-                          onChange={(event) => setRenameValue(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                            if (event.key === "Enter") submitRename(session.id);
-                            if (event.key === "Escape") setRenamingId(null);
-                          }}
-                          maxLength={100}
-                          placeholder={t("header.sessionName")}
-                          className="h-8 flex-1 rounded-lg border border-white/[0.08] bg-black/20 px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/30 focus:border-primary/40"
-                        />
-                        <button
-                          onClick={() => submitRename(session.id)}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors hover:bg-primary/20"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setRenamingId(null)}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] text-muted-foreground transition-colors hover:bg-white/[0.08]"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div
-                    key={session.id}
-                    className={`group rounded-xl border border-transparent px-3.5 py-3 transition-all hover:border-white/[0.06] hover:bg-white/[0.02] ${
-                      !isConfirming ? "cursor-pointer" : ""
-                    }`}
-                    onClick={() => {
-                      if (!isConfirming) onSelectSession(session.id);
-                    }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground/90">
-                        {displayName}
-                      </span>
-                      {badge && (
-                        <span className="shrink-0 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground/60">
-                          {badge}
-                        </span>
-                      )}
-                      <div
-                        className="session-row-actions touch-reveal flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => startRename(session)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-white/[0.06] hover:text-foreground"
-                          title={t("header.renameSession")}
-                          aria-label={t("header.renameSession")}
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(session.id)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
-                          title={t("header.deleteSession")}
-                          aria-label={t("header.deleteSession")}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground/35">
-                      <span className="flex items-center gap-1">
-                        <MessageSquare className="h-3 w-3" />
-                        {session.messageCount}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {formatPlaytimeHours(session.playtimeSeconds)} played
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {formatTimeAgo(session.updatedAt, i18n.language)}
-                      </span>
-                    </div>
-                    {session.lastMessagePreview && (
-                      <p className="mt-1 truncate text-xs text-muted-foreground/25 italic">
-                        {session.lastMessagePreview}
-                      </p>
-                    )}
-
-                    {isConfirming && (
-                      <div
-                        className="mt-2.5 flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/[0.04] px-3 py-2"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <span className="flex-1 text-xs text-destructive/80">
-                          {t("header.deleteConfirm")}
-                        </span>
-                        <HoldToConfirm
-                          onClick={() => void handleDelete(session.id)}
-                          disabled={isDeleting}
-                          aria-busy={isDeleting}
-                          className="rounded-lg bg-destructive px-3 py-1 text-xs font-medium text-destructive-foreground transition-colors hover:bg-destructive/90 disabled:opacity-50"
-                        >
-                          {t("header.deleteSession")}
-                        </HoldToConfirm>
-                        <button
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg bg-white/[0.06] px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/[0.1]"
-                        >
-                          {t("header.no")}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center py-12 text-muted-foreground/30">
-              <MessageSquare className="mb-2 h-8 w-8" />
-              <p className="text-sm">{t("header.noSessions")}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="mx-5 h-px bg-white/[0.06]" />
         <div className="px-4 py-3.5">
+          {setup && sessions.length > 0 && <button type="button" className="sl-control mb-3" onClick={() => setSetup(false)}>{t("library.back")}</button>}
           {/* Inline version picker — expands above the button */}
           {showVersionPicker && hasVariants && (
             <div className="mb-3 space-y-1">

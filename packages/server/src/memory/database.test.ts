@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createMemoryDatabase } from "./database.js";
 test("independent memory DB persists and transactions roll back", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "yumina-memory-"));
+  const root = await mkdtemp(join(tmpdir(), "yumina-memory-"));
+  const dir = join(root, "fresh-install", "memory");
   try {
     let db = await createMemoryDatabase({ dataDir: dir });
     await db.query("CREATE TABLE persistence(value integer)");
@@ -23,7 +24,7 @@ test("independent memory DB persists and transactions roll back", async () => {
     ]);
     await db.close();
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
   }
 });
 test("nested transactions roll back only savepoint then outer failure rolls back all", async () => {

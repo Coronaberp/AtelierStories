@@ -1,3 +1,6 @@
+import { Image as PortraitImage } from "@radix-ui/react-avatar";
+import { resolveImageUrl } from "@/lib/asset-url";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Select } from "@/components/ui/select";
 import { LoreMemoryFields } from "../components/lore-memory-fields";
@@ -2101,6 +2104,12 @@ const SortableEntryCard = memo(function SortableEntryCard({
           bundleColor && !isActive && cn("border-l-2", bundleColor.border)
         )}
       >
+        {entry.role === "character" && entry.portrait && (
+          <Avatar aria-hidden="true" className="h-7 w-7 rounded-lg">
+            <PortraitImage src={resolveImageUrl(entry.portrait)} alt="" draggable={false} className="h-full w-full object-cover" />
+            <AvatarFallback className="rounded-lg text-xs">{entry.name.trim().slice(0, 1)}</AvatarFallback>
+          </Avatar>
+        )}
         {isEditing ? (
           <input
             ref={inputRef}

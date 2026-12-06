@@ -1,6 +1,8 @@
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite/vector";
 import pg from "pg";
+import { mkdir } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import type { MemoryDatabase } from "./types.js";
 export interface MemoryDatabaseOptions {
   url?: string;
@@ -45,7 +47,10 @@ export async function createMemoryDatabase(
     });
     return wrap(pool);
   }
-  const lite = new PGlite(options.dataDir ?? "memory://", {
+  const dataDir = options.dataDir ?? "memory://";
+  // PGlite creates the database directory itself, but its parent may be new.
+  if (!dataDir.includes("://")) await mkdir(dirname(resolve(dataDir)), { recursive: true });
+  const lite = new PGlite(dataDir, {
     extensions: { vector },
   });
   await lite.waitReady;

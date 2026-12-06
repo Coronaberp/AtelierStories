@@ -36,7 +36,7 @@ readline.createInterface({input:process.stdin}).on('line', line => {
   send({id:msg.id,result:{}});
  }
  if(msg.method==='account/read') send({id:msg.id,result:{account:{type:mode==='auth'?'apiKey':'chatgpt'}}});
- if(msg.method==='config/read') send({id:msg.id,result:{config:{mcp_servers:{inherited:{enabled:true}},plugins:{'test@local':{enabled:true}}}}});
+ if(msg.method==='config/read') send({id:msg.id,result:{config:{mcp_servers:{inherited:{enabled:true},openai_search:{enabled:true}},plugins:{'test@local':{enabled:true}}}}});
  if(msg.method==='model/list') send({id:msg.id,result:{data:[{id:'gpt-6.2-astra',model:'gpt-6.2-astra',supportedReasoningEfforts:[{reasoningEffort:'max'},{reasoningEffort:'low'}]},{id:'gpt-6.1-sol',model:'gpt-6.1-sol',supportedReasoningEfforts:[{reasoningEffort:'xhigh'}]}]}});
  if(msg.method==='modelProvider/capabilities/read') send({id:msg.id,result:{imageGeneration:mode!=='image-unsupported'}});
  if(msg.method==='thread/start') {
@@ -46,7 +46,7 @@ readline.createInterface({input:process.stdin}).on('line', line => {
    if(imageEnabled&&(mode==='image-nsfw'||mode==='image-reference-nsfw')){send({id:msg.id,error:{message:'Image provider called for NSFW'}});return;}
    send({id:msg.id,result:{thread:{id:'thread-test'},model:'gpt-6.1-sol'}});return;
   }
-  if(p.model!=='gpt-6.2-astra'||p.allowProviderModelFallback!==false||!p.ephemeral||p.sandbox!=='read-only'||p.config.features.shell_tool!==false||p.config.features.image_generation!==false||p.config.mcp_servers.inherited.enabled!==false||p.config.plugins['test@local'].enabled!==false) {
+  if(p.model!=='gpt-6.2-astra'||p.allowProviderModelFallback!==false||!p.ephemeral||p.sandbox!=='read-only'||p.config.features.shell_tool!==false||p.config.web_search!=='live'||p.config.mcp_servers.openai_search.enabled_tools.join(',')!=='openai_web_search'||p.config.features.image_generation!==false||p.config.mcp_servers.inherited.enabled!==false||p.config.plugins['test@local'].enabled!==false) {
    send({id:msg.id,error:{message:'Unsafe or incorrect thread configuration'}});return;
   }
   send({id:msg.id,result:{thread:{id:'thread-test'},model:'gpt-6.2-astra'}});

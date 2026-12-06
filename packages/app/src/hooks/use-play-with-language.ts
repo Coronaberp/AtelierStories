@@ -48,6 +48,7 @@ interface UsePlayWithLanguageOptions {
 }
 
 interface PlaySessionPickerState {
+  startNew: boolean;
   feedOrigin: FeedOrigin | null;
   open: boolean;
   variants: LanguageVariant[];
@@ -62,6 +63,7 @@ interface PlaySessionPickerState {
 }
 
 const initialPickerState: PlaySessionPickerState = {
+  startNew: false,
   feedOrigin: null,
   open: false,
   variants: [],
@@ -131,6 +133,7 @@ async function fetchContextRequirement(worldId: string): Promise<WorldContextReq
 
 export function PlaySessionPickerHost() {
   const open = usePlaySessionPickerStore((state) => state.open);
+  const startNew = usePlaySessionPickerStore(state => state.startNew);
   const variants = usePlaySessionPickerStore((state) => state.variants);
   const pendingWorld = usePlaySessionPickerStore((state) => state.pendingWorld);
   const creating = usePlaySessionPickerStore((state) => state.creating);
@@ -249,6 +252,7 @@ export function PlaySessionPickerHost() {
   return createElement(SessionPickerModal, {
     open,
     onClose: handleClose,
+    startNew,
     onSelectSession: handleSelectSession,
     onCreateSession: handleCreateSession,
     world: pendingWorld,
@@ -279,7 +283,7 @@ export function usePlayWithLanguage(options: UsePlayWithLanguageOptions) {
   }, []);
 
   const handlePlay = useCallback(
-    (world: PlayableWorld, feedOrigin?: FeedOrigin | null): Promise<void> => {
+    (world: PlayableWorld, feedOrigin?: FeedOrigin | null, startNew = false): Promise<void> => {
       if (loading) return Promise.resolve();
       const origin = feedOrigin ? Object.freeze({ ...feedOrigin, worldId: feedOrigin.worldId ?? world.id }) : null;
       const attribution = discoveryAttribution(origin);
@@ -344,6 +348,7 @@ export function usePlayWithLanguage(options: UsePlayWithLanguageOptions) {
         }
 
         resetPickerState({
+          startNew,
           feedOrigin: origin,
           pendingWorld: world,
           onNavigate,

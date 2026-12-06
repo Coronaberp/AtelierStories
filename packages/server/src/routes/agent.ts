@@ -826,7 +826,7 @@ agentRoutes.post("/:worldId/agent/approve", async (c) => {
         && (JSON.stringify(world) !== approveOriginalSchema || workingThumbnailUrl !== approveMaterial.thumbnailUrl)) {
         try {
           await db.update(agentRuns).set({
-            context: sql`jsonb_set(COALESCE(${agentRuns.context}, '{}'::jsonb), '{studioAppliedChanges}', 'true'::jsonb, true)`,
+            context: sql`COALESCE(${agentRuns.context}, '{}'::jsonb) || ${JSON.stringify({studioAppliedChanges: true, studioAppliedRevision: crypto.randomUUID()})}::jsonb`,
           }).where(and(eq(agentRuns.id, run.id), eq(agentRuns.userId, currentUser.id), eq(agentRuns.worldId, worldId)));
         } catch (markerErr) { console.error("[Agent] Applied-change marker failed:", markerErr instanceof Error ? markerErr.message : markerErr); }
       }
@@ -964,6 +964,7 @@ agentRoutes.post("/:worldId/agent/generate-image", async (c) => {
     runId: string;
     toolCallId?: string;
     approved: boolean;
+    imageWorkflow?: "anima" | "krea" | "codex";
     prompt?: string;
     aspectRatio?: string;
     batchSize?: number;
@@ -1038,8 +1039,21 @@ agentRoutes.post("/:worldId/agent/generate-image", async (c) => {
     return c.json({ error: "This run is not waiting for an image confirmation", code: "NOT_IMAGE_PROPOSAL" }, 409);
   }
   const original = normalizeImageProposal(parseToolArgs(call.function.arguments));
+  let selection = {};
+  if (body.approved && body.imageWorkflow !== undefined && original) {
+    const chosen = body.imageWorkflow;
+    const route = resolveStudioImageRoute({ ...original, imageWorkflow: chosen },
+      await getStudioImageGenerationStatus(currentUser.id), original.referenceImages?.length ?? 0, original.imageKind ?? "image", false);
+    if (!original.source || !["codex", "krea", "anima"].includes(chosen) || route.error || route.workflow !== chosen) {
+      await db.update(agentRuns).set({ status: "awaiting_approval", updatedAt: new Date() }).where(eq(agentRuns.id, run.id));
+      return c.json({ error: route.error ?? "This generator is unavailable for this image." }, 400);
+    }
+    selection = { source: route.source, imageWorkflow: chosen, animaEnabled: chosen === "anima",
+      model: chosen === "codex" ? CODEX_IMAGE_LABEL : chosen === "anima" ? "ComfyUI · Anima" : "ComfyUI · Krea" };
+  }
   const proposal = normalizeImageProposal({
     ...original,
+    ...selection,
     prompt: body.prompt ?? original?.prompt,
     aspectRatio: body.aspectRatio ?? original?.aspectRatio,
     batchSize: body.batchSize ?? original?.batchSize,
@@ -1523,6 +1537,7 @@ agentRoutes.get("/:worldId/agent/status", async (c) => {
       model: run.model,
       conversationId: run.conversationId,
       task: readStudioTask(run.context),
+      appliedRevision: run.context?.studioAppliedRevision ?? null,
       taskResumedBy: run.context?.studioTaskResumedBy ?? null,
       status: run.status,
       iteration: run.iteration,
@@ -2048,7 +2063,7 @@ export async function runAgentLoop(params: AgentLoopParams, stream: {
       cachedSystemPrompt = null;
     };
     const markStudioChangesApplied = async () => db.update(agentRuns).set({
-      context: sql`jsonb_set(COALESCE(${agentRuns.context}, '{}'::jsonb), '{studioAppliedChanges}', 'true'::jsonb, true)`,
+      context: sql`COALESCE(${agentRuns.context}, '{}'::jsonb) || ${JSON.stringify({studioAppliedChanges: true, studioAppliedRevision: crypto.randomUUID()})}::jsonb`,
     }).where(and(eq(agentRuns.id, runId), eq(agentRuns.userId, userId)));
     const evaluateSavedAcceptance = async () => {
       const [savedRun] = await db.select({ context: agentRuns.context }).from(agentRuns).where(ownedRunWhere()).limit(1);
@@ -3329,60 +3344,11 @@ export async function runAgentLoop(params: AgentLoopParams, stream: {
           return;
         }
 
-        // Configured images start automatically as cancellable background jobs.
-        // The platform confirmation path remains available for its paid cards.
+        // Every generation is proposed individually before provider submission.
         const imageCall = controlCalls.find((tc) => tc.function.name === IMAGE_TOOL_NAME);
         if (imageCall) {
           const raw = parseToolArgs(imageCall.function.arguments);
           const personal = await getStudioImageGenerationStatus(userId);
-          const parallelCalls = controlCalls.filter(call => call.function.name === IMAGE_TOOL_NAME);
-          if (parallelCalls.length > 1 && parallelCalls.length === toolCalls.length) {
-            const results: ToolResult[] = [];
-            let firstCard = true;
-            for (const call of parallelCalls) {
-              if (controller.signal.aborted) break;
-              try {
-                const input = parseToolArgs(call.function.arguments);
-                const intent = [latestStudioUserText(messages), input.purpose, input.prompt].filter(value => typeof value === "string").join("\n");
-                const autoContext = await resolveAutomaticStudioImageContext(userId, params.worldId, world, intent, input);
-                const refs = mergeStudioImageReferences(latestStudioImageReferences(userId, messages),
-                  await resolveStudioAssetReferences(userId, params.worldId, input.referenceAssetRefs), autoContext.referenceImages);
-                const imageKind = input.imageKind === "background" || input.imageKind === "image" || input.imageKind === "sprite"
-                  ? input.imageKind : autoContext.target?.kind === "background" ? "background" : "sprite";
-                const imageRoute = resolveStudioImageRoute(input, personal, refs.length, imageKind, isSmartGenerationEnabled());
-                const parallelSource = imageRoute.source;
-                const parallelProposal = normalizeImageProposal({ ...input, imageKind, outfitInstructions: autoContext.outfitInstructions, target: autoContext.target, referenceImages: refs,
-                  ...imageRoute, imageWorkflow: imageRoute.workflow,
-                  ...(autoContext.target ? { target: autoContext.target } : {}), ...(autoContext.styleInstructions ? { styleInstructions: autoContext.styleInstructions } : {}),
-                  ...(autoContext.unassignedReason ? { unassignedReason: autoContext.unassignedReason } : {}), ...(parallelSource ? { source: parallelSource,
-                  model: imageRoute.workflow === "krea" ? "Krea2-Anime v2.0 INT4 · local" : parallelSource === "codex" ? CODEX_IMAGE_LABEL : parallelSource === "forgeneo" ? (personal.configs.forgeneo.model || "Forge Neo") : "ComfyUI" } : {}) });
-                if (imageRoute.error) throw new Error(imageRoute.error);
-                if (!parallelProposal?.source || !personal.configs[parallelProposal.source].configured) throw new Error("Parallel images require an enabled Codex, ComfyUI or Forge Neo connection and a non-empty prompt.");
-                if (refs.length && parallelProposal.source !== "codex" && parallelProposal.imageWorkflow !== "anima" && parallelProposal.imageWorkflow !== "krea") throw new Error("These references require local Anima, local Krea, or Codex. No image was generated without its references.");
-                const job = await configuredImageJobs.submit({ userId, worldId: params.worldId, runId, callId: call.id, proposal: parallelProposal });
-                anyToolExecuted = true;
-                if (firstCard) await commitTextTurn(iteration, textContent, { lane: "step", allowEmpty: true });
-                await safeSend("image_proposal", JSON.stringify({ runId, toolCallId: call.id, textContent: firstCard ? textContent : "",
-                  ...parallelProposal, unitMushies: 0, estimatedMushies: 0, status: "generating", jobStatus: job.status, jobId: job.jobId,
-                  referenceEditable: job.referenceEditable, referencePrepareUntil: job.referencePrepareUntil,
-                  animaEnabled: job.animaEnabled, animaModel: job.animaModel, animaModelEditable: job.animaModelEditable,
-                  imageWorkflow: job.imageWorkflow, contentRating: job.contentRating, workflowOptions: job.workflowOptions,
-                  workflowEditable: job.workflowEditable, generationOptionsEditable: job.generationOptionsEditable,
-                  seedMode: job.seedMode, seed: job.seed, cfg: job.cfg, steps: job.steps,
-                  progressPhase: job.progressPhase, progressPercent: job.progressPercent, elapsed: job.elapsed }));
-                firstCard = false;
-                results.push({ tool_call_id: call.id, name: IMAGE_TOOL_NAME, status: "success", result: { ...job,
-                  help: "This independent image job is queued. Up to four Codex images draw concurrently in separate sessions. Continue other work; the creator can cancel each image separately. Do not regenerate or repeatedly poll." } });
-              } catch (error) {
-                results.push({ tool_call_id: call.id, name: IMAGE_TOOL_NAME, status: "error", result: null,
-                  error: error instanceof Error ? error.message : "The image could not be queued." });
-              }
-            }
-            messages = [...messages, assistantToolCallMessage(textContent, parallelCalls, reasoningContent), ...buildToolResultMessages(results)];
-            await traceResults(parallelCalls, results);
-            await finishCreditIteration(messages, iteration + 1);
-            iteration++;lastTextContent = textContent;continue;
-          }
           let referenceImages: Awaited<ReturnType<typeof latestStudioImageReferences>> = [];
           let referenceError: string | undefined;
           let autoContext: Awaited<ReturnType<typeof resolveAutomaticStudioImageContext>> | undefined;
@@ -3428,35 +3394,9 @@ export async function runAgentLoop(params: AgentLoopParams, stream: {
           // card quotes what pressing Generate will cost.
           const unitMushies = proposal.source ? 0 : estimates[proposal.model] ?? estimates[SMART_IMAGE_MODEL] ?? 0;
           const estimatedMushies = Math.ceil(unitMushies * proposal.batchSize * 10) / 10;
-          if (proposal.source) {
-            let job: Awaited<ReturnType<typeof configuredImageJobs.submit>>;
-            try {
-              job = await configuredImageJobs.submit({ userId, worldId: params.worldId, runId, callId: imageCall.id, proposal });
-            } catch (error) {
-              messages = [...messages, assistantToolCallMessage(textContent, [imageCall], reasoningContent),
-                ...imageToolMessages(imageCall, { status: "error", result: null, error: error instanceof Error ? error.message : "Image queue unavailable" })];
-              await finishCreditIteration(messages, iteration + 1);iteration++;continue;
-            }
-            anyToolExecuted = true;
-            await commitTextTurn(iteration, textContent, { lane: "step", allowEmpty: true });
-            await safeSend("image_proposal", JSON.stringify({ runId, toolCallId: imageCall.id, textContent,
-              ...proposal, unitMushies, estimatedMushies, status: "generating", jobStatus: job.status, jobId: job.jobId,
-              referenceEditable: job.referenceEditable, referencePrepareUntil: job.referencePrepareUntil,
-              animaEnabled: job.animaEnabled, animaModel: job.animaModel, animaModelEditable: job.animaModelEditable,
-              imageWorkflow: job.imageWorkflow, contentRating: job.contentRating, workflowOptions: job.workflowOptions,
-              workflowEditable: job.workflowEditable, generationOptionsEditable: job.generationOptionsEditable,
-              seedMode: job.seedMode, seed: job.seed, cfg: job.cfg, steps: job.steps,
-              progressPhase: job.progressPhase, progressPercent: job.progressPercent, elapsed: job.elapsed }));
-            messages = [...messages, assistantToolCallMessage(textContent, [imageCall], reasoningContent),
-              ...imageToolMessages(imageCall, { status: "success", result: { ...job,
-                help: "Image generation has been queued automatically in the background, including its safety check. The creator can cancel it on the image card. Continue independent work; completed refs arrive in background status. Do not repeatedly poll, regenerate, or claim it finished before success." } })];
-            await traceResults([imageCall], [{ tool_call_id: imageCall.id, name: IMAGE_TOOL_NAME, status: "success", result: job }]);
-            await finishCreditIteration(messages, iteration + 1);
-            iteration++;lastTextContent = textContent;continue;
-          }
           console.log(`[Agent] Iteration ${iteration}: generate_image proposed (${proposal.aspectRatio} ×${proposal.batchSize}, est. ${estimatedMushies}) — awaiting creator.`);
           // The assistant's own words stay a real turn; the card renders beneath them.
-          await commitTextTurn(iteration, textContent, { lane: "answer" });
+          await commitTextTurn(iteration, textContent, { lane: "answer", allowEmpty: true });
           // Hand off to approval and release the claim in the same transaction.
           await finalizeRun({
             status: "awaiting_approval",
@@ -3963,6 +3903,7 @@ export async function runAgentLoop(params: AgentLoopParams, stream: {
               catch (markerErr) { console.error("[Agent] Applied-change marker failed:", markerErr instanceof Error ? markerErr.message : markerErr); }
             }
 
+            if (saved && task && schemaChanged) { verifyTask(world); await saveTask(); }
             if (saved) await safeSend("applied", JSON.stringify({
               changes: 1,
               autoExecuted: true,

@@ -350,7 +350,7 @@ export function StoryhavenMemoryInspector({
   };
 
   const renderNumberSetting = (field: typeof NUMBER_SETTINGS[number]) => (
-    <label key={field.key} className="space-y-1.5 text-xs">
+    <label key={field.key} className="memory-setting-field">
       <span>{tt(field.en, field.zh)}</span>
       <input disabled={!!busy} type="number" className={inputClass} value={settings[field.key] === undefined ? "" : String(settings[field.key])} min={field.min} max={field.max} step={field.step ?? 1} onChange={event => changeSetting(field.key, event.target.value === "" ? "" : Number(event.target.value))} />
     </label>
@@ -1030,7 +1030,7 @@ export function StoryhavenMemoryInspector({
         </summary>
         <div className="mt-4 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2" data-memory-basic-settings="true">
-            <label className="space-y-1.5 text-xs">
+            <label className="memory-setting-field">
               <span>{tt("Memory language", "记忆语言")}</span>
               <input className={inputClass} disabled={!!busy} value={text(settings.language)} onChange={event => changeSetting("language", event.target.value)} placeholder={tt("English, Chinese…", "英语、中文…")} />
             </label>
@@ -1046,30 +1046,28 @@ export function StoryhavenMemoryInspector({
             <summary className="cursor-pointer text-xs font-semibold text-white/80">{tt("Advanced", "高级")}</summary>
             <div className="mt-4 space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5 text-xs">
+                <div className="memory-setting-field">
                   <span>{tt("Memory system", "记忆系统")}</span>
                   <MemorySelect value={backend} disabled={!!busy || !status} onValueChange={value => switchBackend(value as StoryhavenMemoryStatus["backend"])} label={tt("Memory system", "记忆系统")} options={[{ value: "legacy", label: tt("Legacy memory", "传统记忆") }, { value: "storyhaven", label: tt("StoryHaven facts and lore", "StoryHaven 事实与设定"), disabled: !activeProfile }]} />
-                </label>
-                <label className="space-y-1.5 text-xs">
+                </div>
+                <label className="memory-setting-field">
                   <span>{tt("Extraction model", "提取模型")}</span>
                   <input className={inputClass} disabled={!!busy} value={text(settings.model)} onChange={event => changeSetting("model", event.target.value)} placeholder={tt("Use the current story model", "使用当前故事模型")} />
                 </label>
                 {NUMBER_SETTINGS.filter(field => !["memoryBudgetTokens", "batchSize"].includes(field.key)).map(renderNumberSetting)}
               </div>
-          <label className="flex items-center gap-2 text-xs">
-            <Checkbox
-              
-              className="size-4 accent-primary"
-              disabled={!!busy}
-              checked={settings.clusterMultiThread === true}
-              onCheckedChange={(checked) =>
-                changeSetting("clusterMultiThread", (checked === true))}
-            />
-            {tt(
-              "Keep separate summaries for different story threads",
-              "为不同故事线保留独立摘要",
-            )}
-          </label>
+              <label className="flex min-h-8 items-center gap-2 text-xs">
+                <Checkbox
+                  className="size-4 shrink-0 accent-primary"
+                  disabled={!!busy}
+                  checked={settings.clusterMultiThread === true}
+                  onCheckedChange={checked => changeSetting("clusterMultiThread", checked === true)}
+                />
+                {tt(
+                  "Keep separate summaries for different story threads",
+                  "为不同故事线保留独立摘要",
+                )}
+              </label>
               {status?.profile && <p className="text-[11px] text-white/40">{status.profile.configurationSource === "admin" && <>{tt("Admin default", "管理员默认配置")} · </>}{status.profile.model} · {status.profile.dimensions} {tt("dimensions", "维度")}</p>}
               {maintenanceControls}
               <p className="text-[11px] leading-relaxed text-white/40">{tt("Changing the memory system preserves your existing notes. Rebuild to learn from the surviving story history.", "切换记忆系统会保留现有笔记。重建记忆可从保留的故事历史中重新学习。")}</p>

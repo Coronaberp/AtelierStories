@@ -52,6 +52,10 @@
     "recoverDraftAction": "Recuperar"
   },
   "sections": {
+    "mechanics": "Mecánicas",
+    "presentation": "Presentación",
+    "cardDetails": "Detalles de la tarjeta",
+    "narratives": "Narrativas",
     "firstMessage": "Primer mensaje",
     "lorebook": "Lorebook",
     "variables": "Variables",
@@ -64,6 +68,28 @@
     "aiGeneration": "Generación IA",
     "routes": "Routes",
     "endings": "Endings"
+  },
+  "authoringGroups": {
+    "variableList": "Lista de variables",
+    "behaviorLinks": "Comportamientos vinculados",
+    "variableLinks": "Variables vinculadas",
+    "emptyBehaviors": "Los comportamientos aparecen aquí cuando usan esta variable.",
+    "emptyVariables": "Las variables aparecen aquí cuando este comportamiento las usa.",
+    "disabled": "Desactivado",
+    "readsAndWrites": "Lee y escribe",
+    "reads": "Lee",
+    "writes": "Escribe",
+    "showFewer": "Mostrar menos",
+    "showMore": "Mostrar {{count}} más",
+    "reference": {
+      "trigger": "Disparador",
+      "condition": "Condición",
+      "stop": "Condición de parada",
+      "operand": "Valor de origen",
+      "effect": "Efecto",
+      "activation": "Activación",
+      "progression": "Progresión"
+    }
   },
   "firstMessage": {
     "nameLabel": "Nombre del saludo",
@@ -1009,6 +1035,17 @@
       "outputLanguageHint": "Idioma de las respuestas y resúmenes de Little Idot. Se aplica desde la próxima respuesta.",
       "languageSaveFailed": "No se pudo guardar el idioma de respuesta. Inténtalo de nuevo.",
       "conversations": "Conversaciones",
+      "messageIdot": "Escribe a Little Idot…",
+      "chatSettings": "Ajustes del chat",
+      "you": "Tú",
+      "startPrompt": "¿En qué te gustaría trabajar?",
+      "reviewOpening": "Revisar el inicio",
+      "reviewOpeningPrompt": "Lee el inicio de esta ficha. ¿Qué entenderá el jugador y qué podría confundirlo?",
+      "findLooseEnds": "Buscar cabos sueltos",
+      "findLooseEndsPrompt": "Busca cabos sueltos en la historia de esta ficha e indica qué pasajes debería revisar.",
+      "taskStepLimit": "Límite de pasos por tarea",
+      "noStepLimit": "Sin límite",
+      "stepLimitHint": "Al alcanzar el límite, se pausa la tarea y se guarda la lista de pasos.",
       "newConversation": "Nueva conversación",
       "clearChat": "Limpiar chat",
       "messages_one": "{{count}} mensaje",

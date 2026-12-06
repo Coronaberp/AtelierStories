@@ -1,3 +1,6 @@
+import { Image as PortraitImage } from "@radix-ui/react-avatar";
+import { resolveImageUrl } from "@/lib/asset-url";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { ImageImportDialog, type ImageImportContext } from "@/components/image-import-dialog";
 import { useSession } from "@/lib/auth-client";
@@ -1016,9 +1019,10 @@ function CharactersSection() {
                 className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent/30"
               >
                 <GripVertical className="h-3.5 w-3.5 text-muted-foreground/30" />
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-fuchsia-500/15 text-xs font-bold text-fuchsia-300">
-                  {idx + 1}
-                </div>
+                <Avatar aria-hidden="true" className="h-7 w-7 rounded-lg">
+                  {c.portrait && <PortraitImage src={resolveImageUrl(c.portrait)} alt="" draggable={false} className="h-full w-full object-cover" />}
+                  <AvatarFallback className="rounded-lg bg-fuchsia-500/15 text-xs font-bold text-fuchsia-300">{idx + 1}</AvatarFallback>
+                </Avatar>
                 <span className="flex-1 truncate text-sm font-semibold">
                   {c.name || (
                     <span className="text-muted-foreground/50">

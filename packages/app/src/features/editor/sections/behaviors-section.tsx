@@ -1,6 +1,6 @@
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, type ReactNode } from "react";
 import {
   Plus,
   Trash2,
@@ -279,7 +279,17 @@ function describeWhen(reaction: Reaction, t: TFn): string {
 // Main component
 // ══════════════════════════════════════════════
 
-export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolean; mobileListMode?: boolean } = {}) {
+interface BehaviorsSectionProps {
+  compact?: boolean;
+  mobileListMode?: boolean;
+  initialBehaviorId?: string | null;
+  onBehaviorSelect?: (id: string | null) => void;
+  renderDependencyLinks?: (behavior: Reaction) => ReactNode;
+}
+
+export function BehaviorsSection({
+  compact, mobileListMode, initialBehaviorId, onBehaviorSelect, renderDependencyLinks,
+}: BehaviorsSectionProps = {}) {
   const { t } = useTranslation("editor");
   const worldDraft = useEditorStore(s => s.worldDraft);
   const addReaction = useEditorStore(s => s.addReaction);
@@ -290,6 +300,8 @@ export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolea
   // see content immediately. Mobile back button sets this to null and we respect
   // that — see effectiveSelectedId below.
   const [selectedId, setSelectedId] = useState<string | null>(() => {
+    if (initialBehaviorId === null) return null;
+    if (initialBehaviorId && editableBehaviors(worldDraft).some(behavior => behavior.id === initialBehaviorId)) return initialBehaviorId;
     if (mobileListMode) return null;
     return editableBehaviors(worldDraft)[0]?.id ?? null;
   });
@@ -320,6 +332,7 @@ export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolea
   }, [selectedId, reactions]);
 
   const selected = reactions.find((r) => r.id === effectiveSelectedId);
+  useEffect(() => onBehaviorSelect?.(effectiveSelectedId), [onBehaviorSelect, effectiveSelectedId]);
 
   // Hide engine-managed vars (e.g. random-pick cooldown history) from every
   // picker — the creator never targets them by hand.
@@ -364,6 +377,7 @@ export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolea
             <button
               onClick={handleAdd}
               data-tour="behaviors-add"
+              data-editor-control="mutate"
               className="flex items-center gap-2 rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_0_15px_hsl(var(--primary)/0.3)] transition-colors hover:bg-primary/90"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -388,7 +402,7 @@ export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolea
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/40" />
                 <input
-                  type="text"
+                  type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("behaviors.searchPlaceholder")}
@@ -397,6 +411,8 @@ export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolea
               </div>
               {compact && (
                 <button
+                  aria-label={t("behaviors.addBehavior")}
+                  data-editor-control="mutate"
                   onClick={handleAdd}
                   className="flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                 >
@@ -504,6 +520,8 @@ export function BehaviorsSection({ compact, mobileListMode }: { compact?: boolea
                     {t("behaviors.delete")}
                   </EditorDeleteControl>
                 </div>
+
+                {renderDependencyLinks?.(selected)}
 
                 {/* Name */}
                 <div className="space-y-1.5">

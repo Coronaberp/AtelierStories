@@ -1,23 +1,21 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useChatStore } from "@/stores/chat";
 import {
   ArrowLeft,
   BookOpen,
+  Library,
   PanelRight,
   Undo2,
   MoreHorizontal,
   Maximize,
   Minimize,
-  GitBranch,
-  X,
   Download,
   CodeXml,
 } from "lucide-react";
 import { PlayZoomControl } from "./play-zoom-control";
 import { TipButton } from "@/edition/slots";
 import { useFeature } from "@/edition/edition";
-import { BranchPopover } from "./branch-popover";
 import { useImmersiveMode } from "@/hooks/use-fullscreen";
 import { isTouchDevice } from "@/hooks/use-touch-device";
 import { useUiStore } from "@/stores/ui";
@@ -33,7 +31,6 @@ import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { confirmAction } from "@/components/ui/global-confirm-dialog";
 import { safeParseWorldDef } from "@/lib/utils";
 import { useOpenWorldPreview } from "@/edition/slots";
-import { useStoryNavigation } from "@/hooks/use-story-navigation";
 
 
 interface SessionHeaderProps {
@@ -55,34 +52,11 @@ export function SessionHeader({
   const isStreaming = useChatStore(s => s.isStreaming);
   const streamStartTime = useChatStore(s => s.streamStartTime);
   const revertLastExchange = useChatStore(s => s.revertLastExchange);
-  const branchFromMessage = useChatStore(s => s.branchFromMessage);
-  const openSessionManager = useUiStore(s => s.openSessionManager);
-  const navigateToStory = useStoryNavigation();
   const { openWorldPreview } = useOpenWorldPreview(session?.id);
   const billingEnabled = useFeature("billing");
   const hubEnabled = useFeature("hub");
-  const branchRequestInFlightRef = useRef(false);
-  const [branching, setBranching] = useState(false);
 
   const { isImmersive, toggle: toggleImmersive } = useImmersiveMode();
-
-  const handleBranchFromLatest = async () => {
-    if (messages.length === 0 || isStreaming || branchRequestInFlightRef.current) return;
-    const latest = messages[messages.length - 1]!;
-    branchRequestInFlightRef.current = true;
-    setBranching(true);
-    try {
-      const newSessionId = await branchFromMessage(latest.id);
-      if (newSessionId) {
-        navigateToStory(newSessionId);
-      }
-      // A null id means the store already showed the failure pill — one pill
-      // per failure, so nothing more happens here.
-    } finally {
-      branchRequestInFlightRef.current = false;
-      setBranching(false);
-    }
-  };
 
   const handleOpenCardOverview = () => {
     if (session?.worldId) {
@@ -143,6 +117,7 @@ export function SessionHeader({
           )}
 
           <PlayZoomControl />
+          <button className="play-header-action-button rounded-md" disabled={isStreaming} title={t("library.title")} onClick={() => useUiStore.getState().openSessionManager()}><Library className="size-4" /></button>
 
           {billingEnabled && (
           <TipButton
@@ -173,13 +148,6 @@ export function SessionHeader({
           >
             <Undo2 className="h-4 w-4" />
           </HoldToConfirm>
-
-          <BranchPopover
-            sessionId={session.id}
-            canBranchFromLatest={!isStreaming && messages.length > 0 && !branching}
-            onBranchFromLatest={handleBranchFromLatest}
-            onOpenManager={openSessionManager}
-          />
 
           <button
             onClick={toggleImmersive}
@@ -227,6 +195,7 @@ export function SessionHeader({
                 <CodeXml className="mr-2 h-3.5 w-3.5" />
                 {t("debug.details", { defaultValue: "Generation details" })}
               </DropdownMenuItem>
+              <DropdownMenuItem disabled={isStreaming} onSelect={() => useUiStore.getState().openSessionManager()}><Library />{t("library.title")}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => useUiStore.getState().openSessionExport()} disabled={isStreaming}>
                 <Download className="mr-2 h-4 w-4" />Export / import chat
               </DropdownMenuItem>
@@ -249,17 +218,6 @@ export function SessionHeader({
               >
                 <Undo2 className="mr-2 h-4 w-4" />
                 {t("header.revertLastExchange")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleBranchFromLatest}
-                disabled={isStreaming || messages.length === 0 || branching}
-              >
-                <GitBranch className="mr-2 h-4 w-4" />
-                {t("branchPopover.branchFromLatest")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={openSessionManager}>
-                <GitBranch className="mr-2 h-4 w-4" />
-                {t("branchPopover.openManager")}
               </DropdownMenuItem>
               {showSidebarToggle && (
                 <>
@@ -289,15 +247,6 @@ export function SessionHeader({
           <TopBarAccountControls />
         </div>
       </div>
-      {session.parentSessionId && session.parentSessionName && (
-        <ParentTimelineBanner
-          currentSessionId={session.id}
-          parentSessionId={session.parentSessionId}
-          parentSessionName={session.parentSessionName}
-          branchedFromMessageId={session.branchedFromMessageId ?? null}
-          onNavigate={(id) => void navigateToStory(id)}
-        />
-      )}
     </div>
   );
 }
@@ -318,62 +267,6 @@ function StreamingTimer({ startTime }: { startTime: number }) {
       <span className="text-xs text-muted-foreground/50">
         {(elapsed / 1000).toFixed(1)}s
       </span>
-    </div>
-  );
-}
-
-interface ParentTimelineBannerProps {
-  // Current branch's own session id — used as the dismissal key so sibling
-  // branches under the same parent track their banner state independently.
-  currentSessionId: string;
-  parentSessionId: string;
-  parentSessionName: string;
-  branchedFromMessageId: string | null;
-  onNavigate: (id: string) => void;
-}
-
-function ParentTimelineBanner({
-  currentSessionId,
-  parentSessionId,
-  parentSessionName,
-  branchedFromMessageId,
-  onNavigate,
-}: ParentTimelineBannerProps) {
-  const { t } = useTranslation("chat");
-  void branchedFromMessageId;
-  const dismissKey = `yumina:branch-banner:${currentSessionId}`;
-  const [dismissed, setDismissed] = useState(() =>
-    localStorage.getItem(dismissKey) === "1",
-  );
-
-  if (dismissed) return null;
-
-  return (
-    <div className="flex items-center justify-between gap-2 border-b border-border/40 bg-muted/10 px-4 py-1.5 text-[11px] text-muted-foreground/70">
-      <span className="truncate">
-        <GitBranch className="mr-1.5 inline h-3 w-3" />
-        {t("header.branchFromParent", { name: parentSessionName })}
-      </span>
-      <div className="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onNavigate(parentSessionId)}
-          className="rounded-md px-2 py-0.5 text-[11px] text-foreground/80 transition-colors hover:bg-white/[0.06] hover:text-foreground active:bg-white/[0.06] active:text-foreground [@media(hover:none)]:min-h-9"
-        >
-          {t("header.backToParentTimeline")}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            localStorage.setItem(dismissKey, "1");
-            setDismissed(true);
-          }}
-          className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/40 hover:bg-white/[0.06] hover:text-muted-foreground active:bg-white/[0.06] active:text-muted-foreground [@media(hover:none)]:h-9 [@media(hover:none)]:w-9"
-          aria-label={t("header.dismissBanner")}
-        >
-          <X className="h-3 w-3" />
-        </button>
-      </div>
     </div>
   );
 }

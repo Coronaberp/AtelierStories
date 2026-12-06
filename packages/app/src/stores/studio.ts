@@ -249,7 +249,7 @@ export type { StudioChatMessage, ToolCall, ToolResult, StudioCreditPause };
 
 interface StudioState {
   /** A saved Visualizations request, adopted by the normal chat lifecycle. */
-  pendingVisualizationTask: { worldId: string; prompt: string } | null;
+  pendingAuthoringTask: { worldId: string; prompt: string; panel?: "ai-chat" } | null;
   // Chat
   chatMessages: StudioChatMessage[];
   isChatStreaming: boolean;
@@ -324,7 +324,7 @@ interface StudioState {
   stopAgent: () => void;
   approveProposal: () => void;
   rejectProposal: () => void;
-  confirmImageProposal: (edits: { prompt: string; aspectRatio: string; batchSize: number }) => void;
+  confirmImageProposal: (edits: { prompt: string; aspectRatio: string; batchSize: number; imageWorkflow?: "codex" | "anima" | "krea" }) => void;
   declineImageProposal: () => void;
   updateImageBatchProposal: (worldId: string, conversationId: string | null, proposal: StudioImageBatchProposal) => void;
   setSelectedElement: (id: string | null, type?: string | null) => void;
@@ -434,6 +434,7 @@ async function tryRecoverAgentRun(
 
   const start = Date.now();
   let lastUpdatedAt = 0;
+  let appliedRevision: string | null = null;
   let lastProgressAt = Date.now();
   let consecutiveNetErrs = 0;
 
@@ -535,6 +536,10 @@ async function tryRecoverAgentRun(
 
         const recoveredRunId = effectiveRunId ?? data.id ?? runId ?? "";
         callbacks.onRunStarted?.(recoveredRunId, data.model);
+        if (typeof data.appliedRevision === "string" && data.appliedRevision !== appliedRevision && (!callbacks.isActive || callbacks.isActive())) {
+          appliedRevision = data.appliedRevision;
+          flushRefresh(worldId);
+        }
         if ((!callbacks.isActive || callbacks.isActive()) && Array.isArray(data.imageJobs)) {
           useStudioStore.setState(state => ({ chatMessages: mergeStudioToolTrace(
             mergeStudioImageJobs(state.chatMessages, data.imageJobs, recoveredRunId), data.toolTrace, true) }));
@@ -664,6 +669,10 @@ async function hydratePendingImageProposal(call: ToolCall, runId: string, textCo
   const batchSize = source ? 1 : Math.min(4, Math.max(1, Math.round(Number(args.batchSize ?? 1)) || 1));
   return {
     runId, toolCallId: call.id, textContent, source, imageKind,
+    imageWorkflow: args.imageWorkflow === "anima" || args.imageWorkflow === "krea" || args.imageWorkflow === "codex" ? args.imageWorkflow : undefined,
+    contentRating: args.contentRating === "nsfw" ? "nsfw" : "sfw",
+    animaModel: typeof args.animaModel === "string" ? args.animaModel : undefined,
+    workflowOptions: args.workflowOptions as StudioImageProposal["workflowOptions"],
     referenceImages: Array.isArray(args.referenceImages) ? args.referenceImages.filter((ref): ref is { key: string; url: string; name: string } =>
       !!ref && typeof ref === "object" && typeof ref.key === "string" && typeof ref.url === "string" && typeof ref.name === "string").slice(0, 5) : undefined,
     prompt: typeof args.prompt === "string" ? args.prompt : "", purpose: typeof args.purpose === "string" ? args.purpose : undefined,
@@ -1142,7 +1151,7 @@ function studioAgentCallbacks(scope: StudioAgentScope, initialRunId: string | nu
   const epoch = studioAgentEpoch;
   let streamRunId = initialRunId;
   let streamModel = "";
-  let appliedRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+
   const set = useStudioStore.setState;
   const active = () => epoch === studioAgentEpoch && isActiveStudioChatScope(scope);
   const activeRun = () => active() && isActiveStudioRunScope(scope, streamRunId);
@@ -1215,10 +1224,7 @@ function studioAgentCallbacks(scope: StudioAgentScope, initialRunId: string | nu
     onApplied: data => {
       if (!activeRun()) return;
       set(s => ({ appliedCount: s.appliedCount + (Number.isFinite(data.changes) ? data.changes : 1) }));
-      if (!appliedRefreshTimer) appliedRefreshTimer = setTimeout(() => {
-        appliedRefreshTimer = null;
-        if (activeRun()) flushRefresh(scope.worldId);
-      }, 200);
+      flushRefresh(scope.worldId);
     },
     onStreamInterrupted: () => {
       if (activeStream()) set({ isRecovering: true });
@@ -1296,7 +1302,6 @@ function studioAgentCallbacks(scope: StudioAgentScope, initialRunId: string | nu
     },
     onDone: () => {
       if (!activeRun()) return;
-      if (appliedRefreshTimer) { clearTimeout(appliedRefreshTimer); appliedRefreshTimer = null; }
       flushStreamNow();
       set(s => {
         const settledMessages = endStudioToolTrace(s.chatMessages, streamRunId).map(message => message.agentRunId === streamRunId
@@ -1442,7 +1447,7 @@ export function watchStudioImageNotifications(scope: StudioAgentScope): () => vo
 // ── Store ──
 
 export const useStudioStore = create<StudioState>((set, get) => ({
-  pendingVisualizationTask: null,
+  pendingAuthoringTask: null,
   chatMessages: [],
   isChatStreaming: false,
   chatStreamContent: "",

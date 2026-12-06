@@ -5,11 +5,14 @@ import { sql, type SQL } from "drizzle-orm";
 export async function deleteSessionsKeepingUsage(
   execute: (query: SQL) => Promise<{ rows: Record<string, unknown>[] }>,
   userId: string,
-  scope: { sessionId: string } | { worldIds: string[] },
+  scope: { sessionId: string } | { sessionIds: string[] } | { worldIds: string[] },
 ) {
   if ("worldIds" in scope && !scope.worldIds.length) return [];
+  if ("sessionIds" in scope && !scope.sessionIds.length) return [];
   const predicate = "sessionId" in scope
     ? sql`s.id=${scope.sessionId}`
+    : "sessionIds" in scope
+    ? sql`s.id IN (${sql.join(scope.sessionIds.map(id => sql`${id}`), sql`,`)})`
     : sql`s.world_id IN (${sql.join(scope.worldIds.map(id => sql`${id}`), sql`,`)})`;
   const owned = await execute(sql`SELECT s.id FROM play_sessions s
     WHERE s.user_id=${userId} AND ${predicate} ORDER BY s.id FOR UPDATE`);

@@ -385,3 +385,42 @@ export { chapterEventContext, chapterEventPrompt, advanceChapterEvents } from ".
 
 export { upgradeVnSpriteFiles } from "./world/vn-sprite-runtime-upgrade.js";
 export { normalizeSpriteId, normalizeSpriteSelectionId, normalizeSpriteExpression, spriteExpressions } from "./parser/sprite-expressions.js";
+
+// Runtime — the engine as a library for hosts that are not yumina.io
+// (desktop app, game mods): open a session, run a turn around your own LLM call.
+export { startSession, applyVariables, buildTurnPrompt, finishTurn, runTurn } from "./runtime/index.js";
+export type {
+  StartSessionInput,
+  StartedSession,
+  RuntimeMessage,
+  TurnPromptInput,
+  TurnPrompt,
+  FinishTurnInput,
+  RuntimeTurnResult,
+  RunTurnInput,
+} from "./runtime/index.js";
+
+// Characters in games: the game's manifest, the action checks, and one whole turn with no server.
+export {
+  RESERVED_VARIABLE_IDS, gameManifestSchema, reasonLanguage, REASONS, failedCondition, turnActions, availableActions,
+  overlayManifest, gameInputValues, outputDefaults, readAction, readTurnOutputs,
+} from "./game/manifest.js";
+export type {
+  GameManifest, ManifestAction, ManifestOutput, ManifestCondition, ActionResult, RejectCode, ProposedAction,
+  ReasonLanguage, AllowEntry, UnavailableAction, TurnActions, ActionUsage, TurnOutputs,
+} from "./game/manifest.js";
+export {
+  GAME_CARD_MAX_BYTES, GAME_MEMORY_TURNS_PER_CHARACTER, GAME_STATE_MAX_BYTES, GameTurnError, droppedTurns,
+  defaultManifest, parseGameManifest, gameCard, historyMessages, refusedNote, resultsNote, actionUsage, replyLanguageEntry,
+  prepareGameTurn, finishGameTurn, runGameTurn, characterMemory, applyGameRecap, recapEntry,
+} from "./game/turn.js";
+export {
+  GAME_RECAP_FILL, GAME_RECAP_FOLD_SHARE, GAME_RECAP_KEEP_NEWEST, GAME_RECAP_MAX_UNCOVERED, GAME_RECAP_MAX_TURNS_PER_CALL,
+  gameRecapDue, buildGameRecapPrompt, readGameRecap, recapApplies, uncoveredTurns, recapPromptText,
+} from "./game/recap.js";
+export type { GameRecap, GameRecapDue, RecapTurn, RecapPressure } from "./game/recap.js";
+// The evidence rules every memory writer follows (chat summaries on the server, a game character's recap here).
+export { NARRATIVE_EVIDENCE_RULES, stripNarrativeReasoning } from "./memory/narrative-evidence.js";
+export type {
+  GameTurnErrorCode, GameTurnRecord, GameSaveMemory, GameTurnInput, PreparedGameTurn, GameTurn,
+} from "./game/turn.js";

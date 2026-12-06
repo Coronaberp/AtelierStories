@@ -31,7 +31,6 @@ test("built-in completed rows avoid token-only commits while streaming and custo
   });
   const { MessageBubble } = await vite.ssrLoadModule("/sandbox/chat/message-bubble.tsx") as typeof import("../../../sandbox/chat/message-bubble");
   const { MessageActions } = await vite.ssrLoadModule("/sandbox/chat/message-actions.tsx") as typeof import("../../../sandbox/chat/message-actions");
-  const { SwipeControls } = await vite.ssrLoadModule("/sandbox/chat/swipe-controls.tsx") as typeof import("../../../sandbox/chat/swipe-controls");
   const { YuminaContext, useYumina, buildAPI } = await vite.ssrLoadModule("/sandbox/sandbox-context.tsx") as typeof import("../../../sandbox/sandbox-context");
   const { withVariableNameAliases } = await vite.ssrLoadModule("/sandbox/variable-alias.ts") as typeof import("../../../sandbox/variable-alias");
   const privateModule = await vite.ssrLoadModule("/sandbox/chat/builtin-chat-context.tsx").catch(() => null);
@@ -63,7 +62,6 @@ test("built-in completed rows avoid token-only commits while streaming and custo
     else if (id === "stream") streamingCommits++;
   } });
   const completedRows = messages.map((message, index) => createElement(MessageBubble, { key: message.id, message, variables, isLastMessage: index === 24, actionsKey: `${index === 24}`,
-    swipeControls: createElement(SwipeControls, { message }),
     children: createElement(MessageActions, { message, isLastMessage: index === 24, isLastAssistant: index === 24, onEditStart() {} }) }));
   const streamMessage = { id: "stream", sessionId: "fixture", role: "assistant" as const, content: "", createdAt: "2026-10-24T00:00:00Z" };
   function LiveConsumers() {
@@ -80,7 +78,7 @@ test("built-in completed rows avoid token-only commits while streaming and custo
     await render(makeAPI(false, 0));
     completedCommits = 0; await render(makeAPI(true, 0));
     const startCommits = completedCommits;
-    const generateButtons = () => [...container.querySelectorAll<HTMLButtonElement>(".play-message-block .rounded-full button:last-child")];
+    const generateButtons = () => [...container.querySelectorAll<HTMLButtonElement>(".play-message-block .classic-swipe-pager button:last-child")];
     assert.equal(generateButtons().length, 25);
     assert.ok(generateButtons().every(button => button.disabled), "isStreaming start disables completed-row variant generation");
     completedCommits = 0; streamingCommits = 0; customRenders = 0;

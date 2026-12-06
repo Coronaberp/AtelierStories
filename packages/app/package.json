@@ -58,6 +58,7 @@
     "react-image-crop": "11.1.2",
     "react-zoom-pan-pinch": "^4.0.3",
     "recharts": "^3.8.1",
+    "rtf.js": "3.0.9",
     "sonner": "^2.0.7",
     "sucrase": "^3.35.1",
     "tailwind-merge": "^3",

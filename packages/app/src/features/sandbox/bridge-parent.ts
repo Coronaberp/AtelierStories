@@ -6,6 +6,7 @@ import {
   type SandboxMessage,
   type ChannelDataMap,
   type SandboxMode,
+  type PlaytestVnPassage,
 } from "../../../sandbox/protocol";
 import type { StateChannel } from "@yumina/engine";
 import { loadTranscriptPosition, saveTranscriptPosition } from "../../lib/transcript-position-storage";
@@ -68,6 +69,12 @@ export class SandboxBridge {
   private onPlayInteraction: () => void;
   private boundListener: (event: MessageEvent) => void;
   private transcriptScope: { accountId: string; sessionId: string } | null = null;
+  private playtestVnRequestId = 0;
+  private playtestVnRequest: {
+    id: number;
+    timer: ReturnType<typeof setTimeout>;
+    resolve: (passage: PlaytestVnPassage | null) => void;
+  } | null = null;
 
   constructor(opts: {
     onApiCall: ApiHandler;
@@ -183,9 +190,32 @@ export class SandboxBridge {
     this.send({ type: "open-memory-panel" });
   }
 
+  readPlaytestVnPassage(): Promise<PlaytestVnPassage | null> {
+    if (!this.ready || !this.iframe?.contentWindow) return Promise.resolve(null);
+    this.finishPlaytestVnPassage(null);
+    const id = ++this.playtestVnRequestId;
+    return new Promise(resolve => {
+      // An older sandbox build may not answer this optional read.
+      const timer = setTimeout(() => {
+        if (this.playtestVnRequest?.id === id) this.finishPlaytestVnPassage(null);
+      }, 250);
+      this.playtestVnRequest = { id, timer, resolve };
+      this.send({ type: "read-playtest-vn-passage", requestId: id });
+    });
+  }
+
+  private finishPlaytestVnPassage(passage: PlaytestVnPassage | null): void {
+    const request = this.playtestVnRequest;
+    if (!request) return;
+    this.playtestVnRequest = null;
+    clearTimeout(request.timer);
+    request.resolve(passage);
+  }
+
   /** Cleanup */
   destroy(): void {
     window.removeEventListener("message", this.boundListener);
+    this.finishPlaytestVnPassage(null);
     this.iframe = null;
     this.ready = false;
     this.messageQueue = [];
@@ -212,6 +242,14 @@ export class SandboxBridge {
       case "rendered":
         this.onRendered(msg.assetsReady !== false, msg.assetError === true);
         break;
+
+      case "playtest-vn-passage": {
+        if (msg.requestId !== this.playtestVnRequest?.id) break;
+        const { passage } = msg;
+        this.finishPlaytestVnPassage(passage && typeof passage.turnId === "string" && passage.turnId.length <= 160
+          && typeof passage.visibleText === "string" && passage.visibleText.length <= 16_000 ? passage : null);
+        break;
+      }
 
       case "api-call": {
         // Streaming calls (LLM completions) — route to stream handler

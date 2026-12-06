@@ -42,14 +42,18 @@ for (const parallel of [false, true]) for (const contentRating of ["sfw", "nsfw"
         assert.doesNotMatch(output, /event: error/);
         const jobs = await db.select().from(generationJobs).where(eq(generationJobs.userId, uid));
         const current = jobs.filter(job => job.params.runId === runId);
-        assert.equal(current.length, kinds.length, output);
-        for (const job of current) {
-          const proposal = job.params.proposal as Record<string, unknown>;
-          assert.equal(job.status, "queued");
-          assert.equal(job.provider, contentRating === "sfw" ? "codex" : "comfyui");
+        assert.equal(current.length, 0, "image generation must await creator approval");
+        if (parallel) {
+          assert.doesNotMatch(output, /event: image_proposal/);
+        } else {
+          const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
+          assert.equal(run?.status, "awaiting_approval");
+          const [call] = run!.pendingToolCalls as unknown as {function: {arguments: string}}[];
+          const proposal = JSON.parse(call!.function.arguments);
+          assert.equal(proposal.source, contentRating === "sfw" ? "codex" : "comfyui");
           assert.equal(proposal.imageWorkflow, contentRating === "sfw" ? "codex" : "krea");
           assert.equal(proposal.contentRating, contentRating);
-          assert.ok(kinds.includes(proposal.imageKind as never));
+          assert.equal(proposal.imageKind, kinds[0]);
         }
       }
     } finally {

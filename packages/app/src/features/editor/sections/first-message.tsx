@@ -32,7 +32,7 @@ import { isVnInterface } from "../lib/vn-assets";
 
 const EMPTY_WB: import("@yumina/engine").Worldbook[] = [];
 
-export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
+export function FirstMessageSection({ compact, initialId }: { compact?: boolean; initialId?: string } = {}) {
   const { t } = useTranslation("editor");
   const worldDraft = useEditorStore(s => s.worldDraft);
   const variables = useEditorStore(s => s.worldDraft.variables);
@@ -47,7 +47,7 @@ export function FirstMessageSection({ compact }: { compact?: boolean } = {}) {
     .filter((e) => e.role === "greeting")
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, greetings.findIndex(entry => entry.id === initialId)));
   const [preview, setPreview] = useState<GreetingPreviewSnapshot | null>(null);
 
   const sensors = useSensors(

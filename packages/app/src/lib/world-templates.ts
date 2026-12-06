@@ -226,6 +226,20 @@ function buildWorldSimulation(): WorldDefinition {
 
 export const WORLD_TEMPLATES: WorldTemplate[] = [
   {
+    id: "characters-and-world",
+    name: "Characters & World",
+    description: "Build characters, conversations and a living world.",
+    archetype: "world",
+    summary: { entries: 7, variables: 0, components: 0, rules: 0 },
+    build() {
+      const world = buildWorldSimulation();
+      const dialogue = buildCharacterChat().entries.find(item => item.tags?.includes("chat:dialogue-style"))!;
+      dialogue.position = Math.max(...world.entries.map(item => item.position ?? 0)) + 1;
+      world.entries.push(dialogue);
+      return world;
+    },
+  },
+  {
     id: "character-chat",
     name: "Character Chat",
     description: "One-on-one roleplay with a single character.",

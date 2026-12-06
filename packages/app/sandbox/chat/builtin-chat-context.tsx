@@ -1,10 +1,11 @@
 import React, { createContext, use, useContext, useLayoutEffect, useMemo, useRef } from "react";
 import { YuminaContext, type SandboxedYuminaAPI } from "../sandbox-context";
 
-type ChatReads = Pick<SandboxedYuminaAPI, "language" | "user" | "entries" | "variables" | "isStreaming" | "modelFallback">;
+type ChatReads = Pick<SandboxedYuminaAPI, "language" | "user" | "entries" | "variables" | "messages" | "isStreaming" | "modelFallback">
+  & { capabilities: Pick<SandboxedYuminaAPI["capabilities"], "canDirectPassages"> };
 type ChatActions = Pick<SandboxedYuminaAPI,
   "sendMessage" | "continueLastMessage" | "setModel" | "showToast" | "copyToClipboard" | "deleteMessage" |
-  "regenerateMessage" | "revertToMessage" | "branchFromMessage" | "navigate" | "swipeMessage">;
+  "regenerateMessage" | "revertToMessage" | "branchFromMessage" | "navigate" | "swipeMessage" | "openDirectPassage">;
 type BuiltinChatAPI = ChatReads & ChatActions;
 const BuiltinChatContext = createContext<BuiltinChatAPI | null>(null);
 
@@ -27,6 +28,7 @@ export function BuiltinChatProvider({ api, children }: { api: SandboxedYuminaAPI
     revertToMessage: (...args) => committedAPI.current.revertToMessage(...args),
     branchFromMessage: (...args) => committedAPI.current.branchFromMessage(...args),
     navigate: (...args) => committedAPI.current.navigate(...args),
+    openDirectPassage: (...args) => committedAPI.current.openDirectPassage(...args),
     swipeMessage: (...args) => committedAPI.current.swipeMessage(...args),
   }), []);
   const name = api.user?.name ?? "Player", avatar = api.user?.avatar ?? null, sprites = api.user?.sprites;
@@ -34,9 +36,11 @@ export function BuiltinChatProvider({ api, children }: { api: SandboxedYuminaAPI
   // ComponentHost retains unchanged channel references. In particular entries
   // come from the session channel; variable aliases cache by their source bag.
   // No lore serialization or deep comparison runs for a streaming update.
-  const { language, entries, variables, isStreaming, modelFallback } = api;
-  const value = useMemo<BuiltinChatAPI>(() => ({ ...actions, language, user, entries, variables, isStreaming, modelFallback }),
-    [actions, language, user, entries, variables, isStreaming, modelFallback]);
+  const { language, entries, variables, messages, isStreaming, modelFallback } = api;
+  const canDirectPassages = api.capabilities?.canDirectPassages;
+  const capabilities = useMemo(() => ({ canDirectPassages }), [canDirectPassages]);
+  const value = useMemo<BuiltinChatAPI>(() => ({ ...actions, language, user, entries, variables, messages, capabilities, isStreaming, modelFallback }),
+    [actions, language, user, entries, variables, messages, capabilities, isStreaming, modelFallback]);
   return <BuiltinChatContext.Provider value={value}>{children}</BuiltinChatContext.Provider>;
 }
 

@@ -6,7 +6,6 @@ import {
   LayoutGrid,
   Palette,
   MessageCircle,
-  MessageSquare,
   Music,
   Users,
   Play,
@@ -64,7 +63,6 @@ export const PANEL_MENU_GROUPS = [
     labelKey: "studio.groups.others",
     items: [
       { id: "overview", labelKey: "studio.panels.overview", icon: Cog },
-      { id: "ai-chat", labelKey: "studio.panels.aiAssistant", icon: MessageSquare },
       { id: "playtest", labelKey: "studio.panels.playtest", icon: Play },
     ],
   },
@@ -88,7 +86,20 @@ export function getAddPagePickerPanelId(groupId: string) {
 
 /** Saved workspaces use the current editor sections when reopening old panels. */
 export function migrateStudioPanelId(id: string): string {
-  return ({ "code-view": "custom-ui", canvas: "custom-ui", assets: "vn-sprites", sidebar: "custom-ui" } as Record<string, string>)[id] ?? id;
+  return ({ "code-view": "custom-ui", canvas: "custom-ui", assets: "vn-sprites", sidebar: "custom-ui", personas: "narratives" } as Record<string, string>)[id] ?? id;
+}
+
+export type StudioNarrativeView = "personas";
+
+/** Preserve the destination of a saved Personas panel without keeping a separate top-level panel. */
+export function migrateStudioPanelDestination(id: string): { panelId: string; narrativeView?: StudioNarrativeView } {
+  return id === "personas" ? { panelId: "narratives", narrativeView: "personas" } : { panelId: migrateStudioPanelId(id) };
+}
+
+export function isStudioPersonasLink(search: unknown) {
+  if (!search || typeof search !== "object") return false;
+  const params = search as Record<string, unknown>;
+  return params.panel === "personas" || params.section === "personas";
 }
 
 function createPanelInstanceId(panelId: string) {

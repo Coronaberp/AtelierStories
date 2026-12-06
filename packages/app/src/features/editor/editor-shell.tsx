@@ -1,9 +1,8 @@
 import { ChaptersSection } from "./sections/chapters";
-import { PersonasSection } from "./sections/personas";
 import { useStoryNavigation } from "@/hooks/use-story-navigation";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { navigateBackSafely } from "@/lib/safe-back";
 import { useHistoryEntryState } from "@/hooks/use-history-entry-state";
@@ -47,12 +46,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useEditorStore, type EditorSection } from "@/stores/editor";
+import { useStudioStore } from "@/stores/studio";
 import { useWorldsStore } from "@/stores/worlds";
 import { saveEditorMode, saveGlobalEditorMode } from "@/lib/editor-mode";
 import { VariantTabBar } from "./variant-tab-bar";
 import { ReviewStateControl } from "./review-state-control";
 import { GuestEditorReadOnly } from "./components/guest-editor-readonly";
 import { LockedEditorFields } from "./components/locked-editor-fields";
+import { ScrollText } from "lucide-react";
+import { NarrativesSection } from "./sections/narratives";
 import { FirstMessageSection } from "./sections/first-message";
 import { KnowledgeBasesSection } from "./sections/knowledge-bases";
 import { VariablesSection } from "./sections/variables";
@@ -76,11 +78,16 @@ const EditorTour = lazy(() => importWithChunkRecovery(() => import("./tour/edito
 const VersionHistoryDialog = lazy(() => importWithChunkRecovery(() => import("./version-history-dialog")).then(m => ({ default: m.VersionHistoryDialog })));
 import { useUiStore } from "@/stores/ui";
 import { useDuplicateCard } from "@/hooks/use-duplicate-card";
+import { CardDetailsPanel, MechanicsPanel, PresentationPanel } from "../studio/panels/grouped-authoring";
+import { EditorLittleIdot } from "../studio/floating-little-idot";
+import { isStudioPersonasLink, type StudioNarrativeView } from "../studio/studio-page-catalog";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 
-const SECTION_KEYS: { id: EditorSection; labelKey: string; icon: typeof FileText }[] =
+type SectionLink = { id: EditorSection; labelKey: string; icon: typeof FileText };
+const SECTION_KEYS: SectionLink[] =
   [
+    { id: "narratives", labelKey: "sections.narratives", icon: ScrollText },
     { id: "chapters", labelKey: "sections.chapters", icon: BookOpen },
     { id: "first-message", labelKey: "sections.firstMessage", icon: MessageCircle },
     { id: "personas", labelKey: "sections.personas", icon: Users },
@@ -90,12 +97,12 @@ const SECTION_KEYS: { id: EditorSection; labelKey: string; icon: typeof FileText
     { id: "routes", labelKey: "sections.routes", icon: GitBranch },
     { id: "endings", labelKey: "sections.endings", icon: Flag },
     { id: "components", labelKey: "sections.customUI", icon: LayoutGrid },
-    { id: "character-showcase", labelKey: "sections.characterShowcase", icon: Palette },
     { id: "audio", labelKey: "sections.audio", icon: Music },
     { id: "generation", labelKey: "sections.aiGeneration", icon: Sparkles },
     { id: "vn-sprites", labelKey: "sections.vnSprites", icon: Users },
     { id: "vn-backgrounds", labelKey: "sections.vnBackgrounds", icon: ImageIcon },
     { id: "overview", labelKey: "sections.overview", icon: FileText },
+    { id: "character-showcase", labelKey: "sections.characterShowcase", icon: Palette },
     { id: "bundles", labelKey: "sections.bundles", icon: Package },
   ];
 
@@ -103,18 +110,42 @@ const SECTION_KEYS: { id: EditorSection; labelKey: string; icon: typeof FileText
 // Bundles is intentionally absent — it lives as a standalone "marketplace"
 // card at the sidebar bottom (separate visual treatment from regular sections).
 const SECTION_GROUPS: { groupKey: string; ids: EditorSection[] }[] = [
-  { groupKey: "content", ids: ["first-message", "personas", "entries", "variables", "rules"] },
-  { groupKey: "story", ids: ["chapters", "routes", "endings"] },
+  { groupKey: "story", ids: ["narratives"] },
+  { groupKey: "content", ids: ["entries", "variables", "rules"] },
   { groupKey: "creation", ids: ["generation"] },
   { groupKey: "presentation", ids: ["components", "audio"] },
   { groupKey: "visualNovel", ids: ["vn-sprites", "vn-backgrounds"] },
   { groupKey: "publish", ids: ["overview", "character-showcase"] },
 ];
 
+const AUTHORING_GROUPS: { labelKey: string; icon: typeof FileText; members: EditorSection[] }[] = [
+  { labelKey: "sections.mechanics", icon: Variable, members: ["variables", "rules"] },
+  { labelKey: "sections.presentation", icon: LayoutGrid, members: ["components", "audio", "vn-sprites", "vn-backgrounds"] },
+  { labelKey: "sections.cardDetails", icon: FileText, members: ["overview", "character-showcase"] },
+];
+
+function getAuthoringGroup(id: EditorSection) {
+  return AUTHORING_GROUPS.find(group => group.members.includes(id));
+}
+
+function navigationSections(sections: SectionLink[], grouped: boolean) {
+  const visited = new Set<string>();
+  return sections.flatMap(section => {
+    if (section.id === "personas") return [];
+    if (section.id === "narratives") return [{ ...section, members: ["narratives", "personas"] as EditorSection[] }];
+    const group = grouped ? getAuthoringGroup(section.id) : undefined;
+    if (!group) return [{ ...section, members: [section.id] }];
+    if (visited.has(group.labelKey)) return [];
+    visited.add(group.labelKey);
+    return [{ ...group, id: section.id }];
+  });
+}
+
 const SECTION_COMPONENTS: Record<EditorSection, React.FC> = {
+  narratives: NarrativesSection,
   "first-message": FirstMessageSection,
   chapters: ChaptersSection,
-  personas: PersonasSection,
+  personas: NarrativesSection,
   entries: KnowledgeBasesSection,
   variables: VariablesSection,
   rules: BehaviorsSection,
@@ -172,9 +203,10 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
   const setActiveSection = useEditorStore(s => s.setActiveSection);
   const [historySection, setHistorySection] = useHistoryEntryState<EditorSection>(
     "editor:active-section",
-    "entries",
+    "narratives",
     isEditorSection,
   );
+  const opensPersonas = useRouterState({ select: state => isStudioPersonasLink(state.location.search) });
   const setField = useEditorStore(s => s.setField);
   const saveDraft = useEditorStore(s => s.saveDraft);
   const pendingEdit = useEditorStore(s => s.pendingEdit);
@@ -210,15 +242,24 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
     () => !isEditorTourDone() && !useEditorStore.getState().serverWorldId
   );
   const tourActive = showTour && !readOnlyInspect && !guestMode;
+  const useAuthoringGroups = !tourActive;
+  const canUseLittleIdot = !!serverWorldId && !readOnlyInspect && !guestMode;
 
   useEffect(() => {
     setActiveSection(historySection);
   }, [historySection, setActiveSection]);
 
-  const selectSection = (section: EditorSection) => {
+  const selectSection = useCallback((section: EditorSection) => {
     setHistorySection(section);
     setActiveSection(section);
-  };
+  }, [setHistorySection, setActiveSection]);
+  useEffect(() => {
+    if (opensPersonas) selectSection("personas");
+  }, [opensPersonas, selectSection]);
+  const setNarrativeView = useCallback((view: StudioNarrativeView | undefined) => {
+    const section = view ?? "narratives";
+    if (useEditorStore.getState().activeSection !== section) selectSection(section);
+  }, [selectSection]);
 
   // A 副 (non-primary same-language variant) doesn't own the outward Overview —
   // only the 主 of each language is the hub-facing public face — but it IS a real,
@@ -249,15 +290,20 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
   const visibleGroups = useMemo(() => {
     const visibleIds = new Set(visibleSections.map((s) => s.id));
     return SECTION_GROUPS
+      .filter(group => !useAuthoringGroups || group.groupKey !== "visualNovel")
       .map((group) => ({
         groupKey: group.groupKey,
-        sections: group.ids
+        sections: navigationSections(group.ids
           .filter((id) => visibleIds.has(id))
           .map((id) => SECTION_KEYS.find((s) => s.id === id)!)
-          .filter(Boolean),
+          .filter(Boolean), useAuthoringGroups),
       }))
       .filter((g) => g.sections.length > 0);
-  }, [visibleSections]);
+  }, [visibleSections, useAuthoringGroups]);
+  const visibleNavigationSections = useMemo(
+    () => navigationSections(visibleSections, useAuthoringGroups),
+    [visibleSections, useAuthoringGroups],
+  );
 
   // Per-section content counts shown as sidebar badges.
   // Returns null when a count would be misleading (e.g. Overview is metadata, Assets lives in a separate store).
@@ -273,14 +319,12 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
       entries: entryCount,
       variables: worldDraft.variables.length,
       rules: worldDraft.rules.length + reactionCount,
-      personas: (worldDraft.personaPresets ?? []).length,
       routes: (worldDraft.routes ?? []).length,
       endings: (worldDraft.endings ?? []).length,
       components: componentFiles,
       audio: worldDraft.audioTracks.length,
     };
   }, [
-    worldDraft.personaPresets,
     worldDraft.entries,
     worldDraft.variables,
     worldDraft.routes,
@@ -297,6 +341,30 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
       ? activeSection
       : "entries";
   const ActiveComponent = SECTION_COMPONENTS[safeSection];
+  const activeGroup = useAuthoringGroups && getAuthoringGroup(safeSection);
+  useEffect(() => {
+    if (!canUseLittleIdot || activeGroup || safeSection === "narratives" || safeSection === "personas") return;
+    const studio = useStudioStore.getState();
+    studio.setActivePanel(safeSection === "entries" ? "lorebook" : safeSection);
+    studio.setSelectedElement(null);
+  }, [canUseLittleIdot, activeGroup, safeSection, serverWorldId]);
+
+  let activeContent = <ActiveComponent />;
+  if (safeSection === "narratives" || safeSection === "personas") {
+    activeContent = <NarrativesSection key={safeSection} initialView={safeSection === "personas" ? "personas" : undefined}
+      onViewChange={setNarrativeView} />;
+  } else if (activeGroup) {
+    if (safeSection === "variables" || safeSection === "rules") {
+      activeContent = <MechanicsPanel tab={safeSection} onTabChange={selectSection}
+        mobileListMode={isMobileEditor} reportStudioContext={canUseLittleIdot} />;
+    } else if (safeSection === "components" || safeSection === "audio" || safeSection === "vn-sprites" || safeSection === "vn-backgrounds") {
+      activeContent = <PresentationPanel tab={safeSection} onTabChange={selectSection}
+        mobileListMode={isMobileEditor} reportStudioContext={canUseLittleIdot} />;
+    } else if (safeSection === "overview" || safeSection === "character-showcase") {
+      activeContent = <CardDetailsPanel tab={safeSection} onTabChange={selectSection} reportStudioContext={canUseLittleIdot} />;
+    }
+  }
+  const floatingLittleIdot = canUseLittleIdot ? <EditorLittleIdot key={serverWorldId} /> : null;
 
   const ensureServerWorldId = async (): Promise<string | null> => {
     let id = serverWorldId;
@@ -533,7 +601,7 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
             <DropdownMenuTrigger asChild>
               <button data-tour="m-section-menu" className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-card/70 px-2.5 text-left">
                 {(() => {
-                  const section = visibleSections.find((s) => s.id === safeSection) ?? visibleSections[0];
+                  const section = visibleNavigationSections.find((s) => s.members.includes(safeSection)) ?? visibleNavigationSections[0];
                   const Icon = section?.icon ?? FileText;
                   return (
                     <>
@@ -548,16 +616,16 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
-              {visibleSections.map((section) => (
+              {visibleNavigationSections.map((section) => (
                 <DropdownMenuItem
                   key={section.id}
                   onClick={() => selectSection(section.id)}
                   data-tour-section-m={section.id}
                   className="gap-2"
                 >
-                  <section.icon className={cn("h-4 w-4", safeSection === section.id ? "text-primary" : "text-muted-foreground")} />
+                  <section.icon className={cn("h-4 w-4", section.members.includes(safeSection) ? "text-primary" : "text-muted-foreground")} />
                   <span className="flex-1">{t(section.labelKey as any)}</span>
-                  {safeSection === section.id && <Check className="h-4 w-4 text-primary" />}
+                  {section.members.includes(safeSection) && <Check className="h-4 w-4 text-primary" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -661,10 +729,11 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
               className="min-h-full"
               contentClassName="flex flex-col overflow-hidden"
             >
-              <LockedEditorFields locked={editingLocked}><ActiveComponent /></LockedEditorFields>
+              <LockedEditorFields locked={editingLocked}>{activeContent}</LockedEditorFields>
             </GuestEditorReadOnly>
           </div>
         </div>
+        {floatingLittleIdot}
 
         {features.publishing && showUpdateNotify && serverWorldId && (
           <UpdateNotifyDialog
@@ -889,18 +958,21 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
           <nav className="editor-shell-nav mt-2 flex flex-1 flex-col overflow-y-auto p-3">
             {visibleGroups.map((group, groupIdx) => (
               <div key={group.groupKey} data-tour-group={group.groupKey} className={cn(groupIdx > 0 && "mt-4")}>
-                <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/50">
-                  {t(`shell.groups.${group.groupKey}` as any)}
-                </div>
+                {(!useAuthoringGroups || group.groupKey !== "presentation") && (
+                  <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/50">
+                    {t(`shell.groups.${group.groupKey}` as any)}
+                  </div>
+                )}
                 <div className="flex flex-col gap-0.5">
                   {group.sections.map((section) => {
-                    const count = sectionCounts[section.id];
-                    const isActive = safeSection === section.id;
+                    const count = section.members.length === 1 ? sectionCounts[section.id] : undefined;
+                    const isActive = section.members.includes(safeSection);
                     return (
                       <button
                         key={section.id}
                         onClick={() => selectSection(section.id)}
                         data-tour-section={section.id}
+                        aria-current={isActive ? "page" : undefined}
                         className={cn(
                           "group/nav flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
                           isActive
@@ -1005,12 +1077,13 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
                 className="flex-1 overflow-hidden"
                 contentClassName="flex flex-col overflow-hidden"
               >
-                <LockedEditorFields locked={editingLocked}><ActiveComponent /></LockedEditorFields>
+                <LockedEditorFields locked={editingLocked}>{activeContent}</LockedEditorFields>
               </GuestEditorReadOnly>
             </div>
           </div>
         </div>
       </div>
+      {floatingLittleIdot}
 
       {/* Update notification dialog — shown after saving a published world */}
       {features.publishing && showUpdateNotify && serverWorldId && (

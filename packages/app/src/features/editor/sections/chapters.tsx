@@ -17,15 +17,30 @@ const label = "block space-y-3 text-sm font-bold text-foreground";
 const secondaryButton = "flex items-center gap-1.5 rounded-lg border border-border bg-card p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40";
 const description = "Organize eras and alternate histories in one universe. Link the starting greetings and lore for each chapter.";
 
-export function ChaptersSection({ compact = false }: { compact?: boolean } = {}) {
+export function addStoryChapter(name?: string) {
+  const current = useEditorStore.getState();
+  if (current.guestMode || current.readOnlyInspect || current.editingLocked) return;
+  const existing = current.worldDraft.chapters ?? [];
+  const chapter = chapterSchema.parse({ id: `chapter-${crypto.randomUUID()}`, name: name ?? `Chapter ${existing.length + 1}` });
+  current.setChapters([...existing, chapter]);
+  return chapter.id;
+}
+
+export function deleteStoryChapter(id: string) {
+  const current = useEditorStore.getState();
+  if (current.guestMode || current.readOnlyInspect || current.editingLocked) return;
+  current.setChapters((current.worldDraft.chapters ?? []).filter(chapter => chapter.id !== id));
+}
+
+export function ChaptersSection({ compact = false, initialId, storyBeat = false }: { compact?: boolean; initialId?: string; storyBeat?: boolean } = {}) {
   const world = useEditorStore(s => s.worldDraft);
   const locked = useEditorStore(s => s.guestMode || s.readOnlyInspect || s.editingLocked);
   const chapters = world.chapters ?? [];
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   // Studio shows the first available chapter, including chapters loaded after
   // mount or a surviving chapter after deletion. The full editor keeps its
   // explicit mobile list/back navigation.
-  const selected = chapters.find(chapter => chapter.id === selectedId) ?? (compact ? chapters[0] : undefined);
+  const selected = chapters.find(chapter => chapter.id === selectedId) ?? (compact && !storyBeat ? chapters[0] : undefined);
   const selectedIndex = chapters.findIndex(chapter => chapter.id === selected?.id);
   const tabsId = useId();
   const issues = chapterIssues(world);
@@ -39,12 +54,8 @@ export function ChaptersSection({ compact = false }: { compact?: boolean } = {})
     current.setChapters((current.worldDraft.chapters ?? []).map(chapter => chapter.id === selected.id ? { ...chapter, ...updates } : chapter));
   }
   function add() {
-    const current = useEditorStore.getState();
-    if (current.guestMode || current.readOnlyInspect) return;
-    const existing = current.worldDraft.chapters ?? [];
-    const chapter = chapterSchema.parse({ id: `chapter-${crypto.randomUUID()}`, name: `Chapter ${existing.length + 1}` });
-    current.setChapters([...existing, chapter]);
-    setSelectedId(chapter.id);
+    const id = addStoryChapter();
+    if (id) setSelectedId(id);
   }
   function move(direction: number) {
     const current = useEditorStore.getState();
@@ -56,9 +67,8 @@ export function ChaptersSection({ compact = false }: { compact?: boolean } = {})
     current.setChapters(next);
   }
   function remove() {
-    const current = useEditorStore.getState();
-    if (current.guestMode || current.readOnlyInspect) return;
-    current.setChapters((current.worldDraft.chapters ?? []).filter(chapter => chapter.id !== selected?.id));
+    if (!selected) return;
+    deleteStoryChapter(selected.id);
     setSelectedId(null);
   }
   function toggleBook(bookId: string) {
@@ -91,36 +101,36 @@ export function ChaptersSection({ compact = false }: { compact?: boolean } = {})
   );
   const details = selected && (
     <div key={selected.id} role={compact ? "tabpanel" : undefined} id={`${tabsId}-details-${selected.id}`} aria-labelledby={compact ? `${tabsId}-tab-${selected.id}` : undefined} className="min-w-0 space-y-6">
-      {!compact && <button type="button" onClick={() => setSelectedId(null)} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground @[640px]:hidden"><ArrowLeft size={16} />All chapters</button>}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-foreground">Edit chapter</h2>
+      {!compact && !storyBeat && <button type="button" onClick={() => setSelectedId(null)} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground @[640px]:hidden"><ArrowLeft size={16} />All chapters</button>}
+      {(!storyBeat || chapters.length > 1) && <div className="flex flex-wrap items-center justify-between gap-3">
+        {!storyBeat && <h2 className="text-xl font-bold text-foreground">Edit chapter</h2>}
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" aria-label="Move chapter earlier" disabled={locked || selectedIndex <= 0} onClick={() => move(-1)} className={secondaryButton}><ArrowUp size={15} /></button>
-          <button type="button" aria-label="Move chapter later" disabled={locked || selectedIndex >= chapters.length - 1} onClick={() => move(1)} className={secondaryButton}><ArrowDown size={15} /></button>
-          <EditorDeleteControl disabled={locked} onClick={remove} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"><Trash2 size={15} />Delete chapter</EditorDeleteControl>
+          <button type="button" aria-label={storyBeat ? "Move opening beat earlier" : "Move chapter earlier"} disabled={locked || selectedIndex <= 0} onClick={() => move(-1)} className={secondaryButton}><ArrowUp size={15} />{storyBeat && "Move earlier"}</button>
+          <button type="button" aria-label={storyBeat ? "Move opening beat later" : "Move chapter later"} disabled={locked || selectedIndex >= chapters.length - 1} onClick={() => move(1)} className={secondaryButton}><ArrowDown size={15} />{storyBeat && "Move later"}</button>
+          {!storyBeat && <EditorDeleteControl disabled={locked} onClick={remove} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"><Trash2 size={15} />Delete chapter</EditorDeleteControl>}
         </div>
-      </div>
+      </div>}
       <fieldset disabled={locked} className="min-w-0 space-y-6 disabled:opacity-60">
-        <label className={label}>Name<DebouncedInput aria-label="Chapter name" value={selected.name} onCommit={name => patch({ name })} className={input} /></label>
-        <label className="flex items-center gap-2 text-sm font-medium"><Checkbox disabled={locked} checked={selected.enabled !== false} onCheckedChange={checked => patch({ enabled: checked === true })} />Enable this chapter</label>
+        <label className={label}>{storyBeat ? "Story beat name" : "Name"}<DebouncedInput aria-label={storyBeat ? "Story beat name" : "Chapter name"} value={selected.name} onCommit={name => patch({ name })} className={input} /></label>
+        <label className="flex items-center gap-2 text-sm font-medium"><Checkbox disabled={locked} checked={selected.enabled !== false} onCheckedChange={checked => patch({ enabled: checked === true })} />{storyBeat ? "Enable this beat" : "Enable this chapter"}</label>
         <div className="grid gap-4 @[640px]:grid-cols-2">
           <label className={label}>Timeline<DebouncedInput aria-label="Chapter timeline" placeholder="Main history" value={selected.timeline} onCommit={timeline => patch({ timeline })} className={input} /></label>
           <label className={label}>Date or era<DebouncedInput aria-label="Chapter date" placeholder="2280 · Academy era" value={selected.date} onCommit={date => patch({ date })} className={input} /></label>
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">Different dates can share a timeline. Use another timeline label for an alternate history; this label does not merge playthroughs.</p>
-        <label className={label}>Chapter context<DebouncedTextarea aria-label="Chapter context" value={selected.description} onCommit={description => patch({ description })} className={`${input} min-h-28 font-normal leading-relaxed`} placeholder="What is true at this point in the story?" /></label>
+        <label className={label}>{storyBeat ? "Story context" : "Chapter context"}<DebouncedTextarea value={selected.description} onCommit={description => patch({ description })} className={`${input} min-h-28 font-normal leading-relaxed`} placeholder="What is true at this point in the story?" /></label>
         <section className="space-y-3">
-          <h3 className="text-sm font-bold text-foreground">Starting greetings</h3>
-          <p className="text-xs leading-relaxed text-muted-foreground">These openings start in this chapter and keep their own starting values. Each greeting belongs to one enabled chapter.</p>
-          {!greetings.length && <p className="text-sm text-muted-foreground">Add an opening under First Message, then link it here.</p>}
+          <h3 className="text-sm font-bold text-foreground">{storyBeat ? "Linked openings" : "Starting greetings"}</h3>
+          <p className="text-xs leading-relaxed text-muted-foreground">{storyBeat ? "Each opening can start one enabled beat. It keeps its own starting values." : "These openings start in this chapter and keep their own starting values. Each greeting belongs to one enabled chapter."}</p>
+          {!greetings.length && <p className="text-sm text-muted-foreground">{storyBeat ? "Add an opening in the story outline, then link it here." : "Add an opening under First Message, then link it here."}</p>}
           {greetings.map(greeting => {
             const owner = chapters.find(chapter => chapter.id !== selected.id && chapter.enabled !== false && chapter.greetingIds.includes(greeting.id));
             return <label key={greeting.id} className="flex items-start gap-3 rounded-xl border border-border bg-card/50 p-3 text-sm font-medium transition-colors hover:bg-accent/50"><Checkbox className="mt-0.5" disabled={locked || !!owner} checked={selected.greetingIds.includes(greeting.id)} onCheckedChange={() => patch({ greetingIds: toggle(selected.greetingIds, greeting.id) })} /><span className="min-w-0 break-words">{greeting.name}{owner && <small className="mt-1 block text-xs font-normal text-muted-foreground">Linked to {owner.name}</small>}</span></label>;
           })}
         </section>
         <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-foreground"><BookOpen size={16} />Chapter lorebooks</h3>
-          <p className="text-xs leading-relaxed text-muted-foreground">Link lore and character versions for this starting chapter. Linked books replace their opening gate. Unlinked Core lore stays shared. A disabled lorebook stays disabled.</p>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-foreground"><BookOpen size={16} />{storyBeat ? "Linked lorebooks" : "Chapter lorebooks"}</h3>
+          <p className="text-xs leading-relaxed text-muted-foreground">{storyBeat ? "Linked lorebooks use this beat as their activation rule. Core lore stays shared." : "Link lore and character versions for this starting chapter. Linked books replace their opening gate. Unlinked Core lore stays shared. A disabled lorebook stays disabled."}</p>
           {(world.worldbooks ?? []).map(book => <label key={book.id} className="flex items-start gap-3 rounded-xl border border-border bg-card/50 p-3 text-sm font-medium transition-colors hover:bg-accent/50"><Checkbox className="mt-0.5" disabled={locked} checked={book.chapterIds?.includes(selected.id) ?? false} onCheckedChange={() => toggleBook(book.id)} /><span className="min-w-0 break-words">{book.name}</span></label>)}
           {!world.worldbooks?.length && <p className="text-xs text-muted-foreground">Create a lorebook in Lorebook, then link it here.</p>}
         </section>
@@ -129,6 +139,8 @@ export function ChaptersSection({ compact = false }: { compact?: boolean } = {})
       </fieldset>
     </div>
   );
+
+  if (storyBeat) return <div className="@container min-w-0 space-y-6" data-chapters-editor>{issueNotice}{details}</div>;
 
   if (compact) return (
     <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden" data-chapters-editor>

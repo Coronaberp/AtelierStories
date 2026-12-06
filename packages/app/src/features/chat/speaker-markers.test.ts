@@ -76,3 +76,32 @@ test("later streaming marker fragments stay hidden until complete without erasin
     assert.equal(sections.map(section => section.content).join("").trim(), '"Hello."', tail);
   }
 });
+
+test("Classic remembers disclosed names only on the active NPC identity", async () => {
+  const { labelClassicNpcs } = await import("../../../sandbox/chat/speaker");
+  const clerk = (line: string) => '[SPEAKER:NPC:normal:female:clerk] "' + line + '"';
+  const history = [
+    { id: "intro", role: "assistant", content: clerk("Call me Rin.") },
+    { id: "next", role: "assistant", content: clerk("Welcome back.") },
+  ];
+  const parts = splitSpeakerSections([], history[1]!.content);
+  assert.equal(labelClassicNpcs([], history, history[1]!, parts)[0]!.speaker?.name, "Rin");
+  assert.equal(labelClassicNpcs([], history.slice(1), history[1]!, parts)[0]!.speaker?.name, "NPC");
+});
+
+test("a stable character entry ID restores its name as well as its portrait", () => {
+  const character = { id: "clerk", name: "Rin", role: "character", portrait: "/rin.png" };
+  assert.deepEqual(splitSpeakerSections([character], '[SPEAKER:NPC:normal:female:clerk] "Hi."')[0]!.speaker, { name: "Rin", portrait: "/rin.png" });
+});
+
+test("a quotation described inside an italic stage direction stays narration", () => {
+  const text = '*Staff fury described as "Long time." In the corner, in smaller letters.*';
+  assert.deepEqual(splitSpeakerSections([], text).map(section => section.speaker), [null]);
+});
+
+test("the newsroom notepad stays one italic narrator passage before Furli speaks", () => {
+  const note = '*She flips the notepad around so the room can see the fresh scrawl: FORMER BOSS "NEVER EVEN ATTEMPTED." Staff fury described as "long time." In the corner, in smaller letters: (this is me, I am the former boss).*';
+  const parts = splitSpeakerSections([{ role: "character", name: "Furli" }], '[speaker: narrator]\n' + note + '\n\n[speaker: Furli]\n"For the record."');
+  assert.deepEqual(parts.map(p => p.speaker?.name ?? "Narrator"), ["Narrator", "Furli"]);
+  assert.equal(parts[0]!.content.trim(), note);
+});

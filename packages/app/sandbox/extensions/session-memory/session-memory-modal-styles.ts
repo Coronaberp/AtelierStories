@@ -7,12 +7,14 @@ export const SESSION_MEMORY_MODAL_STYLES = `
   --memory-border: #b69a6966;
   --color-white: var(--memory-cream);
   --color-primary: var(--memory-gold);
+  --memory-top-inset: 72px;
+  --memory-bottom-inset: 24px;
   position: fixed;
   inset: 0;
   z-index: 9999;
   display: grid;
   place-items: center;
-  padding: calc(72px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: calc(var(--memory-top-inset) + env(safe-area-inset-top, 0px)) 24px calc(var(--memory-bottom-inset) + env(safe-area-inset-bottom, 0px));
   color: var(--memory-cream);
   font-family: 'DejaVu Sans', 'Noto Sans', sans-serif;
   font-size: 16px;
@@ -27,7 +29,7 @@ export const SESSION_MEMORY_MODAL_STYLES = `
   flex-direction: column;
   width: min(620px, 100%);
   min-width: 0;
-  max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - var(--memory-top-inset) - var(--memory-bottom-inset) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   padding: 0;
   overflow: hidden;
   background: linear-gradient(135deg, #30261c, #231c16);
@@ -41,7 +43,7 @@ export const SESSION_MEMORY_MODAL_STYLES = `
 .yumina-memory-heading h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 28px; font-weight: 400; line-height: 1.4; }
 .yumina-memory-tabs { flex: none; padding: 0 0 20px; }
 .yumina-memory-tabs > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.yumina-memory-content { min-height: 0; min-width: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b69a6966 transparent; }
+.yumina-memory-content { min-height: 0; min-width: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 12px; scrollbar-width: thin; scrollbar-color: #b69a6966 transparent; }
 .yumina-memory-footer { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 24px; }
 .yumina-memory-content, .yumina-memory-tabs, .yumina-memory-footer { padding: 12px 18px; }
 .yumina-memory-select { min-width: 0; }
@@ -49,39 +51,53 @@ export const SESSION_MEMORY_MODAL_STYLES = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  padding: 10px 12px;
-  background: #1b1510;
+  padding: .5rem .75rem;
+  border: 1px solid color-mix(in srgb, var(--memory-cream) 10%, transparent);
+  border-radius: .5rem;
+  background: rgb(0 0 0 / 20%);
   color: var(--memory-cream);
-  font-size: 16px;
+  font-size: .75rem;
+  line-height: 1rem;
   text-align: left;
 }
-.yumina-memory-select-trigger > span { min-width: 0; }
-.yumina-memory-select-trigger > svg { width: 16px; height: 16px; flex: none; color: var(--memory-gold); transition: transform .15s ease; }
+.yumina-memory-select-trigger:disabled { opacity: .4; }
+.yumina-memory-select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yumina-memory-select-trigger > svg { width: 14px; height: 14px; flex: none; color: var(--memory-gold); transition: transform .15s ease; }
 .yumina-memory-select-trigger[data-state="open"] > svg { transform: rotate(180deg); }
 .yumina-memory-select-menu {
   z-index: 10001;
-  width: var(--radix-dropdown-menu-trigger-width);
-  max-width: calc(100vw - 48px);
-  max-height: min(300px, var(--radix-dropdown-menu-content-available-height));
+  width: max(var(--radix-dropdown-menu-trigger-width), 10rem);
+  max-width: min(var(--radix-dropdown-menu-content-available-width), calc(100vw - 32px));
+  max-height: min(16rem, var(--radix-dropdown-menu-content-available-height));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
   border: 1px solid var(--memory-border);
-  border-radius: 4px;
+  border-radius: .5rem;
   background: #261f18;
   color: var(--memory-cream);
   box-shadow: 0 8px 24px #0006;
-  font-size: 16px;
+  font-size: .75rem;
+  line-height: 1.25rem;
   scrollbar-width: thin;
 }
-.yumina-memory-select-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: 2px; outline: none; cursor: pointer; }
+.yumina-memory-select-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 2.125rem; padding: .375rem .5rem; border-radius: .375rem; outline: none; cursor: pointer; }
+.yumina-memory-select-option > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .yumina-memory-select-option[data-highlighted], .yumina-memory-select-option[data-state="checked"] { background: #ccaa6722; color: #f6e6c3; }
 .yumina-memory-select-option[data-disabled] { opacity: .4; cursor: default; }
-.yumina-memory-select-option svg { width: 16px; height: 16px; color: var(--memory-gold); }
+.yumina-memory-select-option [data-state="checked"] { flex: none; }
+.yumina-memory-select-option svg { width: 14px; height: 14px; color: var(--memory-gold); }
+.memory-setting-field { display: grid; min-width: 0; align-content: start; gap: .375rem; font-size: .75rem; line-height: 1rem; }
 .yumina-memory-content { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .yumina-memory-dialog { --memory-top-inset: 16px; --memory-bottom-inset: 16px; padding-inline: 12px; }
+  .yumina-memory-content { padding-inline: 14px; }
+  .memory-journal [data-memory-advanced-settings] { padding: 10px; }
+  .yumina-memory-select-option { min-height: 2.375rem; }
+}
 
 .memory-journal{display:grid;gap:12px;color:var(--color-foreground,#f0e5d4);min-width:0}
 .memory-journal [role=tablist]{display:flex;flex-wrap:nowrap;align-items:stretch;gap:12px;overflow-x:auto;padding:0;border-bottom:1px solid var(--color-border,#40382c);scrollbar-width:thin}

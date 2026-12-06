@@ -4,9 +4,9 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMe
 import { useYumina } from "../sandbox-context";
 import "./classic-chat.css";
 import { MessageBubble } from "./message-bubble";
+import { ClassicChoiceRow } from "./classic-choice-row";
 import { ChatPortrait } from "./chat-portrait";
 import { MessageActions } from "./message-actions";
-import { SwipeControls } from "./swipe-controls";
 import { makeChatT } from "./i18n";
 import {
   EARLIER_HISTORY_TOP_PX,
@@ -188,6 +188,8 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
   const error = api.error;
   const hasMessageHistory = messages.length > 0;
   const isGuestPreview = api.mode === "guest-preview";
+  const isOpeningPreview = api.readOnly && api.openingPreview;
+  const openingMessageId = isOpeningPreview ? messages[0]?.id : undefined;
   const canSendMessage = api.capabilities?.canSendMessage !== false && !isGuestPreview;
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -269,6 +271,10 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
       historyLoadRequestTokenRef.current += 1;
     };
   }, [api.sessionId]);
+
+  useLayoutEffect(() => {
+    if (openingMessageId && scrollContainerRef.current) setScrollTopRaw(scrollContainerRef.current, 0);
+  }, [openingMessageId]);
 
   // Auto-scroll: only on initial mount. Once the user has scrolled, we leave
   // the viewport alone — even when they send a new message — until the session
@@ -703,12 +709,15 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
   const hiddenCount = range.start;
   const earlierHistoryAction = getEarlierHistoryAction(hiddenCount, api.hasEarlierMessages);
   const isEarlierHistoryLoading = historyLoadRequested || api.isLoadingEarlier;
+  const openingChoices = isOpeningPreview && api.pendingChoices.length > 0
+    ? <ClassicChoiceRow showHeading label={t("options")} choices={api.pendingChoices} playerName={api.user?.name} />
+    : null;
 
   // ── Greeting (empty state) ──
   if (messages.length === 0 && !isStreaming) {
     if (greetingContent) {
       return (
-        <div className="play-message-scroll flex-1 min-h-0 overflow-y-auto">
+        <div className="play-message-scroll flex-1 min-h-0 overflow-y-auto" data-classic-opening-preview={isOpeningPreview || undefined}>
           <div className="play-message-stack">
             <MessageBubble
               message={{
@@ -722,7 +731,7 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
               variables={gameState as Record<string, unknown>}
               messageIndex={0}
             />
-            <div id="classic-chat-choices" /><div ref={bottomRef} className="h-4" />
+            <div id="classic-chat-choices">{openingChoices}</div><div ref={bottomRef} className="h-4" />
           </div>
         </div>
       );
@@ -746,6 +755,7 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
       ref={scrollContainerRef}
       onScroll={handleScroll}
       className="play-message-scroll flex-1 min-h-0 overflow-y-auto"
+      data-classic-opening-preview={isOpeningPreview || undefined}
     >
       <div className="play-message-stack">
         {hasMessageHistory && <div role="group" aria-label={t("loadedHistory")}
@@ -812,25 +822,20 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
                 messageIndex={idx}
                 showRoleLabel={showRoleLabel}
                 isLastMessage={isLastMessage}
-                actionsKey={`${isLastAssistant ? 1 : 0}${isLastMessage ? 1 : 0}:${message.swipes?.length ?? 0}:${message.status ?? ""}`}
+                actionsKey={isOpeningPreview ? undefined : `${isLastAssistant ? 1 : 0}${isLastMessage ? 1 : 0}:${message.swipes?.length ?? 0}:${message.status ?? ""}`}
                 isEditing={isEditingThis}
                 isSavingEdit={savingEditId === message.id}
                 editContent={isEditingThis ? editContent : undefined}
                 onEditContentChange={setEditContent}
                 onSaveEdit={() => handleSaveEdit(message.id)}
                 onCancelEdit={handleCancelEdit}
-                swipeControls={
-                  message.role === "assistant" ? (
-                    <SwipeControls message={message} />
-                  ) : undefined
-                }
               >
-                <MessageActions
+                {!isOpeningPreview && <MessageActions
                   message={message}
                   isLastAssistant={isLastAssistant}
                   isLastMessage={isLastMessage}
                   onEditStart={() => handleStartEdit(message.id, message.content)}
-                />
+                />}
               </MessageBubble>
             </div>
           );
@@ -882,7 +887,7 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
           </div>
         )}
 
-        <div id="classic-chat-choices" /><div ref={bottomRef} className="h-4" />
+        <div id="classic-chat-choices">{openingChoices}</div><div ref={bottomRef} className="h-4" />
       </div>
     </div>
     {selecting && <div className="classic-bulk-toolbar" role="group" aria-label="Bulk delete messages">

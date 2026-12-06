@@ -4,16 +4,18 @@ import branchIcon from "./icons/branch.png";
 import editIcon from "./icons/edit.png";
 import regenerateIcon from "./icons/regenerate.png";
 import revertIcon from "./icons/revert.png";
-import { Check, FastForward, Send, X } from "lucide-react";
+import { BookPlus, Check, FastForward, Send, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../src/components/ui/dialog";
 import { HoldToConfirm } from "../../src/components/ui/hold-to-confirm";
 import { useState, useRef, useEffect, useMemo, forwardRef } from "react";
 import { makeChatT } from "./i18n";
 import { MAX_USER_MESSAGE_CHARS } from "../../src/lib/composer-message-limit";
 import { MessageDeleteMorph } from "./message-delete-morph";
+import { SwipeControls } from "./swipe-controls";
+import type { SandboxMessage } from "./types";
 
 interface MessageActionsProps {
-  message: { id: string; role: string; content: string };
+  message: SandboxMessage;
   isLastAssistant: boolean;
   isLastMessage: boolean;
   onEditStart: () => void;
@@ -41,10 +43,11 @@ export function MessageActions({
     if (api.isStreaming) setRegenPending(false);
   }, [api.isStreaming]);
   useEffect(() => {
-    if (generationAction) directionsRef.current?.focus({ preventScroll: true });
+    if (!generationAction) return;
+    directionsRef.current?.parentElement?.scrollIntoView({ block: "nearest" });
+    if (window.matchMedia("(pointer: fine)").matches) directionsRef.current?.focus({ preventScroll: true });
   }, [generationAction]);
-  const handleGeneration = (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleGeneration = () => {
     if (!generationAction || regenPending || api.isStreaming) return;
     setRegenPending(true);
     const note = directions.trim() || undefined;
@@ -107,7 +110,7 @@ export function MessageActions({
   };
 
   return (
-    <div className="relative w-full">
+    <div className="classic-message-actions relative w-full">
       {confirmRevert && <Dialog open onOpenChange={open => { if (!open) setConfirmRevert(false); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -123,7 +126,7 @@ export function MessageActions({
         </DialogContent>
       </Dialog>}
 
-      <div className="flex flex-wrap items-center gap-0.5">
+      <div className="classic-message-action-row flex flex-wrap items-center justify-start gap-0.5">
       {/* Primary actions */}
       <ActionBtn onClick={handleCopy} title={t("copy")}>
         {copied ? (
@@ -161,9 +164,17 @@ export function MessageActions({
           <FastForward size={14} aria-hidden="true" />
         </ActionBtn>
       )}
-
-      {/* Separator */}
-      <div className="mx-1 h-3.5 w-px bg-muted-foreground/15" />
+      {message.role === "assistant" && api.capabilities.canDirectPassages && message.content.trim()
+        && !message.id.startsWith("__") && message.status !== "failed" && message.status !== "streaming" && (
+        <button
+          type="button" onClick={() => api.openDirectPassage(message.id)} disabled={api.isStreaming}
+          aria-label={t("addStoryRule")} title={t("addStoryRule")}
+          className="classic-rule-action play-action-btn hover-surface inline-flex min-h-7 items-center justify-center rounded px-2 text-xs font-medium text-primary disabled:opacity-40"
+        >
+          <BookPlus size={15} aria-hidden="true" />
+          <span>{t("addStoryRule")}</span>
+        </button>
+      )}
 
       {/* Secondary/destructive actions */}
       {!isLastMessage && (
@@ -174,24 +185,27 @@ export function MessageActions({
           <ActionIcon src={revertIcon} />
         </ActionBtn>
       )}
-      <MessageDeleteMorph
-        disabled={deleting || api.isStreaming}
-        prompt={t("deleteThisMessage")}
-        warning={t("deleteWarning")}
-        deleteLabel={t("confirmDelete")}
-        cancelLabel={t("cancel")}
-        pendingLabel={t("deletingMessage")}
-        doneLabel={t("deletedReceipt")}
-        errorLabel={t("failedDelete")}
-        retryLabel={t("retryDelete")}
-        onConfirm={handleDelete}
-      />
+      <div className="classic-message-action-end flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1">
+        {message.role === "assistant" && <SwipeControls message={message} />}
+        <MessageDeleteMorph
+          disabled={deleting || api.isStreaming}
+          prompt={t("deleteThisMessage")}
+          warning={t("deleteWarning")}
+          deleteLabel={t("confirmDelete")}
+          cancelLabel={t("cancel")}
+          pendingLabel={t("deletingMessage")}
+          doneLabel={t("deletedReceipt")}
+          errorLabel={t("failedDelete")}
+          retryLabel={t("retryDelete")}
+          onConfirm={handleDelete}
+        />
       </div>
-      {generationAction && <form className="classic-directions" onSubmit={handleGeneration} onKeyDown={event => {
+      </div>
+      {generationAction && <div role="group" aria-label={t(generationAction)} className="classic-directions" onKeyDown={event => {
         if (event.key === "Escape") { event.stopPropagation(); setGenerationAction(null); }
         if (event.target === directionsRef.current && event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey && !directionsComposingRef.current && !event.nativeEvent.isComposing && event.keyCode !== 229) {
           event.preventDefault();
-          event.currentTarget.requestSubmit();
+          handleGeneration();
         }
       }}>
         <textarea ref={directionsRef} aria-label={t("directionsOptional")} placeholder={t("directionsOptional")}
@@ -201,9 +215,9 @@ export function MessageActions({
         <div className="classic-directions-actions">
           <span className="classic-directions-hint">{t("directionsShortcut")}</span>
           <button type="button" aria-label={t("cancel")} title={t("cancel")} onClick={() => setGenerationAction(null)}><X size={17} aria-hidden="true" /></button>
-          <button type="submit" aria-label={t(generationAction)} title={t(generationAction)} aria-keyshortcuts="Control+Enter Meta+Enter" disabled={regenPending || api.isStreaming}><Send size={17} aria-hidden="true" /></button>
+          <button type="button" data-generation-submit="" onClick={handleGeneration} aria-label={t(generationAction)} title={t(generationAction)} aria-keyshortcuts="Control+Enter Meta+Enter" disabled={regenPending || api.isStreaming}><Send size={15} aria-hidden="true" />{t(generationAction)}</button>
         </div>
-      </form>}
+      </div>}
     </div>
   );
 }

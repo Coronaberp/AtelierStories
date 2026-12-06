@@ -12,7 +12,7 @@ test("session removal preserves old usage attribution and respects account owner
       INSERT INTO play_sessions VALUES ('one','a','world'),('two','a','translation'),('other','b','world');
       INSERT INTO usage_logs VALUES ('old','a','one',NULL,123,4),('new','a','one','recorded',9,0),('second','a','two','',8,1),('foreign','b','other',NULL,2,3);`);
     const db = drizzle(pg);
-    const remove = (scope: {sessionId:string}|{worldIds:string[]}) => db.transaction(tx => deleteSessionsKeepingUsage(q => tx.execute(q),"a",scope));
+    const remove = (scope: Parameters<typeof deleteSessionsKeepingUsage>[2]) => db.transaction(tx => deleteSessionsKeepingUsage(q => tx.execute(q),"a",scope));
     assert.deepEqual(await remove({sessionId:"other"}),[]);
     assert.deepEqual(await remove({sessionId:"one"}),[{id:"one"}]);
     const rows = (await pg.query<{id:string;session_id:string|null;analytics_world_id:string|null;tokens:number;cost:string}>("SELECT * FROM usage_logs ORDER BY id")).rows;
@@ -25,5 +25,12 @@ test("session removal preserves old usage attribution and respects account owner
     assert.deepEqual(await remove({worldIds:['world','translation']}),[{id:'two'}]);
     assert.equal((await pg.query<{analytics_world_id:string}>("SELECT analytics_world_id FROM usage_logs WHERE id='second'")).rows[0]!.analytics_world_id,'translation');
     assert.deepEqual(await remove({worldIds:[]}),[]);
+    await pg.exec("INSERT INTO play_sessions VALUES ('pick-a','a','world'),('pick-b','a','translation'),('keep','a','world')");
+    const selection = { sessionIds: ["pick-b", "other", "pick-a", "missing", "pick-b"] };
+    const removed = await remove(selection);
+    assert.deepEqual(removed.map(row => row.id).sort(), ["pick-a", "pick-b"]);
+    assert.deepEqual(await remove(selection), []);
+    assert.deepEqual(await remove({ sessionIds: [] }), []);
+    assert.deepEqual((await pg.query("SELECT id FROM play_sessions ORDER BY id")).rows, [{id:"keep"}, {id:"other"}]);
   } finally { await pg.close(); }
 });

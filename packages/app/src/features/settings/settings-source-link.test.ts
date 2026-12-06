@@ -62,7 +62,7 @@ test("Settings GitHub OSS opens this installation's requested source repository"
     const anchors = [...dom.window.document.querySelectorAll("a")];
     const source = anchors.find(anchor => anchor.textContent?.trim() === "GitHub OSS");
     assert.ok(source, "GitHub OSS remains visible under the existing label");
-    assert.equal(source.getAttribute("href"), "https://github.com/Coronaberp/yumina-oss");
+    assert.equal(source.getAttribute("href"), "https://github.com/Coronaberp/AtelierStories");
     assert.equal(source.target, "_blank");
     assert.equal(source.rel, "noopener noreferrer");
   } finally { dom.window.close(); }
@@ -76,7 +76,7 @@ test("Settings keeps legal documentation, support and upstream community destina
       assert.ok(hrefs.includes(`https://docs.yumina.io${prefix}/legal/terms-of-use`));
       assert.ok(hrefs.includes(`https://docs.yumina.io${prefix}/legal/privacy-policy`));
       assert.ok(hrefs.includes("mailto:support@yumina.io"));
-      assert.match(dom.window.document.body.textContent ?? "", /Yumina \(local\)/);
+      assert.match(dom.window.document.body.textContent ?? "", /AtelierStories \(local\)/);
       assert.equal((links.COMMUNITY_LINKS as { github: string }).github, "https://github.com/lovetimo0421/yumina-oss");
       assert.equal((docs.DOCS_URLS as { openSource: string }).openSource, "https://github.com/lovetimo0421/yumina-oss");
     } finally { dom.window.close(); }

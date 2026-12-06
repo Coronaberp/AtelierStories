@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { migrateWorldDefinition, legacyStatusTemplates, type WorldDefinition } from "@yumina/engine";
 import { getHybridSkillContent, selectSkills } from "../studio-skills/index.js";
@@ -183,6 +184,29 @@ test("dedicated visualization tools customize the layout while leaving the rende
   const invalid = executeApplyChanges(edited.world, changesFor(edited.world, call("write_status_visualization", { layoutCode: "export default function Broken(){return <div>" })));
   assert.equal(invalid.success, false);
   assert.deepEqual(invalid.world.rootComponent!.files, edited.world.rootComponent!.files);
+});
+
+test("direct visualization authoring installs current stock sources and retains authored helpers", () => {
+  const stock = world({ "index.tsx": entry, ...legacyStatusTemplates, "status-config.ts": source });
+  const layoutCode = 'import { StatusView } from "./status-view";\nexport default function Layout(props){ return <StatusView {...props} />; }';
+  const write = call("write_status_visualization", { layoutCode });
+  const created = executeApplyChanges(stock, changesFor(stock, write));
+  assert.equal(created.success, true, JSON.stringify(created.results));
+  const files = created.world.rootComponent!.files;
+  for (const name of ["status-view.tsx", "status-widgets.tsx", "status-sheet.tsx"]) {
+    assert.equal(files[name], readFileSync(new URL(`../../../../../interfaces/vn/${name}`, import.meta.url), "utf8"), name);
+  }
+  assert.equal(files["status-config.ts"], source);
+  assert.equal(files["status-layout.tsx"], layoutCode);
+
+  const customView = 'export function StatusView(){ return <div>Creator display</div>; }';
+  const custom = world({ ...stock.rootComponent!.files, "status-view.tsx": customView, "status-layout.tsx": layoutCode });
+  const edit = call("edit_status_visualization", { old_code: "<StatusView {...props} />", new_code: "<section><StatusView {...props} /></section>" });
+  const edited = executeApplyChanges(custom, changesFor(custom, edit));
+  assert.equal(edited.success, true, JSON.stringify(edited.results));
+  assert.equal(edited.world.rootComponent!.files["status-view.tsx"], customView);
+  assert.match(edited.world.rootComponent!.files["status-layout.tsx"]!, /<section><StatusView/);
+  assert.equal(custom.rootComponent!.files["status-layout.tsx"], layoutCode);
 });
 
 test("managed status view and sheet edits point the agent to the Visualizations layout tools", () => {

@@ -64,6 +64,7 @@ import { contentFlagRoutes } from "./routes/content-flags.js";
 import { contentFlagService } from "./lib/content-flag-service.js";
 import { kevContentClassifier } from "./lib/kev-content-classifier.js";
 import { studioRoutes } from "./routes/studio.js";
+import { studioDirectRoutes } from "./routes/studio-direct.js";
 import { assetRoutes } from "./routes/assets.js";
 import { userPromptsRoutes } from "./routes/user-prompts.js";
 import { userPresetOverridesRoutes } from "./routes/user-preset-overrides.js";
@@ -336,6 +337,7 @@ edition.mountPublicApiRoutes(app);
 // through this router, so it is core. Its browse/detail reads are public and
 // must precede messageRoutes' broad auth middleware.
 app.route("/api/extensions", extensionRoutes);
+app.route("/api/studio/direct", studioDirectRoutes);
 app.route("/api", messageRoutes);
 app.route("/api", contentFlagRoutes);
 app.route("/api", completionRoutes);

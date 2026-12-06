@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Select } from "@/components/ui/select";
+import { Check } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { feedback } from "@/lib/feedback";
 import { formatModelId } from "@yumina/shared";
 
@@ -53,17 +54,31 @@ export function StudioProfilePicker({ refreshKey, disabled, onResolved }: {
     } finally { setSaving(false); }
   };
   const current = choices?.current;
-  const effort = current?.reasoningEffort;
-  return <div className="min-w-0 flex-1">
-    <Select aria-label="Agent profile" value={JSON.stringify(choices?.selection ?? { source: "default" })}
-      options={(choices?.profiles ?? []).map(profile => ({ value: JSON.stringify(profile.selection), label: profile.label,
-        description: modelName(profile.model) + effortLabel(profile.reasoningEffort) }))}
-      onValueChange={value => { void select(value); }} disabled={disabled || saving || !choices}
-      placeholder="Loading agent profiles…"
-      triggerClassName="min-h-11 rounded-md border-transparent bg-transparent px-2 py-1 text-xs shadow-none"
-      contentClassName="max-w-[calc(100vw-1.5rem)] max-h-[min(300px,var(--radix-dropdown-menu-content-available-height))]" />
-    <p className="truncate px-2 text-[10px] text-primary/80" title={modelName(current?.model ?? null)}>
-      {modelName(current?.model ?? null)}{effortLabel(effort)}
-    </p>
-  </div>;
+  const name = choices ? modelName(current?.model ?? null) : "Agent profile";
+  const selected = JSON.stringify(choices?.selection ?? { source: "default" });
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="idot-model" type="button" aria-label={`Agent profile · ${name}`}
+          title={current ? `${current.label} · ${name}${effortLabel(current.reasoningEffort)}` : name}
+          disabled={disabled || saving || !choices}>
+          <i aria-hidden="true" /><span>{name}</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="end" collisionPadding={10}
+        aria-label="Agent profiles" className="w-64 max-w-[calc(100vw-20px)] max-h-[min(320px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto">
+        {choices?.profiles.map(profile => {
+          const value = JSON.stringify(profile.selection);
+          return <DropdownMenuItem key={value} role="menuitemradio" aria-checked={selected === value}
+            onSelect={() => void select(value)} className="gap-3 px-3 py-2">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <strong className="text-sm font-medium">{profile.label}</strong>
+              <span className="text-xs text-muted-foreground">{modelName(profile.model)}{effortLabel(profile.reasoningEffort)}</span>
+            </span>
+            {selected === value && <Check size={16} className="text-primary" />}
+          </DropdownMenuItem>;
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

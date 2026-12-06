@@ -209,6 +209,8 @@ export interface SandboxedYuminaAPI {
    *  saved its own imported profile must explicitly re-import to change it.
    *  Fire-and-forget. */
   openPersonaManager: () => void;
+  /** Open story rule authoring from a completed Studio playtest reply. */
+  openDirectPassage: (messageId?: string) => void;
   /** Open the shared Routes/Chapters picker, only while still at the greeting. */
   openStoryRoutes: () => void;
   /** Open the host's HTML chat export and JSON/HTML import dialog. */
@@ -369,6 +371,7 @@ export interface SandboxedYuminaAPI {
   sendFailureNonce: number;
   streamingReasoning: string;
   readOnly: boolean;
+  openingPreview: boolean;
   checkpoints: Array<{ id: string; name: string; messageCount: number; createdAt: string }>;
   greetingContent: string | null;
   canvasMode: "chat" | "custom" | "fullscreen";
@@ -700,6 +703,7 @@ const defaultAPI: SandboxedYuminaAPI = {
   toggleSystemFullscreen: () => noopPromise(undefined),
   toggleImmersive: () => {},
   openPersonaManager: () => {},
+  openDirectPassage: () => {},
   openStoryRoutes: () => {},
   openSessionExport: () => {},
   openModelPicker: () => {},
@@ -764,6 +768,7 @@ const defaultAPI: SandboxedYuminaAPI = {
   // Start safe until the parent pushes UI state. This prevents the sandbox from
   // briefly exposing a playable composer before session/guest-preview state is known.
   readOnly: true,
+  openingPreview: false,
   checkpoints: [],
   greetingContent: null,
   canvasMode: "custom",
@@ -1102,6 +1107,9 @@ export function buildAPI(state: SandboxState): SandboxedYuminaAPI {
     toggleSystemFullscreen: () => callParent<void>("toggleSystemFullscreen", []),
     toggleImmersive: () => postToParent("toggleImmersive", []),
     openPersonaManager: () => postToParent("openPersonaManager", []),
+    openDirectPassage: (messageId) => {
+      if (capabilities.canDirectPassages && sessionApisAvailable) postToParent("openDirectPassage", [messageId]);
+    },
     openStoryRoutes: () => { if (sessionApisAvailable) postToParent("openStoryRoutes", []); },
     openSessionExport: () => { if (sessionApisAvailable) postToParent("openSessionExport", []); },
     openModelPicker: () => postToParent("openModelPicker", []),
@@ -1207,6 +1215,7 @@ export function buildAPI(state: SandboxState): SandboxedYuminaAPI {
     sendFailureNonce: state.sendFailureNonce ?? 0,
     streamingReasoning: state.streamingReasoning ?? "",
     readOnly: state.readOnly ?? false,
+    openingPreview: state.openingPreview ?? false,
     checkpoints: state.checkpoints ?? [],
     greetingContent: state.greetingContent ?? null,
     canvasMode: state.canvasMode ?? "custom",

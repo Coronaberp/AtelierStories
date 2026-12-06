@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearch, useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useWorldsStore, type WorldItem } from "@/stores/worlds";
+import { useUiStore } from "@/stores/ui";
 import { useLibraryStore } from "@/stores/library";
 import { useSession } from "@/lib/auth-client";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
@@ -15,7 +16,7 @@ import { useEdition } from "@/edition/edition";
 import { LibraryDetailPanel } from "./library-detail-panel";
 import { LibraryFavoritesView } from "./library-favorites-view";
 import { useLibrarySearchStore, type LibraryTab } from "@/stores/library-search";
-import { Gamepad2, Hammer, Image, Package, Search } from "lucide-react";
+import { BookOpen, Gamepad2, Hammer, Image, Package, Search } from "lucide-react";
 import {
   captureStoryReturnContext,
   navigateToStoryReturn,
@@ -25,6 +26,7 @@ import { navigateBackSafely } from "@/lib/safe-back";
 
 export function LibraryPage() {
   const { t } = useTranslation("library");
+  const { t: chat } = useTranslation("chat");
   const worlds = useWorldsStore(s => s.worlds);
   const adminLibraryItems = useWorldsStore(s => s.adminLibraryItems);
   const adminLibraryViewerId = useWorldsStore(s => s.adminLibraryViewerId);
@@ -214,10 +216,11 @@ export function LibraryPage() {
       {/* Header */}
       <div className="library-header-shell library-page-header border-b border-white/10 !pb-0">
         <div className="library-header-top flex w-full flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-4">
             <h1 className="library-page-title text-4xl font-black text-foreground drop-shadow-lg">
               {t("page.title")}
             </h1>
+            {isAuthenticated && <button className="sl-control" onClick={() => useUiStore.getState().openSessionManager()}><BookOpen size={16}/>{chat("library.title")}</button>}
           </div>
 
           <div className="library-header-search relative w-full md:max-w-[30rem]">

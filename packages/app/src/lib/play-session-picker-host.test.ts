@@ -30,12 +30,6 @@ test("play and manage sessions share the same modal effects", () => {
     "utf8",
   );
 
-  for (const sharedStyle of [
-    "ModalFrame",
-    "ModalPanel",
-    "SESSION_MODAL_GROUP_CLASS",
-  ]) {
-    assert.match(picker, new RegExp(sharedStyle));
-    assert.match(manager, new RegExp(sharedStyle));
-  }
+  assert.match(picker, /<SessionLibrary\b/);
+  assert.match(manager, /<SessionLibrary\b/);
 });

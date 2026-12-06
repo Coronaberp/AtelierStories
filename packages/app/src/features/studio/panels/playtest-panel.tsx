@@ -26,12 +26,23 @@ import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { IDockviewPanelProps } from "dockview-react";
-import { Loader2, RotateCcw, AlertCircle, Monitor, Smartphone } from "lucide-react";
+import { Loader2, RotateCcw, AlertCircle, Monitor, Smartphone, Plus } from "lucide-react";
+import type { ReadPlaytestVnPassage } from "@/../sandbox/protocol";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/stores/editor";
 import { useChatStore } from "@/stores/chat";
 import { ChatView } from "@/features/chat/chat-view";
-import { confirmPreflightWarnings, preflightIssueSummary, runStudioPreflight } from "../lib/preflight";
+import { usePlaytestPreflight, type PlaytestPreflightDestination } from "./playtest-preflight";
+import {
+  canDirectPlaytest,
+  getDefaultDirectPassage,
+  PlaytestDirectDialog,
+  PlaytestPassagePicker,
+  usePlaytestDirect,
+  type ChooseDirectPassage,
+  type DirectPlaytestAnchor,
+  type DirectPlaytestPassage,
+} from "./direct-playtest";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 
@@ -50,8 +61,15 @@ function readStoredViewMode(): ViewMode {
   }
 }
 
-export function PlaytestPanel(_props: IDockviewPanelProps) {
+type PlaytestPanelProps = Partial<IDockviewPanelProps> & {
+  isActive?: boolean;
+  openDirectInWorkspace?: (anchor: DirectPlaytestAnchor, returnFocus: () => void, choosePassage: ChooseDirectPassage) => void;
+  openPreflightEditor?: (destination: PlaytestPreflightDestination, entityId?: string) => void;
+};
+
+export function PlaytestPanel({ isActive = true, openDirectInWorkspace, openPreflightEditor, ...props }: PlaytestPanelProps) {
   const { t } = useTranslation("editor");
+  const { confirm: confirmPreflight, dialog: preflightDialog } = usePlaytestPreflight(openPreflightEditor);
   const worldDraft = useEditorStore((s) => s.worldDraft);
   const saveDraft = useEditorStore((s) => s.saveDraft);
   const isDirty = useEditorStore((s) => s.isDirty);
@@ -61,6 +79,61 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(readStoredViewMode);
+  const messages = useChatStore((s) => s.messages);
+  const loadedSessionId = useChatStore((s) => s.session?.id);
+  const isStreaming = useChatStore((s) => s.isStreaming);
+  const [picker, setPicker] = useState<{ current: DirectPlaytestPassage; onChoose: (passage: DirectPlaytestPassage) => void } | null>(null);
+  const [directDialog, setDirectDialog] = useState<{ anchor: DirectPlaytestAnchor; choosePassage: ChooseDirectPassage } | null>(null);
+  const directButton = useRef<HTMLButtonElement>(null);
+  const readVnPassage = useRef<ReadPlaytestVnPassage | null>(null);
+  const directOpenSequence = useRef(0);
+  const directReady = Boolean(isActive && serverWorldId && sessionId && loadedSessionId === sessionId && !isStreaming && canDirectPlaytest(messages));
+
+  function openRuleFromReply(turnId?: string) {
+    const chat = useChatStore.getState();
+    if (!directReady || chat.session?.id !== sessionId || chat.isStreaming) return;
+    directOpenSequence.current++;
+    const target = getDefaultDirectPassage(chat.messages, turnId);
+    if (target) sendPassageToLittleIdot(target);
+  }
+
+  async function openRuleFromPlaytest() {
+    if (!directReady) return;
+    const sequence = ++directOpenSequence.current;
+    const vn = await readVnPassage.current?.();
+    const chat = useChatStore.getState();
+    if (sequence !== directOpenSequence.current || sessionIdRef.current !== sessionId
+      || chat.session?.id !== sessionId || chat.isStreaming) return;
+    const current = vn && getDefaultDirectPassage(chat.messages, vn.turnId, vn.visibleText);
+    const target = current || getDefaultDirectPassage(chat.messages);
+    if (target) sendPassageToLittleIdot(target);
+  }
+
+  function sendPassageToLittleIdot(passage: DirectPlaytestPassage) {
+    if (!serverWorldId || !sessionId) return;
+    const anchor = { ...passage, worldId: serverWorldId, sessionId };
+    const choosePassage: ChooseDirectPassage = (current, onChoose) => {
+      if (sessionIdRef.current === anchor.sessionId && useChatStore.getState().session?.id === anchor.sessionId) {
+        setPicker({ current, onChoose });
+      }
+    };
+    const returnFocus = () => requestAnimationFrame(() => directButton.current?.focus({ preventScroll: true }));
+    if (openDirectInWorkspace) {
+      openDirectInWorkspace(anchor, returnFocus, choosePassage);
+      return;
+    }
+    const agent = props.containerApi?.panels.find(panel => panel.api.component === "ai-chat");
+    if (agent) {
+      usePlaytestDirect.setState({ request: { anchor, choosePassage, returnToPlaytest: () => { props.api?.setActive(); returnFocus(); } } });
+      agent.api.setActive();
+    } else {
+      setDirectDialog({ anchor, choosePassage });
+    }
+  }
+
+  function clearDirectRequest(id: string | null) {
+    if (id && usePlaytestDirect.getState().request?.anchor.sessionId === id) usePlaytestDirect.setState({ request: null });
+  }
 
   const updateViewMode = (mode: ViewMode) => {
     setViewMode(mode);
@@ -86,6 +159,7 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
       setStatus("error");
       return null;
     }
+    const previousSessionId = sessionIdRef.current;
     setStatus("booting");
     setError(null);
     try {
@@ -100,14 +174,8 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
         }
       }
 
-      const preflight = await runStudioPreflight(serverWorldId);
-      if (preflight.blockingErrors.length) {
-        setError(`Fix these preflight errors before playtesting:\n${preflightIssueSummary(preflight.blockingErrors)}`);
-        setStatus("error");
-        return null;
-      }
-      if (!await confirmPreflightWarnings(preflight.warnings, "playtesting")) {
-        setStatus("idle");
+      if (!await confirmPreflight(serverWorldId)) {
+        setStatus(previousSessionId ? "ready" : "idle");
         return null;
       }
 
@@ -133,8 +201,13 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
       // Load into chat store so ChatView can render from the same session it
       // would use for real play — greeting, audio tracks, persona, all of it.
       await useChatStore.getState().loadSession(newId);
+      sessionIdRef.current = newId;
       setSessionId(newId);
       setStatus("ready");
+      if (previousSessionId && previousSessionId !== newId) {
+        clearDirectRequest(previousSessionId);
+        void deletePlaytestSession(previousSessionId);
+      }
       return newId;
     } catch (e) {
       setError(e instanceof Error ? e.message : t("extra.playtestFailed"));
@@ -165,30 +238,36 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
     return () => {
       const id = sessionIdRef.current;
       sessionIdRef.current = null;
+      clearDirectRequest(id);
       void deletePlaytestSession(id);
     };
     // We intentionally only run once on mount. Reset is a separate handler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Reset: delete current session, create a fresh one. ──
+  // Keep the current session until the checked replacement opens.
   async function handleReset() {
-    const prevId = sessionIdRef.current;
-    setSessionId(null);
-    setStatus("booting");
-    // Fire-and-forget the delete — creating the new session doesn't depend on
-    // the old one being gone, and parallel calls are safer on DB than serial.
-    void deletePlaytestSession(prevId);
+    directOpenSequence.current++;
+    setPicker(null);
+    setDirectDialog(null);
     await createPlaytestSession();
   }
 
   return (
     <div className="flex h-full flex-col bg-background">
+      {preflightDialog}
       {/* Minimal header — ChatView renders its own session header inside. */}
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <span className="flex-1 truncate text-xs font-medium text-muted-foreground">
           {worldDraft.name || t("studio.playtest.untitled")} · {t("studio.playtest.label")}
         </span>
+        <button
+          type="button" disabled={!directReady} onClick={openRuleFromPlaytest}
+          ref={directButton}
+          className="hover-surface inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-primary disabled:opacity-40"
+        >
+          <Plus className="size-3.5" aria-hidden="true" />Add story rule
+        </button>
         <div
           className="flex items-center gap-0.5 rounded-md border border-border/70 bg-card/50 p-0.5"
           role="group"
@@ -236,6 +315,14 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
       </div>
 
       <div className="flex-1 min-h-0 overflow-hidden">
+        {status === "idle" && !sessionId && (
+          <div className="flex h-full items-center justify-center p-6">
+            <button type="button" onClick={handleReset}
+              className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              Run preflight again
+            </button>
+          </div>
+        )}
         {status === "error" && (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
             <AlertCircle className="h-6 w-6 text-destructive" />
@@ -275,7 +362,7 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
                 <span className="truncate">{worldDraft.name || "AtelierStories"}</span>
               </div>
               <div className="min-h-0 flex-1 overflow-hidden">
-                <ChatView sessionId={sessionId} isActive={true} />
+                <ChatView sessionId={sessionId} isActive={isActive} onDirectPassage={openRuleFromReply} readPlaytestVnPassageRef={readVnPassage} />
               </div>
               <div
                 className={cn(
@@ -294,6 +381,9 @@ export function PlaytestPanel(_props: IDockviewPanelProps) {
           </div>
         )}
       </div>
+      {picker && <PlaytestPassagePicker messages={messages} turnId={picker.current.turnId} initialPassage={picker.current.passage}
+        onClose={() => setPicker(null)} onChoose={passage => { setPicker(null); picker.onChoose(passage); }} />}
+      {directDialog && <PlaytestDirectDialog {...directDialog} onReturn={() => setDirectDialog(null)} />}
     </div>
   );
 }

@@ -2,7 +2,6 @@ import React from "react";
 import { useYumina } from "../sandbox-context";
 import { MessageList } from "./message-list";
 import { MessageInput } from "./message-input";
-import { StoryOpeningControl } from "./story-opening-control";
 
 interface ChatCanvasProps {
   /** Compiled creator message renderer component, or null for default markdown */
@@ -20,12 +19,11 @@ export function ChatCanvas({ messageRenderer = null }: ChatCanvasProps) {
 
   return (
     <div className="flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden">
-      <StoryOpeningControl />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <MessageList rendererComponent={messageRenderer} />
           {!api.readOnly && <MessageInput />}
-          {api.readOnly && (api.messages as unknown[])?.length > 0 && (
+          {api.readOnly && !api.openingPreview && (api.messages as unknown[])?.length > 0 && (
             <div className="shrink-0 border-t border-border px-4 py-3 text-center text-xs text-muted-foreground/60">
               Read-only session
             </div>

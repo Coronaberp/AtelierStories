@@ -39,7 +39,7 @@ function disclosedName(text, previous = "") {
 /** Read-only display aliases, earned after the introduction page. Recompute
  * from the selected history/prefix so rewinds and branch changes forget them.
  * Never replace canonical names, stable NPC IDs, sprite keys or stat ownership. */
-export function npcSpeakerLabels(api, message, lines) {
+export function npcSpeakerLabels(api, message, lines, readPassages = messagePassages) {
   const defaults = lines.map(line => line.name || (line.kind === "dialogue" ? "NPC" : ""));
   if (!lines.some(keyFor) || !selectedContentMatches(message)) return defaults;
   const names = new Map();
@@ -59,7 +59,7 @@ export function npcSpeakerLabels(api, message, lines) {
     // The active displayed content is authoritative; raw/inactive swipes never
     // supply an introduction, even if they contain additional speaker metadata.
     previousKey = null; previousText = "";
-    for (const line of messagePassages(api, { content: prior.content })) learn(line);
+    for (const line of readPassages(api, { content: prior.content })) learn(line);
   }
   previousKey = null; previousText = "";
   return lines.map((line, index) => {

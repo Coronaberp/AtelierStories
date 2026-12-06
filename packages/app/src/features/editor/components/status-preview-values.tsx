@@ -91,13 +91,13 @@ export function StatusPreviewValues({ variables, values, overrides, onOverridesC
   const matches = useMemo(() => filterStatusPreviewVariables(variables, query), [variables, query]);
   const effectiveValues = useMemo(() => ({ ...values, ...overrides }), [values, overrides]);
   const overrideCount = variables.filter(variable => Object.hasOwn(overrides, variable.id)).length;
-  return <details className="min-w-0 rounded-xl border border-border p-4">
-    <summary className="cursor-pointer text-xs font-medium">Try preview values{overrideCount ? ` · ${overrideCount} changed` : ""}</summary>
-    <div className="mt-3 space-y-3">
-      <p className="text-xs leading-relaxed text-muted-foreground">Try different values to see how your Status screen looks. These changes won’t affect your saved card or game.</p>
+  return <details className="min-w-0 rounded-xl border border-border bg-card/40 px-4">
+    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">Preview values{overrideCount ? ` · ${overrideCount} changed` : ""}</summary>
+    <div className="space-y-3 border-t border-border pb-4 pt-3">
+      <p className="text-xs leading-relaxed text-muted-foreground">Try sample values for this preview.</p>
       <div className="flex flex-wrap items-center gap-2">
         <input type="search" aria-label="Search preview variables" placeholder="Search name, ID or type" value={query} onChange={event => setQuery(event.target.value)} className={`${inputClass} flex-1 basis-40`} />
-        <button type="button" disabled={!variables.length} onClick={() => { onOverridesChange({}); setResetEpoch(epoch => epoch + 1); }} className="min-h-9 rounded-lg border border-border px-3 text-xs text-muted-foreground disabled:opacity-40">Reset all values</button>
+        <button type="button" disabled={!variables.length} onClick={() => { onOverridesChange({}); setResetEpoch(epoch => epoch + 1); }} className="min-h-11 rounded-lg border border-border px-3 text-sm text-muted-foreground hover:bg-accent disabled:opacity-40">Reset preview values</button>
       </div>
       <p role="status" className="text-[11px] text-muted-foreground">{matches.length} of {variables.length} variables · includes hidden/internal variables</p>
       <div className="max-h-[min(40dvh,24rem)] space-y-3 overflow-y-auto overscroll-contain">

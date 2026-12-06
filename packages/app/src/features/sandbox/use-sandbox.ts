@@ -152,6 +152,10 @@ export function useSandbox(opts: {
     bridgeRef.current?.openMemoryPanel();
   }, []);
 
+  const readPlaytestVnPassage = useCallback(() => {
+    return bridgeRef.current?.readPlaytestVnPassage() ?? Promise.resolve(null);
+  }, []);
+
   return {
     ready,
     rendered,
@@ -167,5 +171,6 @@ export function useSandbox(opts: {
     restoreTranscriptPosition,
     sendRoomFrame,
     openMemoryPanel,
+    readPlaytestVnPassage,
   };
 }

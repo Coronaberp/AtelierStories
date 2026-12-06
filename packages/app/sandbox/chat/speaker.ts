@@ -1,3 +1,4 @@
+import { npcSpeakerLabels } from "./vn-npc-labels.js";
 /**
  * Which character is "speaking" an assistant message — drives the portrait +
  * name shown above the bubble in the default chat.
@@ -18,6 +19,7 @@ import {
   characterIdentifiers,
   canonicalCharacterName,
   NARRATOR_SPEAKER,
+  normalizeSpriteExpression,
   parseLeadingSpeakerTag,
   isPartialLeadingSpeakerTag,
 } from "@yumina/engine";
@@ -167,14 +169,14 @@ export function splitSpeakerSections(
     const character = name ? characters.find(e => displayCharacterName(e.name) === canonicalCharacterName(names, name)) : undefined;
     const speaker = name ? name.toLowerCase() === NARRATOR_SPEAKER ? null : character ? toSpeaker(character) : incidentalSpeaker(name) : undefined;
     const identity = passage.marker?.npcId && characters.find(entry => entry.id === passage.marker?.npcId);
-    const shownSpeaker = speaker && identity && !character ? {...speaker,portrait:identity.portrait ?? null} : speaker;
+    const shownSpeaker = identity && speaker?.name === "NPC" ? toSpeaker(identity) : speaker && identity && !character ? { ...speaker, portrait: identity.portrait ?? null } : speaker;
     const parts = splitLegacySpeakerSections(entries, passage.text, rawContent, shownSpeaker);
     pendingSource += passage.sourcePrefix;
     if (!parts.length) { pendingSource += passage.text; continue; }
     parts[0]!.text = pendingSource + parts[0]!.text;
     pendingSource = "";
     for (const part of parts) sections.push({ ...part,
-      ...(passage.marker ? { emotion: part.speaker ? passage.marker.emotion : "normal", npcGender: passage.marker.npcGender, npcId: passage.marker.npcId } : {}),
+      ...(passage.marker ? { emotion: part.speaker ? normalizeSpriteExpression(passage.marker.emotion) : "normal", npcGender: passage.marker.npcGender, npcId: passage.marker.npcId } : {}),
       ...(passage.scene ? { scene: passage.scene } : {}),
     });
   }
@@ -318,12 +320,12 @@ function splitLegacySpeakerSections(
         const adjacent = preceding.slice(Math.max(...[".", "!", "?", "\n"].map(boundary => preceding.lastIndexOf(boundary))) + 1).replace(/^[\s*_]+/, "");
         const before = speechAttribution(adjacent, names);
         const attribution = before.matched ? before : speechAttribution(prose.slice(span.end), names);
-        if (!forcedSpeaker && !label?.speaker && attribution.matched) {
+        if ((!forcedSpeaker || forcedSpeaker.name === "NPC") && !label?.speaker && attribution.matched) {
           const attributed = characters.find(e => displayCharacterName(e.name) === attribution.name);
           context = attributed ? toSpeaker(attributed) : null;
         }
         resolved = label?.speaker ?? context;
-        resolved ??= npc;
+        if (forcedSpeaker !== null) resolved ??= npc;
         previousDialogueEnd = span.end;
       } else if (span.kind === "action") {
         // Bold text under an explicit dialogue label remains emphasized
@@ -353,4 +355,18 @@ function splitLegacySpeakerSections(
     }
   }
   return sections;
+}
+
+/** Rebuild disclosed NPC names from the visible branch, using the VN's identity rules. */
+export function labelClassicNpcs(entries: ReadonlyArray<SpeakerEntry>, messages: readonly Record<string, unknown>[], message: { id: string }, sections: SpeakerSection[]) {
+  if (!sections.some(section => section.speaker?.name === "NPC" && section.npcId && section.npcId !== "unknown")) return sections;
+  const linesFor = (parts: SpeakerSection[]) => parts.map(part => ({
+    kind: part.speaker ? "dialogue" : "narration", name: part.speaker?.name,
+    npcId: part.npcId, npcGender: part.npcGender,
+    text: part.content.trim().replace(/^["“「『«]([\s\S]*)["”」』»]$/, "$1"),
+  }));
+  const labels = npcSpeakerLabels({ messages }, message, linesFor(sections),
+    (_api: unknown, prior: { content: string }) => linesFor(splitSpeakerSections(entries, prior.content)));
+  return sections.map((section, index) => section.speaker?.name === "NPC" && labels[index] !== "NPC"
+    ? { ...section, speaker: { ...section.speaker, name: labels[index] } } : section);
 }

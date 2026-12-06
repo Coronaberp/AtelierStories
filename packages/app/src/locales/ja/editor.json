@@ -52,6 +52,10 @@
     "recoverDraftAction": "復元"
   },
   "sections": {
+    "mechanics": "ゲームルール",
+    "presentation": "演出",
+    "cardDetails": "カード情報",
+    "narratives": "物語構成",
     "firstMessage": "最初のメッセージ",
     "lorebook": "ロアブック",
     "variables": "変数",
@@ -64,6 +68,28 @@
     "aiGeneration": "AI生成",
     "routes": "Routes",
     "endings": "Endings"
+  },
+  "authoringGroups": {
+    "variableList": "変数一覧",
+    "behaviorLinks": "関連ビヘイビア",
+    "variableLinks": "関連する変数",
+    "emptyBehaviors": "この変数を使うビヘイビアがここに表示されます。",
+    "emptyVariables": "このビヘイビアが使う変数がここに表示されます。",
+    "disabled": "無効",
+    "readsAndWrites": "読み書き",
+    "reads": "読み取り",
+    "writes": "書き込み",
+    "showFewer": "表示を減らす",
+    "showMore": "ほか {{count}} 件を表示",
+    "reference": {
+      "trigger": "トリガー",
+      "condition": "条件",
+      "stop": "停止条件",
+      "operand": "参照値",
+      "effect": "効果",
+      "activation": "有効化",
+      "progression": "進行"
+    }
   },
   "firstMessage": {
     "nameLabel": "挨拶の名前",
@@ -1003,6 +1029,17 @@
       "outputLanguageHint": "Little Idot の返信と要約に使う言語です。次の返信から適用されます。",
       "languageSaveFailed": "出力言語を保存できませんでした。もう一度お試しください。",
       "conversations": "会話",
+      "messageIdot": "Little Idot にメッセージ…",
+      "chatSettings": "チャット設定",
+      "you": "あなた",
+      "startPrompt": "何から取り組みますか？",
+      "reviewOpening": "導入を確認する",
+      "reviewOpeningPrompt": "このカードの導入を読んで、プレイヤーが理解できる点と迷いそうな点を教えて。",
+      "findLooseEnds": "未回収の伏線を探す",
+      "findLooseEndsPrompt": "このカードの物語で未回収の伏線を探して、見直すべき箇所を教えて。",
+      "taskStepLimit": "タスクのステップ上限",
+      "noStepLimit": "上限なし",
+      "stepLimitHint": "上限に達するとタスクを一時停止し、チェックリストを保存します。",
       "newConversation": "新しい会話",
       "clearChat": "チャットをクリア",
       "messages": "{{count}}件のメッセージ",

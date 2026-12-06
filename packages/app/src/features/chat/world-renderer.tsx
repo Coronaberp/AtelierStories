@@ -31,7 +31,7 @@ import { useStoryNavigation } from "@/hooks/use-story-navigation";
 
 import { queueSessionStateOperation } from "@/lib/session-state-queue";
 import { reconcileSessionStateConfirmation } from "@/lib/session-state-confirmation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import posthog from "posthog-js";
@@ -57,6 +57,7 @@ import type {
   ChannelDataMap,
   SandboxCapabilities,
   SandboxMode,
+  ReadPlaytestVnPassage,
 } from "@/../sandbox/protocol";
 import { useLocalModelStore } from "@/features/local-model/store";
 import { useModelsStore } from "@/stores/models";
@@ -160,6 +161,8 @@ interface WorldRendererProps {
   isActive?: boolean;
   mode?: SandboxMode;
   capabilities?: SandboxCapabilities;
+  onDirectPassage?: (turnId?: string) => void;
+  readPlaytestVnPassageRef?: Ref<ReadPlaytestVnPassage>;
   /** Lorebook entries from the world schema. Pushed to the sandbox so cards can
    *  read character profiles / world facts when assembling side LLM calls.
    *  Accepts the full WorldEntry shape; world-renderer slims it before push. */
@@ -198,6 +201,8 @@ export function WorldRenderer({
   isActive = true,
   mode = "session",
   capabilities = SESSION_CAPABILITIES,
+  onDirectPassage,
+  readPlaytestVnPassageRef,
   entries,
   loreUiBindings,
   worldbooks,
@@ -271,6 +276,8 @@ export function WorldRenderer({
   apiRef.current = api;
   const sessionIdRef = useRef(sessionId);
   sessionIdRef.current = sessionId;
+  const directPassageRef = useRef(onDirectPassage);
+  directPassageRef.current = onDirectPassage;
   const mediaShareIdRef = useRef(mediaShareId);
   mediaShareIdRef.current = mediaShareId;
   const galleryAdapterRef = useRef<{key:string;adapter:ReturnType<typeof createOncinCloudGallery>} | null>(null);
@@ -329,6 +336,13 @@ export function WorldRenderer({
       };
 
       switch (method) {
+        case "openDirectPassage": {
+          const chat = useChatStore.getState();
+          if (mode === "session" && isActive && chat.session?.id === sessionIdRef.current && !chat.readOnly) {
+            directPassageRef.current?.(typeof args[0] === "string" ? args[0] : undefined);
+          }
+          return;
+        }
         case "getStoryStatus":
         case "getVisibleStats":
         case "getVisibleVariables": {
@@ -548,7 +562,11 @@ export function WorldRenderer({
                 contentFlags: data.contentFlags ?? null,
                 stateValidation: Object.hasOwn(data, "stateValidation") ? data.stateValidation : store.messages.find((message) => message.id === swipeMsgId)?.swipes?.[data.activeSwipeIndex]?.stateValidation ?? null,
               });
-              if (Array.isArray(data.choices) && store.messages.at(-1)?.id === swipeMsgId) store.setPendingChoices(data.choices);
+              // Legacy greetings store options inline. updateMessage already recovers those
+              // from the selected swipe when the API has no separately stored choices.
+              if (Array.isArray(data.choices) && data.choices.length > 0 && store.messages.at(-1)?.id === swipeMsgId) {
+                store.setPendingChoices(data.choices);
+              }
             }
             if (data.state && data.stateRestored !== false) {
               const vars = (data.state as Record<string, unknown>)?.variables;
@@ -1640,6 +1658,7 @@ export function WorldRenderer({
     restoreTranscriptPosition,
     sendRoomFrame,
     openMemoryPanel,
+    readPlaytestVnPassage,
   } = useSandbox({
     onApiCall: handleApiCall,
     onStreamCall: handleStreamCall,
@@ -1650,6 +1669,12 @@ export function WorldRenderer({
     onPlayInteraction: () => { if (mode !== "guest-preview") notePlayInteraction(sessionId); },
     sandboxUrlOverride: SANDBOX_URL,
   });
+
+  useImperativeHandle(readPlaytestVnPassageRef, () => () => {
+    if (!isActive || mode !== "session" || !capabilities.canDirectPassages || !worldRendered
+      || (interfaceId !== "vn" && dialogTheme !== "vn")) return Promise.resolve(null);
+    return readPlaytestVnPassage();
+  }, [isActive, mode, capabilities.canDirectPassages, worldRendered, interfaceId, dialogTheme, readPlaytestVnPassage]);
 
   const combinedIframeRef = useCallback((el: HTMLIFrameElement | null) => {
     iframeElRef.current = el;

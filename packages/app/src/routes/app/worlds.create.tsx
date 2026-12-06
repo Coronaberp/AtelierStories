@@ -1,3 +1,4 @@
+import { SourceWorldDialog } from "@/features/editor/components/source-world-dialog";
 import { ModalHeader } from "../../components/ui/modal-surface";
 import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
@@ -49,18 +50,18 @@ const CREATE_OPTIONS = [
   },
   {
     id: "world-simulation",
-    template: "world-simulation",
-    titleKey: "templates.worldSimulation",
-    descKey: "templates.worldSimulationDesc",
+    template: "characters-and-world",
+    titleKey: "templates.charactersAndWorld",
+    descKey: "templates.charactersAndWorldDesc",
     artwork: "/atelier/anime-world.webp",
     accent: "#61C7F3",
   },
   {
-    id: "character-chat",
-    template: "character-chat",
-    titleKey: "templates.characterChat",
-    descKey: "templates.characterChatDesc",
-    artwork: "/atelier/anime-chat.webp",
+    id: "source",
+    template: null,
+    titleKey: "templates.fromText",
+    descKey: "templates.fromTextDesc",
+    artwork: "/atelier/anime-source.webp",
     accent: "#B661F3",
   },
   {
@@ -83,11 +84,13 @@ const CREATE_OPTIONS = [
 
 function TemplatePicker({
   onSelect,
+  onSource,
   onImport,
   onBack,
   importError,
 }: {
   onSelect: (template: WorldTemplate | null) => void | Promise<void>;
+  onSource: () => void;
   onImport: () => void;
   onBack: () => void;
   importError?: string | null;
@@ -104,6 +107,8 @@ function TemplatePicker({
     if (option.id === "image-generation") {
       const href = getGenerateHref();
       if (href) void navigate({ to: href });
+    } else if (option.id === "source") {
+      onSource();
     } else if (option.id === "blank") {
       onSelect(null);
     } else if (option.id === "import") {
@@ -335,6 +340,7 @@ function ModeSelectionDialog({
 }
 
 function WorldCreatePage() {
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [picked, setPicked] = useState(false);
   const [quickCreate, setQuickCreate] = useState(false);
   const [pendingTemplate, setPendingTemplate] = useState<WorldTemplate | null | undefined>(undefined);
@@ -497,6 +503,7 @@ function WorldCreatePage() {
     return (
       <>
         <TemplatePicker
+          onSource={() => isAuthenticated ? setSourceOpen(true) : requireAuth("create worlds")}
           onSelect={handleSelect}
           onBack={() => {
             navigateBackSafely(router.history, getLandingRoute());
@@ -518,6 +525,7 @@ function WorldCreatePage() {
           className="hidden"
           onChange={handleFileImport}
         />
+        {sourceOpen && <SourceWorldDialog onClose={() => setSourceOpen(false)} />}
         <ModeSelectionDialog
           open={showModeDialog}
           onSelect={handleModeSelected}

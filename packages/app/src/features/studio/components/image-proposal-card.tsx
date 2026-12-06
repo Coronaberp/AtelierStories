@@ -17,7 +17,7 @@ interface ImageProposalCardProps {
   proposal: StudioImageProposal;
   /** Only the newest pending card gets buttons; older ones are records. */
   interactive: boolean;
-  onConfirm: (edits: { prompt: string; aspectRatio: string; batchSize: number }) => void;
+  onConfirm: (edits: { prompt: string; aspectRatio: string; batchSize: number; imageWorkflow?: "codex" | "anima" | "krea" }) => void;
   onDecline: () => void;
 }
 
@@ -265,7 +265,7 @@ function ImageProposalForm({ proposal, interactive, onConfirm, onDecline }: Imag
           </div>
         </div>
       )}
-      {configuredProvider && (
+      {configuredProvider && (!pending || !proposal.workflowOptions) && (
         <div className="mt-2 space-y-1 break-words text-muted-foreground">
           <p className="font-medium text-foreground">{proposal.imageWorkflow === "codex" ? "Codex image generation · GPT-6.1 Sol · xhigh"
             : proposal.imageWorkflow === "krea" ? "Local Krea2-Anime v2.0 INT4"
@@ -378,6 +378,13 @@ function ImageProposalForm({ proposal, interactive, onConfirm, onDecline }: Imag
             rows={3}
             className="mt-1 w-full resize-y rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
           />
+          {(proposal.source === "codex" || proposal.source === "comfyui") && proposal.workflowOptions && <label className="mt-2 block">Image generator
+            <Select compact value={workflow} disabled={!interactive} onValueChange={value => updateWorkflow(value as typeof workflow)}>
+              {proposal.workflowOptions.codex && contentRating !== "nsfw" && <option value="codex">Codex</option>}
+              {proposal.workflowOptions.anima && (contentRating !== "nsfw" || !!proposal.animaModel) && <option value="anima">ComfyUI · Anima</option>}
+              {proposal.workflowOptions.krea && <option value="krea">ComfyUI · Krea</option>}
+            </Select>
+          </label>}
           {!configuredProvider && <div className="mt-2 flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
               {t("studio.aiChat.imageProposal.aspect")}
@@ -415,7 +422,7 @@ function ImageProposalForm({ proposal, interactive, onConfirm, onDecline }: Imag
           )}
           {!configuredProvider && <p className="mt-1 text-muted-foreground">{t("studio.aiChat.imageProposal.estimateNote")}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={!canConfirm} onClick={() => onConfirm({ prompt: prompt.trim(), aspectRatio, batchSize: configuredProvider ? 1 : batchSize })}
+            <button type="button" disabled={!canConfirm} onClick={() => onConfirm({ prompt: prompt.trim(), aspectRatio, batchSize: configuredProvider ? 1 : batchSize, ...(proposal.workflowOptions && (proposal.source === "codex" || proposal.source === "comfyui") ? { imageWorkflow: workflow } : {}) })}
               className={cn(buttonClass, "border-transparent bg-primary text-primary-foreground hover:brightness-110")}>
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               {t("studio.aiChat.imageProposal.confirm")}

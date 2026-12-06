@@ -2,6 +2,13 @@ import type { Variable } from "@yumina/engine";
 import type { StatusConfig } from "../../../../../../interfaces/vn/status-data";
 import { fieldForVariable } from "./status-visualizations";
 
+export function statusBuilderSelection(config: StatusConfig, categoryId: string, fieldId?: string) {
+  const category = config.groups.find(group => group.id === categoryId) ?? config.groups[0]!;
+  const fields = config.fields.filter(field => field.group === category.id);
+  const selected = fields.find(field => field.id === fieldId) ?? fields[0];
+  return { category, fields, selected };
+}
+
 /** Move/add only the requested field, preserving all other authored settings. */
 export function applyStatusDrop(config: StatusConfig, variables: Variable[], active: string, over: string | null): StatusConfig {
   if (!over || active === over) return config;

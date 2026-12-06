@@ -34,6 +34,7 @@ test("Studio image paste waits for shared confirmation, keeps documents separate
   const mocks: Record<string, unknown> = {
     "react-i18next": { useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key }) },
     "@/stores/editor": { useEditorStore: editor },
+    "./direct-playtest": { usePlaytestDirect: () => null, PlaytestDirectAuthor: child },
     "@/stores/studio": { useStudioStore: studio, watchStudioImageNotifications: () => noop },
     "@/stores/user-profile": { useUserProfileStore: profile },
     "@/edition/slots.state": { useCreditStore: (selector: (s: object) => unknown) => selector({ fetchCredits: noop, balance: 0 }) },

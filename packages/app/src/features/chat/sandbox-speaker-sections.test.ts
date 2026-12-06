@@ -27,8 +27,11 @@ test("one reply renders multiple portraits while keeping thinking and actions re
   ] } as ComponentProps<typeof MessageBubble>["message"];
   const render = async (props: Partial<ComponentProps<typeof MessageBubble>> = {}) => {
     await act(async () => root.render(createElement(YuminaContext.Provider, { value: api }, createElement(MessageBubble, {
-      message, children: createElement("button", { "data-test": "actions" }, "Actions"),
-      swipeControls: createElement("div", { "data-test": "swipes" }, "1/2"), ...props,
+      message,
+      children: createElement("div", { "data-test": "actions" },
+        createElement("button", null, "Action"),
+        createElement("span", { "data-test": "swipes" }, "1/2")),
+      ...props,
     }))));
   };
   try {

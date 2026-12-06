@@ -51,7 +51,7 @@ export class ResponseParser {
     this.audioPattern = /\[\s*audio:\s*([\w\p{L}\p{N}-]+)\s+(play|stop|crossfade|volume)(?:\s+([\d.]+))?(?:\s+chain:([\w\p{L}\p{N}-]+))?\s*\]/gu;
   }
 
-  parse(responseText: string, jsonVarId?: string, declaredVariables?: readonly string[]): ParseResult {
+  parse(responseText: string, jsonVarId?: string, declaredVariables?: readonly string[], jsonVariables?: readonly string[]): ParseResult {
     responseText = normalizeAngleVariableDirectives(responseText, declaredVariables);
     responseText = standardizeSpeakerMarkup(stripZeroWidthSpaces(responseText), [], false);
     const effects: Effect[] = [];
@@ -92,7 +92,7 @@ export class ResponseParser {
 
     // Extract JSON directives with bracket balancing (must come before standard
     // pattern so the bare-word pattern never catches fragments of a JSON value).
-    text = this.extractJsonDirectives(text, effects);
+    text = this.extractJsonDirectives(text, effects, jsonVariables);
 
     // Normalize the observed `[var: player-reputation +0]` variant before the
     // standard parser. The `var` label is a wrapper, not the actual variable ID.
@@ -196,7 +196,7 @@ export class ResponseParser {
    * branch insisted on object/array openers — so well-formed AI output
    * landed in the void.
    */
-  private extractJsonDirectives(text: string, effects: Effect[]): string {
+  private extractJsonDirectives(text: string, effects: Effect[], jsonVariables?: readonly string[]): string {
     const out: string[] = [];
     const n = text.length;
     let i = 0;
@@ -240,6 +240,8 @@ export class ResponseParser {
           }
         }
       }
+      // Embedded games may receive a bare object or array for a declared JSON variable.
+      if (!op && (text[p] === "{" || text[p] === "[") && jsonVariables?.includes(variableId)) op = "set";
       if (!op) {
         out.push("[");
         i = lb + 1;

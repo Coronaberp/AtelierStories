@@ -52,6 +52,10 @@
     "recoverDraftAction": "恢复"
   },
   "sections": {
+    "mechanics": "玩法机制",
+    "presentation": "呈现",
+    "cardDetails": "卡片详情",
+    "narratives": "叙事",
     "firstMessage": "开场白",
     "lorebook": "知识库",
     "worldbooks": "世界书",
@@ -65,6 +69,28 @@
     "aiGeneration": "AI 生成",
     "routes": "Routes",
     "endings": "Endings"
+  },
+  "authoringGroups": {
+    "variableList": "变量列表",
+    "behaviorLinks": "关联行为",
+    "variableLinks": "关联变量",
+    "emptyBehaviors": "使用此变量的行为会显示在这里。",
+    "emptyVariables": "此行为使用的变量会显示在这里。",
+    "disabled": "已停用",
+    "readsAndWrites": "读取和写入",
+    "reads": "读取",
+    "writes": "写入",
+    "showFewer": "收起",
+    "showMore": "再显示 {{count}} 项",
+    "reference": {
+      "trigger": "触发",
+      "condition": "条件",
+      "stop": "停止条件",
+      "operand": "来源值",
+      "effect": "效果",
+      "activation": "启用状态",
+      "progression": "进度"
+    }
   },
   "kb": {
     "listTitle": "本卡的知识库",
@@ -1255,6 +1281,17 @@
       "outputLanguageHint": "Little Idot 回复和摘要使用的语言。从下一次回复开始生效。",
       "languageSaveFailed": "无法保存输出语言，请重试。",
       "conversations": "对话",
+      "messageIdot": "给 Little Idot 发消息…",
+      "chatSettings": "聊天设置",
+      "you": "你",
+      "startPrompt": "你想先做什么？",
+      "reviewOpening": "检查开场",
+      "reviewOpeningPrompt": "读一读这张卡的开场。玩家会明白哪些事，又可能在哪些地方感到困惑？",
+      "findLooseEnds": "查找未解线索",
+      "findLooseEndsPrompt": "找出这张卡的故事中尚未交代的线索，并指出我应该回看哪些段落。",
+      "taskStepLimit": "任务步数上限",
+      "noStepLimit": "不限步数",
+      "stepLimitHint": "达到上限时，任务会暂停并保存清单。",
       "newConversation": "新建对话",
       "clearChat": "清除聊天",
       "messages": "{{count}} 条消息",

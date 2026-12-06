@@ -9,4 +9,6 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   target: "node22",
+  // Resolve workspace source through tsconfig paths for an isolated build.
+  noExternal: ["@yumina/engine", "@yumina/shared"],
 });

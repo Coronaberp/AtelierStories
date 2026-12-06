@@ -15,20 +15,46 @@ import { Select } from "@/components/ui/select";
 const inputClass = "w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground shadow-inner focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all";
 type Section = "routes" | "endings";
 
-function updateField<K extends "routes" | "endings" | "settings">(key: K, value: WorldDefinition[K]) {
+function updateField<K extends "routes" | "endings">(key: K, value: WorldDefinition[K]) {
   useEditorStore.getState().setField(key, value);
 }
 function newId(prefix: string) { return `${prefix}-${crypto.randomUUID()}`; }
 
-export function StoryStructurePanel({ section }: { section: Section }) {
+export function addStoryRoute(name = "New route") {
+  const current = useEditorStore.getState();
+  if (current.guestMode || current.readOnlyInspect || current.editingLocked) return;
+  const route: StoryRoute = {
+    id: newId("route"), name, enabled: true, priority: 0, guidance: "",
+    conditions: [], conditionLogic: "all", lockOnEntry: false,
+  };
+  current.setField("routes", [...(current.worldDraft.routes ?? []), route]);
+  return route.id;
+}
+
+export function deleteStoryRoute(id: string) {
+  const current = useEditorStore.getState();
+  if (current.guestMode || current.readOnlyInspect || current.editingLocked) return;
+  current.setField("routes", (current.worldDraft.routes ?? []).filter(route => route.id !== id));
+}
+
+export function StoryStructureSwitch({ disabled, storyBeat = false }: { disabled: boolean; storyBeat?: boolean }) {
   const { t } = useTranslation("editor");
+  const enabled = useEditorStore(s => s.worldDraft.settings.storyStructureEnabled !== false);
+  return <div>
+    <StyledCheckbox semanticCheckbox checked={enabled} onChange={value => useEditorStore.getState().setSettings("storyStructureEnabled", value)} disabled={disabled}
+      label={storyBeat ? "Enable condition-based beats and endings" : t("story.structureEnabled", "Enable story routes and endings")} />
+    <p className="mt-1 pl-7 text-xs text-muted-foreground">{storyBeat ? "Applies to the whole story. Opening-based beats work either way." : t("story.structureEnabledHint", "Default on; disable to leave play open-ended.")}</p>
+  </div>;
+}
+
+export function StoryStructurePanel({ section, initialId, storyBeat = false }: { section: Section; initialId?: string; storyBeat?: boolean }) {
   const world = useEditorStore(s => s.worldDraft);
   const locked = useEditorStore(s => s.guestMode || s.readOnlyInspect);
   const variables = world.variables ?? [];
   const routes = world.routes ?? [];
   const endings = world.endings ?? [];
   const items = section === "routes" ? routes : endings;
-  const [selectedId, setSelectedId] = useState<string | null>(() => items[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => initialId ?? items[0]?.id ?? null);
   const [search, setSearch] = useState("");
   const selected = items.find(item => item.id === selectedId);
   const query = search.trim().toLowerCase();
@@ -40,10 +66,9 @@ export function StoryStructurePanel({ section }: { section: Section }) {
   const Icon = isRoutes ? GitBranch : Flag;
 
   function addItem() {
-    const id = newId(singular);
-    if (isRoutes) {
-      updateField("routes", [...routes, { id, name: "New route", enabled: true, priority: 0, guidance: "", conditions: [], conditionLogic: "all", lockOnEntry: false } satisfies StoryRoute]);
-    } else {
+    const id = isRoutes ? addStoryRoute() : newId(singular);
+    if (!id) return;
+    if (!isRoutes) {
       updateField("endings", [...endings, { id, name: "New ending", enabled: false, priority: 0, routeIds: [], conditions: [], conditionLogic: "all", allowUnconditional: false, outcome: "", mode: "authored", prose: "", guidance: "" } satisfies StoryEnding]);
     }
     setSearch("");
@@ -52,7 +77,7 @@ export function StoryStructurePanel({ section }: { section: Section }) {
 
   function deleteItem(id: string) {
     const remaining = items.filter(item => item.id !== id);
-    if (isRoutes) updateField("routes", routes.filter(route => route.id !== id));
+    if (isRoutes) deleteStoryRoute(id);
     else updateField("endings", endings.filter(ending => ending.id !== id));
     setSelectedId(remaining.find(item => filtered.some(match => match.id === item.id))?.id ?? remaining[0]?.id ?? null);
   }
@@ -74,8 +99,7 @@ export function StoryStructurePanel({ section }: { section: Section }) {
       </header>
 
       <div className="shrink-0 border-b border-border px-6 py-3">
-        <StyledCheckbox semanticCheckbox checked={world.settings.storyStructureEnabled !== false} onChange={value => updateField("settings", { ...useEditorStore.getState().worldDraft.settings, storyStructureEnabled: value })} disabled={locked} label={t("story.structureEnabled", "Enable story routes and endings")} />
-        <p className="mt-1 pl-7 text-xs text-muted-foreground">{t("story.structureEnabledHint", "Default on; disable to leave play open-ended.")}</p>
+        <StoryStructureSwitch disabled={locked} storyBeat={storyBeat} />
       </div>
 
       {issues.length > 0 && <div role="status" className="max-h-32 shrink-0 overflow-y-auto border-b border-amber-500/30 bg-amber-500/5 px-6 py-3 text-sm text-amber-200">{issues.map((issue, index) => <div key={`${issue.entityId}:${index}`}>{issue.message}</div>)}</div>}
@@ -117,7 +141,7 @@ export function StoryStructurePanel({ section }: { section: Section }) {
                 <h2 className="text-xl font-bold text-foreground">Edit {singular}</h2>
                 <EditorDeleteControl onClick={() => deleteItem(selected.id)} disabled={locked} title="Delete" className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"><Trash2 className="h-4 w-4" />Delete</EditorDeleteControl>
               </div>
-              {isRoutes ? <RoutesEditor route={selected as StoryRoute} variables={variables} disabled={locked} /> : <EndingsEditor routes={routes} ending={selected as StoryEnding} variables={variables} disabled={locked} />}
+              {isRoutes ? <RoutesEditor route={selected as StoryRoute} variables={variables} disabled={locked} /> : <EndingsEditor routes={routes} ending={selected as StoryEnding} variables={variables} disabled={locked} storyBeat={storyBeat} />}
             </article>
           </div> : <div className="flex min-h-64 h-full flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground/60"><Icon className="h-12 w-12 opacity-30" /><p className="text-sm">{items.length ? `Select a ${singular} to edit` : `Add a ${singular} to get started`}</p></div>}
         </div>
@@ -136,32 +160,50 @@ function FormGroup({ title, children }: { title: string; children: ReactNode }) 
   return <section className="space-y-4 border-t border-border pt-6"><h3 className="text-sm font-bold uppercase tracking-wide text-foreground">{title}</h3>{children}</section>;
 }
 
-function Conditions({ value, logic, variables, onChange, onLogic, disabled }: { value: Condition[]; logic: "all" | "any"; variables: Variable[]; onChange: (v: Condition[]) => void; onLogic: (v: "all" | "any") => void; disabled: boolean }) {
-  return <FormGroup title="Only if"><div className="flex justify-end"><div role="group" aria-label="Condition logic" className="flex rounded-lg border border-border bg-card p-1">{(["all", "any"] as const).map(option => <button type="button" key={option} disabled={disabled} aria-pressed={logic === option} onClick={() => onLogic(option)} className={cn("rounded-md px-3 py-1 text-xs font-medium transition-all disabled:opacity-50", logic === option ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{option.toUpperCase()}</button>)}</div></div><fieldset disabled={disabled}><ConditionEditor conditions={value} variables={variables} onChange={onChange} /></fieldset></FormGroup>;
+function Conditions({ value, logic, variables, onChange, onLogic, disabled, startsBeat = false }: { value: Condition[]; logic: "all" | "any"; variables: Variable[]; onChange: (v: Condition[]) => void; onLogic: (v: "all" | "any") => void; disabled: boolean; startsBeat?: boolean }) {
+  return <FormGroup title={startsBeat ? "Start conditions" : "Only if"}>
+    {startsBeat && <p className="text-xs text-muted-foreground">A beat with no conditions is eligible from the start. Higher priority wins when multiple beats qualify.</p>}
+    <div className="flex justify-end"><div role="group" aria-label="Condition logic" className="flex rounded-lg border border-border bg-card p-1">{(["all", "any"] as const).map(option => <button type="button" key={option} disabled={disabled} aria-pressed={logic === option} onClick={() => onLogic(option)} className={cn("rounded-md px-3 py-1 text-xs font-medium transition-all disabled:opacity-50", logic === option ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{option.toUpperCase()}</button>)}</div></div>
+    <fieldset disabled={disabled}><ConditionEditor conditions={value} variables={variables} onChange={onChange} /></fieldset>
+  </FormGroup>;
 }
 
 function Priority({ value, onChange, disabled }: { value: number; onChange: (value: number) => void; disabled: boolean }) {
   return <label className="block space-y-1.5"><span className="text-[13px] font-bold text-foreground">Priority</span><NumberInput value={value} onChange={priority => typeof priority === "number" && onChange(priority)} disabled={disabled} /></label>;
 }
 
-export function RoutesEditor({ route, variables, disabled }: { route: StoryRoute; variables: Variable[]; disabled: boolean }) {
-  const set = (patch: Partial<StoryRoute>) => updateField("routes", (useEditorStore.getState().worldDraft.routes ?? []).map(item => item.id === route.id ? { ...item, ...patch } : item));
+export function RoutesEditor({ route, variables, disabled, storyBeat = false }: { route: StoryRoute; variables: Variable[]; disabled: boolean; storyBeat?: boolean }) {
+  function set(patch: Partial<StoryRoute>) {
+    const current = useEditorStore.getState();
+    if (current.guestMode || current.readOnlyInspect || current.editingLocked) return;
+    current.setField("routes", (current.worldDraft.routes ?? []).map(item => item.id === route.id ? { ...item, ...patch } : item));
+  }
+  const enabled = <StyledCheckbox semanticCheckbox checked={route.enabled} onChange={value => set({ enabled: value })} disabled={disabled} label={storyBeat ? "Enable this beat" : "Enabled"} />;
+  const conditions = <Conditions value={route.conditions} logic={route.conditionLogic} variables={variables} onChange={conditions => set({ conditions })} onLogic={conditionLogic => set({ conditionLogic })} disabled={disabled} startsBeat={storyBeat} />;
   return <>
-    <TextField label="Name" value={route.name} onChange={name => set({ name })} disabled={disabled} />
-    <TextField label="Guidance" value={route.guidance} onChange={guidance => set({ guidance })} disabled={disabled} multiline />
-    <FormGroup title="Route settings"><Priority value={route.priority} onChange={priority => set({ priority })} disabled={disabled} /><div className="flex flex-wrap gap-4"><StyledCheckbox semanticCheckbox checked={route.enabled} onChange={enabled => set({ enabled })} disabled={disabled} label="Enabled" /><StyledCheckbox semanticCheckbox checked={route.lockOnEntry} onChange={lockOnEntry => set({ lockOnEntry })} disabled={disabled} label="Lock on entry" /></div></FormGroup>
-    <Conditions value={route.conditions} logic={route.conditionLogic} variables={variables} onChange={conditions => set({ conditions })} onLogic={conditionLogic => set({ conditionLogic })} disabled={disabled} />
+    <TextField label={storyBeat ? "Story beat name" : "Name"} value={route.name} onChange={name => set({ name })} disabled={disabled} />
+    {storyBeat && enabled}
+    <TextField label={storyBeat ? "AI guidance" : "Guidance"} value={route.guidance} onChange={guidance => set({ guidance })} disabled={disabled} multiline />
+    {storyBeat && conditions}
+    <FormGroup title={storyBeat ? "Activation settings" : "Route settings"}><Priority value={route.priority} onChange={priority => set({ priority })} disabled={disabled} /><div className="flex flex-wrap gap-4">{!storyBeat && enabled}<StyledCheckbox semanticCheckbox checked={route.lockOnEntry} onChange={lockOnEntry => set({ lockOnEntry })} disabled={disabled} label="Lock on entry" /></div></FormGroup>
+    {!storyBeat && conditions}
   </>;
 }
 
-export function EndingsEditor({ routes, ending, variables, disabled }: { routes: StoryRoute[]; ending: StoryEnding; variables: Variable[]; disabled: boolean }) {
+export function EndingsEditor({ routes, ending, variables, disabled, storyBeat = false }: { routes: StoryRoute[]; ending: StoryEnding; variables: Variable[]; disabled: boolean; storyBeat?: boolean }) {
   const set = (patch: Partial<StoryEnding>) => updateField("endings", (useEditorStore.getState().worldDraft.endings ?? []).map(item => item.id === ending.id ? { ...item, ...patch } : item));
   return <>
     <TextField label="Name" value={ending.name} onChange={name => set({ name })} disabled={disabled} />
     <TextField label="Outcome" value={ending.outcome} onChange={outcome => set({ outcome })} disabled={disabled} />
     <FormGroup title="Ending text"><div className="space-y-1.5"><span className="text-[13px] font-bold text-foreground">Writing mode</span><Select value={ending.mode} onValueChange={mode => set({ mode: mode as StoryEnding["mode"] })} disabled={disabled} options={[{ value: "authored", label: "Authored prose" }, { value: "ai", label: "AI prose" }]} /></div><TextField label={ending.mode === "ai" ? "AI guidance" : "Ending prose"} value={ending.mode === "ai" ? ending.guidance : ending.prose} onChange={value => set(ending.mode === "ai" ? { guidance: value } : { prose: value })} disabled={disabled} multiline /></FormGroup>
     <FormGroup title="Ending settings"><Priority value={ending.priority} onChange={priority => set({ priority })} disabled={disabled} /><StyledCheckbox semanticCheckbox checked={ending.enabled} onChange={enabled => set({ enabled })} disabled={disabled} label="Enabled" /></FormGroup>
-    <FormGroup title="Allowed routes"><fieldset disabled={disabled} className="space-y-3">{routes.length === 0 && <p className="text-xs text-muted-foreground">No routes yet. This ending can apply to any route.</p>}{routes.map(route => <StyledCheckbox semanticCheckbox key={route.id} checked={ending.routeIds.includes(route.id)} onChange={checked => set({ routeIds: checked ? [...ending.routeIds, route.id] : ending.routeIds.filter(id => id !== route.id) })} disabled={disabled} label={route.name} />)}</fieldset></FormGroup>
+    <FormGroup title={storyBeat ? "Allowed condition-based beats" : "Allowed routes"}>
+      <fieldset disabled={disabled} className="space-y-3">
+        {storyBeat && <p className="text-xs text-muted-foreground">Choose which story beats can lead to this ending. Leave all unchecked to allow the ending without an active beat.</p>}
+        {!storyBeat && routes.length === 0 && <p className="text-xs text-muted-foreground">No routes yet. This ending can apply to any route.</p>}
+        {routes.map(route => <StyledCheckbox semanticCheckbox key={route.id} checked={ending.routeIds.includes(route.id)} onChange={checked => set({ routeIds: checked ? [...ending.routeIds, route.id] : ending.routeIds.filter(id => id !== route.id) })} disabled={disabled} label={route.name} />)}
+      </fieldset>
+    </FormGroup>
     <Conditions value={ending.conditions} logic={ending.conditionLogic} variables={variables} onChange={conditions => set({ conditions })} onLogic={conditionLogic => set({ conditionLogic })} disabled={disabled} />
     <FormGroup title="Activation"><StyledCheckbox semanticCheckbox checked={ending.allowUnconditional} onChange={allowUnconditional => set({ allowUnconditional })} disabled={disabled} label="Allow unconditional activation" /><p className="text-xs text-muted-foreground">Required for an ending without conditions.</p></FormGroup>
   </>;

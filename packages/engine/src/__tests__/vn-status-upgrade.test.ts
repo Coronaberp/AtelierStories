@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import { migrateWorldDefinition } from "../migration/migrate-v1-to-v2.js";
 import { legacyStatusTemplates } from "../world/legacy-status-templates.js";
 import { statusTemplates } from "../world/status-templates.generated.js";
-import { upgradeStatusWorld } from "../world/status-visualizations-upgrade.js";
+import { statusGridV1Templates } from "../world/status-grid-v1-templates.js";
+import { isManagedStatusHelper, upgradeStatusWorld } from "../world/status-visualizations-upgrade.js";
 import type { WorldDefinition } from "../types/index.js";
 
 function world(version = "21.0.0"): WorldDefinition {
@@ -172,5 +173,28 @@ describe("shipped VN status compatibility", () => {
   });
   it("packaged template sources match the canonical renderer files used by the editor preview", () => {
     for (const [name, source] of Object.entries(statusTemplates)) expect(source).toBe(readFileSync(new URL(`../../../../interfaces/vn/${name}`, import.meta.url), "utf8"));
+  });
+  it("updates the previous stock visualization grid while retaining authored settings and layout", () => {
+    const original = world();
+    const layout = "export default function AuthoredLayout(){return <div>Academy ledger</div>}";
+    const config = original.rootComponent!.files["status-config.ts"]!;
+    original.rootComponent!.files = {
+      ...statusTemplates, ...statusGridV1Templates,
+      "status-config.ts": config, "status-layout.tsx": layout,
+    };
+    original.interfaceDrafts = { vn: original.rootComponent! };
+    for (const name of Object.keys(statusGridV1Templates)) {
+      expect(isManagedStatusHelper(original.rootComponent!.files, name)).toBe(true);
+    }
+    const upgraded = upgradeStatusWorld(original);
+    for (const root of [upgraded.rootComponent!, upgraded.interfaceDrafts!.vn]) {
+      for (const name of Object.keys(statusGridV1Templates)) {
+        expect(root.files[name]).toBe(statusTemplates[name]);
+      }
+      expect(root.files["status-config.ts"]).toBe(config);
+      expect(root.files["status-layout.tsx"]).toBe(layout);
+      expect(root.compiled).toBeUndefined();
+    }
+    expect(upgradeStatusWorld(upgraded)).toBe(upgraded);
   });
 });

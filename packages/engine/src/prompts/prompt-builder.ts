@@ -712,9 +712,10 @@ export class PromptBuilder {
     maxTokens?: number,
     pinnedPrefix?: number,
     pinnedSuffix?: number,
-    modelId?: string
+    modelId?: string,
+    maxHistoryTokens?: number,
   ): ChatMessage[] {
-    const steps = this.messageHistorySteps(messages, maxTokens, pinnedPrefix, pinnedSuffix, modelId);
+    const steps = this.messageHistorySteps(messages, maxTokens, pinnedPrefix, pinnedSuffix, modelId, maxHistoryTokens);
     let step = steps.next();
     while (!step.done) step = steps.next();
     return step.value;

@@ -2,12 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Variable } from "@yumina/engine";
 import { initialStatusConfig, readStatusConfig, writeStatusConfig } from "./status-visualizations";
-import { applyStatusDrop, statusDesignPrompt } from "./status-builder";
+import { applyStatusDrop, statusBuilderSelection, statusDesignPrompt } from "./status-builder";
 import * as statusData from "../../../../../../interfaces/vn/status-data";
 
 const hp = { id: "hp", name: "Health", type: "number", min: 0, max: 100, defaultValue: 84 } as Variable;
 const mana = { ...hp, id: "mana", name: "Mana" };
 const original = initialStatusConfig([hp, mana]);
+
+test("the field inspector follows the category and falls back after removing a field", () => {
+  const health = original.fields[0];
+  const energy = original.fields[1];
+  const resources = { ...energy, group: "resources" };
+  const config = { ...original, fields: [health, resources] };
+
+  assert.deepEqual(statusBuilderSelection(config, "resources", health.id).fields, [resources]);
+  assert.equal(statusBuilderSelection(config, "resources", health.id).selected, resources);
+  assert.equal(statusBuilderSelection(original, "vitals", energy.id).selected, energy);
+  assert.equal(statusBuilderSelection({ ...original, fields: [health] }, "vitals", energy.id).selected, health);
+  assert.equal(statusBuilderSelection(config, "relationships", health.id).selected, undefined);
+  assert.equal(statusBuilderSelection(config, "removed-category").category.id, original.groups[0].id);
+});
 
 test("dragging fields reorders only fields, keeping all bindings and display settings", () => {
   const config = { ...original, fields: original.fields.map((field, index) => ({ ...field, id: index ? "mana-field" : "hp-field", min: -100, format: "pips" as const, pipCount: 10, customSigned: true })) };

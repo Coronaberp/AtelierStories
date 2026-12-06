@@ -1,19 +1,19 @@
-import { useEffect, useId, useState } from "react";
-import { GitBranch } from "lucide-react";
+import { useEffect } from "react";
+import { BookOpenText, Check, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useChatStore } from "@/stores/chat";
 import { useUiStore } from "@/stores/ui";
 import { canSelectStoryOpening } from "@/lib/can-select-story-opening";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ModalHeader } from "@/components/ui/modal-surface";
 
 type Props = {
-  showTrigger?: boolean;
   greetings: { id: string; name: string }[];
   chapters: { id: string; name: string; timeline: string; date: string; greetingIds: string[]; enabled?: boolean }[];
 };
 
-/** Chapters group starting greetings. Both tabs select an existing opening;
- * neither appends a turn, resets an ongoing save, or offers in-play navigation. */
-export function StoryNavigation({ chapters, showTrigger = true, greetings }: Props) {
+export function StoryNavigation({ chapters, greetings }: Props) {
+  const { t } = useTranslation(["chat", "common"]);
   const session = useChatStore(s => s.session);
   const messages = useChatStore(s => s.messages);
   const isStreaming = useChatStore(s => s.isStreaming);
@@ -23,17 +23,16 @@ export function StoryNavigation({ chapters, showTrigger = true, greetings }: Pro
   const close = useUiStore(s => s.closeStoryRoutes);
   const available = canSelectStoryOpening({ session, messages, isStreaming, hasEarlierMessages, readOnly });
   const opening = messages.find(message => message.role !== "system");
-  const routes = (opening?.swipes ?? []).map((swipe, index) => {
+  const openings = (opening?.swipes ?? []).map((swipe, index) => {
     const savedId = swipe.stateSnapshot?.activeGreetingId;
     const greeting = typeof savedId === "string" ? greetings.find(greeting => greeting.id === savedId) : greetings[index];
-    return { index, id: greeting?.id, name: greeting?.name || `Route ${index + 1}` };
+    return { index, id: greeting?.id, name: greeting?.name || t("openingPicker.number", { number: index + 1 }) };
   });
   const groups = chapters.filter(chapter => chapter.enabled !== false).map(chapter => ({
-    ...chapter, routes: routes.filter(route => route.id && chapter.greetingIds.includes(route.id)),
-  })).filter(chapter => chapter.routes.length);
-  const [tab, setTab] = useState<"routes" | "chapters">("routes");
-  const tabId = useId();
-  const activeTab = groups.length ? tab : "routes";
+    ...chapter, openings: openings.filter(item => item.id && chapter.greetingIds.includes(item.id)),
+  })).filter(chapter => chapter.openings.length);
+  const grouped = new Set(groups.flatMap(chapter => chapter.openings.map(item => item.index)));
+  const other = openings.filter(item => !grouped.has(item.index));
   useEffect(() => { if (!available) close(); }, [available, close]);
   useEffect(() => () => close(), [session?.id, close]);
   function select(index: number) {
@@ -42,22 +41,47 @@ export function StoryNavigation({ chapters, showTrigger = true, greetings }: Pro
     close();
   }
   if (!available) return null;
-  const routeButton = (route: typeof routes[number]) => <button key={route.index} type="button" aria-pressed={route.index === (opening?.activeSwipeIndex ?? 0)} onClick={() => select(route.index)} className="block w-full rounded-xl border border-border p-4 text-left text-sm aria-pressed:border-primary aria-pressed:bg-primary/10">{route.name}</button>;
-  return <>
-    {showTrigger && <button type="button" aria-label="Open routes" title="Routes" onClick={() => useUiStore.getState().openStoryRoutes()} className="absolute right-3 top-24 z-40 flex items-center gap-2 rounded-xl border border-border bg-background/90 px-3 py-2 text-sm text-foreground shadow-lg"><GitBranch size={16} />Routes</button>}
+  function renderOpening(item: typeof openings[number]) {
+    const selected = item.index === (opening?.activeSwipeIndex ?? 0);
+    return (
+      <button key={item.index} type="button" aria-pressed={selected} onClick={() => select(item.index)}
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-accent aria-pressed:bg-primary/10 aria-pressed:text-primary">
+        <span className="min-w-0 break-words">{item.name}</span>
+        {selected && <Check size={16} className="shrink-0" aria-hidden="true" />}
+      </button>
+    );
+  }
+
+  return (
     <Dialog open={open} onOpenChange={value => { if (!value) close(); }}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Routes</DialogTitle><DialogDescription>Choose where this playthrough starts. Routes and chapters can only be changed while you are still at the greeting.</DialogDescription></DialogHeader>
-        <div role="tablist" aria-label="Story navigation" className="flex gap-2 border-b border-border pb-3">
-          {(["routes", ...(groups.length ? ["chapters"] : [])] as const).map(value => <button key={value} type="button" role="tab" id={`${tabId}-${value}`} aria-selected={activeTab === value} aria-controls={`${tabId}-panel`} onClick={() => setTab(value as "routes" | "chapters")} className="rounded-lg border border-border px-4 py-2 text-sm aria-selected:border-primary aria-selected:bg-primary/10 aria-selected:text-primary">{value === "routes" ? "Routes" : "Chapters"}</button>)}
+      <DialogContent data-modal-tool="" data-vn-dialog-surface="structured" showClose={false}
+        className="flex flex-col gap-0 overflow-hidden p-0">
+        <ModalHeader asChild>
+          <header data-vn-dialog-header="" className="flex items-center gap-3">
+            <BookOpenText size={24} className="shrink-0 text-primary" aria-hidden="true" />
+            <DialogTitle className="min-w-0 flex-1 break-words">{t("openingPicker.title")}</DialogTitle>
+            <DialogClose asChild>
+              <button type="button" data-vn-dialog-close="" aria-label={t("common:action.close")} className="rounded-lg hover:bg-accent">
+                <X aria-hidden="true" />
+              </button>
+            </DialogClose>
+          </header>
+        </ModalHeader>
+        <div data-vn-dialog-body="" className="min-h-0 min-w-0 space-y-3 overflow-y-auto overscroll-contain px-[18px] py-3">
+          <DialogDescription>{t("openingPicker.description")}</DialogDescription>
+          {groups.map(chapter => (
+            <section key={chapter.id} aria-label={chapter.name} className="space-y-1">
+              <h3 className="px-3 text-sm font-semibold">{chapter.name}</h3>
+              {(chapter.timeline || chapter.date) && <p className="px-3 text-xs text-muted-foreground">{[chapter.timeline, chapter.date].filter(Boolean).join(" · ")}</p>}
+              {chapter.openings.map(renderOpening)}
+            </section>
+          ))}
+          {other.length > 0 && <div className="space-y-1">
+            {groups.length > 0 && <h3 className="px-3 text-sm font-semibold">{t("openingPicker.other")}</h3>}
+            {other.map(renderOpening)}
+          </div>}
         </div>
-        <section role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${activeTab}`} className="space-y-3">
-          {activeTab === "routes" ? routes.map(routeButton) : groups.map(chapter => <section key={chapter.id} className="space-y-3 rounded-xl border border-border p-4">
-            <div><h2 className="font-semibold">{chapter.name}</h2><p className="text-sm text-muted-foreground">{[chapter.timeline, chapter.date].filter(Boolean).join(" · ")}</p></div>
-            {chapter.routes.map(routeButton)}
-          </section>)}
-        </section>
       </DialogContent>
     </Dialog>
-  </>;
+  );
 }

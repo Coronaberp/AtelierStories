@@ -355,6 +355,7 @@ sessionRoutes.get("/", async (c) => {
       worldName: worlds.name,
       worldStatus: worlds.status,
       worldLanguage: worlds.language,
+      languageGroupId: worlds.languageGroupId,
       worldThumbnailUrl: worlds.thumbnailUrl,
       playtimeSeconds: playSessions.playtimeSeconds,
       parentSessionId: playSessions.parentSessionId,
@@ -383,12 +384,13 @@ sessionRoutes.get("/", async (c) => {
           .groupBy(messages.sessionId),
         rd
           .selectDistinctOn([messages.sessionId], {
+            messageId: messages.id,
             sessionId: messages.sessionId,
             content: messages.content,
           })
           .from(messages)
           .where(inArray(messages.sessionId, sessionIds))
-          .orderBy(messages.sessionId, desc(messages.createdAt)),
+          .orderBy(messages.sessionId, desc(messages.createdAt), desc(messages.id)),
         // Count direct children per session for the tree UI. The userId
         // filter is defense-in-depth: sessionIds are already user-scoped
         // upstream, but keeping it here prevents a leak if that ever changes.
@@ -407,13 +409,14 @@ sessionRoutes.get("/", async (c) => {
     : [[], [], []];
 
   const countMap = new Map(messageCounts.map((s) => [s.sessionId, Number(s.messageCount)]));
-  const previewMap = new Map(lastMessages.map((s) => [s.sessionId, s.content]));
+  const previewMap = new Map(lastMessages.map((s) => [s.sessionId, s]));
   const childCountMap = new Map(childCounts.map((r) => [r.parentId, Number(r.branchCount)]));
 
   const statsMap = new Map(
     sessionIds.map((id) => [id, {
       messageCount: countMap.get(id) ?? 0,
-      lastMessagePreview: previewMap.get(id) ?? null,
+      lastMessagePreview: previewMap.get(id)?.content ?? null,
+      lastMessageId: previewMap.get(id)?.messageId ?? null,
     }])
   );
 
@@ -423,6 +426,7 @@ sessionRoutes.get("/", async (c) => {
       ...r,
       worldThumbnailUrl: resolveImageCdn(r.worldThumbnailUrl),
       messageCount: stats?.messageCount ?? 0,
+      lastMessageId: stats?.lastMessageId ?? null,
       lastMessagePreview: stats?.lastMessagePreview
         ? stats.lastMessagePreview.slice(0, 80)
         : null,
@@ -581,6 +585,17 @@ sessionRoutes.get("/:id", async (c) => {
       assetManifest,
     },
   });
+});
+
+// A selection is a snapshot of IDs. Concurrently created saves never enter the batch.
+sessionRoutes.post("/bulk-delete", async (c) => {
+  const body = z.object({ ids: z.array(z.string().min(1).max(128)).min(1).max(10000) })
+    .safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "Invalid session selection" }, 400);
+  const rows = await db.transaction(tx => deleteSessionsKeepingUsage(
+    statement => tx.execute(statement), c.get("user").id, { sessionIds: [...new Set(body.data.ids)] },
+  ));
+  return c.json({ data: { deletedIds: rows.map(row => row.id) } });
 });
 
 // DELETE /api/sessions/:id

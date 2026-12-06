@@ -17,11 +17,12 @@ interface ImportProps {
 
 async function fixture(run: (harness: {
   store: ReturnType<typeof createStore>; click: (label: string) => Promise<void>; render: () => Promise<void>;
+  openSprites: (name: string) => Promise<void>;
   importImage: () => Promise<void>; complete: (asset: { id: string; url: string } | null) => void;
   pending: () => Promise<void>; cancel: () => Promise<void>; props: () => ImportProps;
   uploads: unknown[][]; signal: () => AbortSignal; setOwner: (id: string) => Promise<void>;
   failure: () => unknown;
-}) => Promise<void>) {
+}) => Promise<void>, personaId?: string) {
   const dom = new JSDOM('<div id="root"></div>', { url: "https://yumina.test" });
   const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
   const previous = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
@@ -39,24 +40,43 @@ async function fixture(run: (harness: {
     "@/lib/auth-client": { useSession: () => ({ data: { user: { id: owner } }, isPending: false }) },
     "@/lib/asset-url": { resolveImageUrl: (value: string) => value },
     "@yumina/shared": { personaSpriteExpressions: expressions },
-    "@/components/ui/button": { Button: (props: Record<string, unknown>) => { const clean = { ...props }; delete clean.variant; delete clean.size; return React.createElement("button", clean); } },
+    "@/components/arc/sortable-data-table/sortable-data-table": { SortableDataTable: () => null },
+    "@/components/ui/button": { buttonVariants: () => "", Button: (props: Record<string, unknown>) => { const clean = { ...props }; delete clean.variant; delete clean.size; return React.createElement("button", clean); } },
     "@/components/ui/input": { Input: (props: object) => React.createElement("input", props) },
     "@/components/ui/field-error": { FieldError: ({ message }: { message?: string }) => message ? React.createElement("p", { role: "alert" }, message) : null },
+    "@/components/image-lightbox": { ImageLightbox: ({ image }: { image?: { src: string; alt: string } }) => image
+      ? React.createElement("div", { role: "dialog" }, React.createElement("img", image)) : null },
     "@/components/image-import-dialog": { ImageImportDialog: (props: ImportProps) => { importer = props; return React.createElement("div", { role: "dialog" }, "Import persona image"); } },
   };
-  const module = { exports: {} as { PersonasSection: unknown } };
-  const source = readFileSync(new URL("./personas.tsx", import.meta.url), "utf8");
-  new Function("require", "module", "exports", transform(source, { transforms: ["typescript", "jsx", "imports"], jsxRuntime: "automatic" }).code)((id: string) => mocks[id] ?? require(id), module, module.exports);
+  function loadSection(id: string): Record<string, unknown> {
+    const module = { exports: {} };
+    const source = readFileSync(new URL(`${id}.tsx`, import.meta.url), "utf8");
+    const compiled = transform(source, { transforms: ["typescript", "jsx", "imports"], jsxRuntime: "automatic" }).code;
+    new Function("require", "module", "exports", compiled)((dependency: string) => {
+      if (dependency === "./persona-sprites" || dependency === "./persona-starting-stats") return loadSection(dependency);
+      if (dependency.startsWith("./") && dependency.endsWith(".css")) return {};
+      return mocks[dependency] ?? require(dependency);
+    }, module, module.exports);
+    return module.exports;
+  }
+  const { PersonasSection } = loadSection("./personas");
   const mounted = require("react-dom/client").createRoot(document.getElementById("root"));
-  const render = async () => React.act(async () => mounted.render(React.createElement(module.exports.PersonasSection)));
+  const render = async () => React.act(async () => mounted.render(React.createElement(PersonasSection, { personaId })));
   const click = async (label: string) => React.act(async () => {
     const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.getAttribute("aria-label") === label || node.textContent === label);
     assert.ok(button, `Missing action: ${label}`); button.click();
   });
+  const openSprites = async (name: string) => React.act(async () => {
+    const group = [...document.querySelectorAll<HTMLDetailsElement>("details")]
+      .find(node => node.getAttribute("aria-label") === `${name} VN stage sprites`);
+    assert.ok(group, `Missing VN sprite group for ${name}`);
+    if (!group.open) group.querySelector("summary")?.click();
+    assert.equal(group.open, true);
+  });
   try {
     await render();
     await run({
-      store, click, render, uploads,
+      store, click, openSprites, render, uploads,
       props: () => { assert.ok(importer, "Image upload must open the shared import modal"); return importer; },
       importImage: async () => React.act(async () => {
         assert.ok(importer, "Image upload must open the shared import modal");
@@ -81,13 +101,25 @@ async function fixture(run: (harness: {
 function createStore() {
   return require("zustand").create((set: (value: unknown) => void) => ({
     serverWorldId: "world-a", readOnlyInspect: false, editingLocked: false, guestMode: false, loadingWorld: false,
-    worldDraft: { id: "draft-a", custom: { source: "CUSTOM WORLD CODE" }, personaPresets: [
+    worldDraft: { id: "draft-a", variables: [], custom: { source: "CUSTOM WORLD CODE" }, personaPresets: [
       { id: "alice", name: "Alice", avatarUrl: "/old-picture", sprites: { happy: "/happy", normal: "/normal" }, appearance: "Keep appearance", personality: "Keep personality", backstory: "Keep background", custom: { source: "CUSTOM PERSONA CODE" } },
       { id: "bob", name: "Bob", avatarUrl: "/bob" },
     ] },
     setField: (key: string, value: unknown) => set((state: { worldDraft: object }) => ({ worldDraft: { ...state.worldDraft, [key]: value } })),
   }));
 }
+
+test("editing one outline persona scopes its form and picture updates to that preset", async () => fixture(async h => {
+  const names = [...document.querySelectorAll<HTMLInputElement>('input[aria-label="Persona name"]')].map(input => input.value);
+  assert.deepEqual(names, ["Bob"]);
+  const alice = structuredClone(h.store.getState().worldDraft.personaPresets[0]);
+  await h.click("Upload picture");
+  await h.importImage();
+  await React.act(async () => h.complete({ id: "bob-picture", url: "/new-bob" }));
+  await h.pending();
+  assert.deepEqual(h.store.getState().worldDraft.personaPresets[0], alice);
+  assert.equal(h.store.getState().worldDraft.personaPresets[1].avatarUrl, "/new-bob");
+}, "bob"));
 
 test("persona pictures use the shared original-image flow and retain URL fields and authored data", async () => fixture(async h => {
   await h.click("Upload picture");
@@ -109,6 +141,7 @@ test("persona pictures use the shared original-image flow and retain URL fields 
 }));
 
 test("each of the six persona expressions writes only its selected sprite URL", async () => fixture(async h => {
+  await h.openSprites("Alice");
   for (const expression of expressions) {
     const before = structuredClone(h.store.getState().worldDraft.personaPresets);
     await h.click(`Upload ${expression} sprite for Alice`); await h.importImage();
@@ -118,9 +151,22 @@ test("each of the six persona expressions writes only its selected sprite URL", 
   }
 }));
 
+test("a read-only persona can inspect assigned VN sprites with its editing actions disabled", async () => fixture(async h => {
+  await React.act(async () => h.store.setState({ readOnlyInspect: true }));
+  const group = document.querySelector<HTMLDetailsElement>('details[aria-label="Alice VN stage sprites"]');
+  assert.ok(group);
+  assert.equal(group.open, false);
+  await h.openSprites("Alice");
+  assert.equal(group.querySelector<HTMLButtonElement>('button[aria-label="Upload happy sprite for Alice"]')?.disabled, true);
+  assert.equal(group.querySelector<HTMLButtonElement>('button[aria-label$="Remove happy sprite for Alice"]')?.disabled, true);
+  await h.click("View happy sprite for Alice");
+  assert.equal(document.querySelector('[role="dialog"] img')?.getAttribute("src"), "/happy");
+}, "alice"));
+
 test("persona imports cannot apply after cancel, account/world/target changes, or edit locking", async () => {
   for (const change of ["cancel", "account", "world", "removed", "replaced", "locked", "inspect", "guest"]) {
     await fixture(async h => {
+      await h.openSprites("Alice");
       await h.click("Upload happy sprite for Alice"); await h.importImage();
       await React.act(async () => {
         const state = h.store.getState();

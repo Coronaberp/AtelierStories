@@ -86,7 +86,7 @@ export function RecentlyPlayed() {
   useEffect(() => {
     if (!session?.user?.id) return;
     let cancelled = false;
-    (async () => {
+    const refresh = async () => {
       try {
         if (hasLibrary) {
           const recentRes = await fetch(`${apiBase}/api/users/${session.user.id}/recent-played`, { credentials: "include" });
@@ -106,8 +106,10 @@ export function RecentlyPlayed() {
       } catch {
         // silent
       }
-    })();
-    return () => { cancelled = true; };
+    };
+    void refresh();
+    window.addEventListener("sessions-changed", refresh);
+    return () => { cancelled = true; window.removeEventListener("sessions-changed", refresh); };
   }, [session?.user?.id, hasLibrary, tChat]);
 
   const handlePlayWorld = (world: RecentlyPlayedWorld) => {

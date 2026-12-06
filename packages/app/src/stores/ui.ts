@@ -183,7 +183,7 @@ export const useUiStore = create<UiState>()(
       name: "yumina-ui",
       // Don't persist the transient persona-manager overlay flag, or it would
       // auto-reopen on the next page load.
-      partialize: ({ personaManagerOpen: _omit, sharePlaythroughOpen: _omit2, tipModalOpen: _omit3, sessionExportOpen: _omit4, storyRoutesOpen: _omit5, ...rest }) => rest,
+      partialize: ({ sessionManagerOpen: _omitManager, personaManagerOpen: _omit, sharePlaythroughOpen: _omit2, tipModalOpen: _omit3, sessionExportOpen: _omit4, storyRoutesOpen: _omit5, ...rest }) => rest,
       // Migrate the legacy "r18" guestContentLevel value (persisted before the
       // sensitive-content rename) so old browser caches don't keep round-tripping it.
       // Also drop the retired sidebar-collapse keys so old persisted state can't
@@ -193,6 +193,7 @@ export const useUiStore = create<UiState>()(
         const {
           sidebarCollapsed: _legacySidebarCollapsed,
           hasSeenCollapseHint: _legacyHasSeenCollapseHint,
+          sessionManagerOpen: _legacyManagerOpen,
           sessionExportOpen: _legacyExportOpen,
           storyRoutesOpen: _legacyRoutesOpen,
           ...persisted

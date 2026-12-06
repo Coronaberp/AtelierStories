@@ -1,6 +1,6 @@
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, Hash, ArrowLeft, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,19 @@ const TYPE_INDICATORS: Record<
   },
 };
 
-export function VariablesSection({ compact, mobileListMode }: { compact?: boolean; mobileListMode?: boolean } = {}) {
+interface VariablesSectionProps {
+  compact?: boolean;
+  mobileListMode?: boolean;
+  searchable?: boolean;
+  listLabel?: string;
+  initialVariableId?: string | null;
+  onVariableSelect?: (id: string | null) => void;
+  renderDependencyLinks?: (variable: Variable) => ReactNode;
+}
+
+export function VariablesSection({
+  compact, mobileListMode, searchable, listLabel, initialVariableId, onVariableSelect, renderDependencyLinks,
+}: VariablesSectionProps = {}) {
   const { t } = useTranslation("editor");
   const worldDraft = useEditorStore(s => s.worldDraft);
   const vn = isVnInterface(worldDraft.rootComponent);
@@ -85,6 +97,11 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
     [worldDraft.variables]
   );
   const [selectedIdx, setSelectedIdx] = useState<number | null>(() => {
+    if (initialVariableId === null) return null;
+    if (initialVariableId) {
+      const index = worldDraft.variables.findIndex(variable => variable.id === initialVariableId && !variable.internal);
+      if (index >= 0) return index;
+    }
     if (mobileListMode) return null;
     const first = worldDraft.variables.findIndex((v) => !v.internal); // skip hidden engine vars
     return first === -1 ? null : first;
@@ -95,7 +112,8 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
   const [expandedJsonId, setExpandedJsonId] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "openings">("list");
   const [search, setSearch] = useState("");
-  const query = vn ? search.trim().toLowerCase() : "";
+  const showSearch = vn || searchable;
+  const query = showSearch ? search.trim().toLowerCase() : "";
   const visibleVariables = useMemo(() => worldDraft.variables
     .map((variable, idx) => ({ variable, idx }))
     .filter(({ variable }) => !variable.internal && (!query
@@ -124,6 +142,8 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
 
   const selectedRaw = clampedIdx !== null ? worldDraft.variables[clampedIdx] ?? null : null;
   const selected = selectedRaw?.internal ? null : selectedRaw; // never open a hidden engine var
+  const selectedId = selected?.id ?? null;
+  useEffect(() => onVariableSelect?.(selectedId), [onVariableSelect, selectedId]);
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
@@ -148,6 +168,7 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
                 selectVariable(vars.length - 1);
               }}
               data-tour="vars-add"
+              data-editor-control="mutate"
               className="flex items-center gap-2 rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_0_15px_hsl(var(--primary)/0.3)] transition-colors hover:bg-primary/90"
             >
               <Plus className="h-3.5 w-3.5" /> {t("variables.addVariable")}
@@ -170,7 +191,7 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
                   : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              {mode === "list" ? t("variables.viewList") : t("variables.viewOpenings")}
+              {mode === "list" ? listLabel ?? t("variables.viewList") : t("variables.viewOpenings")}
             </button>
           ))}
         </div>
@@ -187,7 +208,7 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
           "@[640px]:w-80 @[640px]:shrink-0 @[640px]:border-b-0 @[640px]:border-r",
           clampedIdx !== null && "hidden @[640px]:flex @[640px]:flex-col"
         )}>
-          {vn && (
+          {showSearch && (
             <div className="sticky top-0 z-10 -mx-5 -mt-5 mb-3 border-b border-border bg-sidebar px-5 py-3">
               <div className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -223,6 +244,7 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
           {compact && (
             <div className="mb-3 flex items-center justify-end">
               <button
+                data-editor-control="mutate"
                 onClick={() => {
                   setSearch("");
                   addVariable();
@@ -331,6 +353,8 @@ export function VariablesSection({ compact, mobileListMode }: { compact?: boolea
                   <Trash2 className="h-4 w-4" /> {t("variables.delete")}
                 </EditorDeleteControl>
               </div>
+
+              {expandedJsonId !== selected.id && renderDependencyLinks?.(selected)}
 
               <div className={cn("max-w-3xl space-y-8", expandedJsonId === selected.id && selected.type === "json" && "[&>div:not([data-json-default])]:hidden")} data-tour="vars-form">
                 {/* ID */}

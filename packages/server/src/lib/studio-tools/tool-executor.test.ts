@@ -987,15 +987,20 @@ test("validate_world no longer emits lorebook-flood-risk (moved to analyze_token
   assert.equal(issue, undefined, "flood-risk must no longer surface from the high-frequency validator");
 });
 
-test("validate_world flags variable with no behaviorRules", () => {
+test("validate_world warns only for writable variables without update guidance", () => {
   const world = makeWorld({
-    variables: [{ id: "orphan-var", name: "Orphan", type: "number" as const, defaultValue: 0 }],
+    variables: [
+      { id: "orphan-var", name: "Orphan", type: "number", defaultValue: 0 },
+      { id: "social-checkpoints", name: "Social checkpoints", type: "json", defaultValue: {}, internal: true },
+      { id: "hidden", name: "Hidden", type: "boolean", defaultValue: false, aiAccess: "none" },
+      { id: "read-only", name: "Read only", type: "boolean", defaultValue: false, aiAccess: "read" },
+      { id: "legacy-guidance", name: "Legacy guidance", type: "number", defaultValue: 0, updateHints: "Increase on arrival." },
+    ],
   });
 
   const result = executeValidateWorld(world);
-  const issue = result.issues.find((i) => i.code === "variable-no-behavior-rules");
-  assert.ok(issue);
-  assert.equal(issue!.severity, "warning");
+  const issues = result.issues.filter(issue => issue.code === "variable-no-behavior-rules");
+  assert.deepEqual(issues.map(issue => [issue.entity.id, issue.severity]), [["orphan-var", "warning"]]);
 });
 
 test("validate_world flags behavior with match on undefined variable", () => {

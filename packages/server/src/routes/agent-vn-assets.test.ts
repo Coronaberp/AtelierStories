@@ -145,7 +145,7 @@ test("generation profiles encrypt separate keys, preserve both configurations an
   } finally { await db.delete(user).where(eq(user.id, uid)); }
 });
 
-test("the agent queues a configured Forge Neo sprite automatically and continues without awaiting the provider", async t => {
+test("the agent waits for creator approval before queuing a configured sprite", async t => {
   const uid = crypto.randomUUID(), worldId = crypto.randomUUID(), runId = crypto.randomUUID();
   const world = migrateWorldDefinition({ id: worldId, version: "19.0.0", name: "Generation confirmation", description: "", author: "test", entries: [], variables: [], rules: [], reactions: [], components: [], audioTracks: [], customUI: [], settings: {} } as unknown as WorldDefinition);
   await db.insert(user).values({ id: uid, name: "Proposal test", email: `${uid}@test.local` });
@@ -169,10 +169,10 @@ test("the agent queues a configured Forge Neo sprite automatically and continues
     assert.match(text, /"source":"forgeneo"/);
     assert.equal(generations, 0);
     const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
-    assert.equal(run!.status, "completed");
-    const [job] = await db.select().from(generationJobs).where(eq(generationJobs.userId, uid));
-    assert.equal(job!.status, "queued");
-    const proposal = job!.params.proposal as Record<string, unknown>;
+    assert.equal(run!.status, "awaiting_approval");
+    const jobs = await db.select().from(generationJobs).where(eq(generationJobs.userId, uid));
+    assert.equal(jobs.length, 0);
+    const proposal = JSON.parse((run!.pendingToolCalls as unknown as {function:{arguments:string}}[])[0]!.function.arguments);
     assert.equal(proposal.source, "forgeneo"); assert.equal(proposal.imageKind, "sprite"); assert.equal(proposal.batchSize, 1);
     assert.equal(proposal.model, "checkpoint.safetensors");
   } finally { await db.delete(user).where(eq(user.id, uid)); }
@@ -240,7 +240,7 @@ test("asking a question does not trace a combined skipped write as an applied ch
   } finally { await db.delete(user).where(eq(user.id, uid)); }
 });
 
-test("one Codex step queues multiple independent images and continues without confirmation", async t => {
+test("parallel Codex calls cannot queue any image without confirmation", async t => {
   const previousEnabled = env.YUMINA_STUDIO_CODEX_ENABLED, previousEdition = env.YUMINA_EDITION;
   env.YUMINA_STUDIO_CODEX_ENABLED = true;env.YUMINA_EDITION = "local";
   t.after(() => { env.YUMINA_STUDIO_CODEX_ENABLED = previousEnabled;env.YUMINA_EDITION = previousEdition; });
@@ -257,7 +257,7 @@ test("one Codex step queues multiple independent images and continues without co
     }
     for (const color of ["red", "blue"]) {
       const result = request.messages.find(message => message.role === "tool" && message.tool_call_id === color);
-      assert.ok(result);assert.equal(JSON.parse(String(result.content)).status, "queued");
+      assert.ok(result);assert.match(String(result.content), /Call generate_image alone/);
     }
     yield { type: "text", content: "Both images are drawing independently." };yield { type: "done", content: "", stopReason: "end_turn" };
   } };
@@ -265,8 +265,8 @@ test("one Codex step queues multiple independent images and continues without co
     messages: [{ role: "user", content: "Generate two icons in parallel" }], model: "image-fixture", provider, isByok: true, apiKeyTier: "byok", unlimited: true, iteration: 0, maxIterations: 3, tools: STUDIO_TOOLS }));
   try {
     const stream = await (await app.request("/test")).text();assert.doesNotMatch(stream, /event: error/);
-    assert.equal([...stream.matchAll(/event: image_proposal/g)].length, 2);
-    const jobs = await db.select().from(generationJobs).where(eq(generationJobs.userId, uid));assert.equal(jobs.length, 2);assert.notEqual(jobs[0]!.id, jobs[1]!.id);
+    assert.equal([...stream.matchAll(/event: image_proposal/g)].length, 0);
+    const jobs = await db.select().from(generationJobs).where(eq(generationJobs.userId, uid));assert.equal(jobs.length, 0);
     assert.equal((await db.select().from(agentRuns).where(eq(agentRuns.id, runId)))[0]!.status, "completed");
   } finally { await db.delete(user).where(eq(user.id, uid)); }
 });

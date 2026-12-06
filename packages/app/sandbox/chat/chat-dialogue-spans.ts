@@ -31,7 +31,8 @@ export function chatDialogueSpans(source: string): ChatSpan[] {
           const before = body.slice(0, part.end - part.text.length);
           const after = body.slice(part.end);
           // Quoted terms and silently mouthed words remain part of the action.
-          if (/\bmouthed\s*$/i.test(before) || (/^\s+\p{Ll}/u.test(after) && /^.\w+.$/u.test(part.text))) return { ...part, kind: "text" as const };
+          if (/\b(?:scrawl|inscription|headline|sign)\s*:\s*[^.!?\n]{0,100}$/i.test(before)) return { ...part, kind: "text" as const };
+          if (/\b(?:mouthed|described as|scrawl(?:ed)?|inscription|written|scribbled|reads?)\s*[:—-]?\s*$/i.test(before) || (/^\s+\p{Ll}/u.test(after) && /^.\w+.$/u.test(part.text))) return { ...part, kind: "text" as const };
           return part;
         });
         if (inner.some(part => part.kind === "dialogue" || part.kind === "thought")) {

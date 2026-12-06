@@ -568,7 +568,7 @@ export function StudioDesktopShell() {
   const variantLabel = useEditorStore(s => s.variantLabel);
   const readOnlyInspect = useEditorStore(s => s.readOnlyInspect);
   const mode = useStudioStore(s => s.mode);
-  const pendingVisualizationTask = useStudioStore(s => s.pendingVisualizationTask);
+  const pendingAuthoringTask = useStudioStore(s => s.pendingAuthoringTask);
   const setMode = useStudioStore(s => s.setMode);
   const [showPublishModal, setShowPublishModal] = useState(false);
   const { features } = useEdition();
@@ -580,15 +580,15 @@ export function StudioDesktopShell() {
   const layoutChangeListenerRef = useRef<{ dispose: () => void } | null>(null);
 
   const openVisualizationAgent = useCallback((api: DockviewApi) => {
-    const task = useStudioStore.getState().pendingVisualizationTask;
+    const task = useStudioStore.getState().pendingAuthoringTask;
     if (!task || task.worldId !== useEditorStore.getState().serverWorldId) return;
     const panel = api.panels.find(panel => panel.api.component === "ai-chat")
       ?? api.addPanel({ id: "ai-chat", component: "ai-chat", title: t("studio.panels.aiAssistant") });
     panel.api.setActive();
   }, [t]);
   useEffect(() => {
-    if (pendingVisualizationTask && dockviewRef.current) openVisualizationAgent(dockviewRef.current);
-  }, [pendingVisualizationTask, openVisualizationAgent]);
+    if (pendingAuthoringTask && dockviewRef.current) openVisualizationAgent(dockviewRef.current);
+  }, [pendingAuthoringTask, openVisualizationAgent]);
 
   const applyDefaultAiChatWidth = useCallback((api: DockviewApi) => {
     const setWidth = () => {

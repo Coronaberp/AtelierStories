@@ -1,32 +1,24 @@
+import { AttachmentIcon } from "../../src/components/ui/attachment-icon";
 import { createPortal } from "react-dom";
+import { StoryOpeningControl } from "./story-opening-control";
 import { StatsLauncher } from "./stats-launcher";
 import { StoryMemoryLauncher } from "./story-memory-launcher";
 import modelGlyph from "./model-selection.svg?raw";
-import { displayPersonaText } from "../../src/lib/persona-profile";
-import { renderChatChoiceInline } from "../../src/lib/chat-markdown";
+import { ClassicChoiceRow } from "./classic-choice-row";
 import { readChatImages, pastedImageFiles, chatImageCopy } from "../../src/lib/chat-image-input";
-import { PLAY_MODELS, type ChatImageInput } from "@yumina/shared";
+import { modelFallbackText, PLAY_MODELS, type ChatImageInput } from "@yumina/shared";
 import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import {
   Send,
   Square,
-  Plus,
   X,
-  RotateCcw,
-  FastForward,
-  Share2,
-  GitBranch,
   BookOpen,
-  ArrowUp,
-  ListTree,
+  Library,
   Loader2,
-  Check,
 } from "lucide-react";
 import {
   useYumina,
   COMPOSER_DRAFT_EVENT,
-  type BranchContext,
-  type BranchNode,
 } from "../sandbox-context";
 import { makeChatT } from "./i18n";
 import { postToParentWindow, wrapMessage } from "../protocol";
@@ -35,13 +27,6 @@ import {
   getComposerMessageLimitState,
   MAX_USER_MESSAGE_CHARS,
 } from "../../src/lib/composer-message-limit";
-
-// Older choices may arrive as plain action summaries without roleplay markup.
-function formatPlayerChoice(choice: string) {
-  if (/[*_`~\\<>［「『“"«\[]/u.test(choice)) return choice;
-  const speech = /[?？]$/u.test(choice.trim());
-  return speech ? `"${choice}"` : `*${choice}*`;
-}
 
 // How long to sit on keystrokes before mirroring the draft to the host. Long
 // enough that a fast typist doesn't generate a postMessage per character, short
@@ -63,14 +48,8 @@ export function MessageInput() {
     stopGeneration,
     continueLastMessage,
     restartChat,
-    clearPendingChoices,
     openModelPicker,
-    openSessionManager,
-    sharePlaythrough,
     messages,
-    getBranchContext,
-    branchFromMessage,
-    navigate,
   } = api;
   const t = useMemo(() => makeChatT(api.language), [api.language]);
   const storyBlocked = api.storyProgress?.status === "ending-ready" || api.storyProgress?.status === "completed" || !!api.isCompletingEnding;
@@ -132,18 +111,12 @@ export function MessageInput() {
   const messageLimitState = getComposerMessageLimitState(content);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [branchOpen, setBranchOpen] = useState(false);
-  const [branchCtx, setBranchCtx] = useState<BranchContext | null>(null);
-  const [branchLoading, setBranchLoading] = useState(false);
-  const [branchError, setBranchError] = useState(false);
-  const [branching, setBranching] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Tracks an in-flight IME composition so Enter commits the candidate instead
   // of sending. (The sandbox is bundled in isolation and can't import the app's
   // shared composer-submit hook, so the guard is inlined here.)
   const composingRef = useRef(false);
   const actionsRef = useRef<HTMLDivElement>(null);
-  const branchRef = useRef<HTMLDivElement>(null);
   // Stash of the text we just sent, so a failed send can restore it to the
   // composer (creator feedback 2026-05-31: "don't swallow my message").
   const lastSentRef = useRef<string | null>(null);
@@ -160,42 +133,6 @@ export function MessageInput() {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [actionsOpen]);
-
-  // ── Branch panel: click-outside + Esc dismissal ────────────────────
-  useEffect(() => {
-    if (!branchOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (branchRef.current && !branchRef.current.contains(e.target as Node)) {
-        setBranchOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setBranchOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [branchOpen]);
-
-  // ── Branch panel: (re)load context every time it opens ─────────────
-  const loadBranchCtx = useCallback(async () => {
-    setBranchLoading(true);
-    setBranchError(false);
-    try {
-      setBranchCtx(await getBranchContext());
-    } catch {
-      setBranchError(true);
-    } finally {
-      setBranchLoading(false);
-    }
-  }, [getBranchContext]);
-
-  useEffect(() => {
-    if (branchOpen) void loadBranchCtx();
-  }, [branchOpen, loadBranchCtx]);
 
   // ── Handlers ───────────────────────────────────────────────────────
 
@@ -296,71 +233,6 @@ export function MessageInput() {
     setConfirmRestart(false);
     restartChat();
   }, [restartChat]);
-
-  const handleContinue = useCallback(() => {
-    if (generationBlocked) return;
-    continueLastMessage();
-    setActionsOpen(false);
-  }, [generationBlocked, continueLastMessage]);
-
-
-  const handleSharePlaythrough = useCallback(() => {
-    setActionsOpen(false);
-    sharePlaythrough?.();
-  }, [sharePlaythrough]);
-
-  // ── Branch handlers ────────────────────────────────────────────────
-  const canBranchFromLatest = !isStreaming && (messages?.length ?? 0) > 0;
-
-  const handleOpenBranch = useCallback(() => {
-    setActionsOpen(false);
-    setBranchOpen(true);
-  }, []);
-
-  const goToBranch = useCallback(
-    (id: string) => {
-      setBranchOpen(false);
-      navigate(`/app/chat/${id}`);
-    },
-    [navigate]
-  );
-
-  const handleBranchFromLatest = useCallback(async () => {
-    if (!canBranchFromLatest || branching) return;
-    const list = messages ?? [];
-    const latest = list[list.length - 1] as { id?: string } | undefined;
-    const latestId = latest?.id;
-    if (!latestId) return;
-    setBranching(true);
-    try {
-      // branchFromMessage surfaces its own success/error toast in the host.
-      const newId = await branchFromMessage(latestId);
-      if (newId) {
-        setBranchOpen(false);
-        navigate(`/app/chat/${newId}`);
-      }
-    } finally {
-      setBranching(false);
-    }
-  }, [canBranchFromLatest, branching, messages, branchFromMessage, navigate]);
-
-  const handleOpenManager = useCallback(() => {
-    setBranchOpen(false);
-    openSessionManager();
-  }, [openSessionManager]);
-
-  const timeAgo = useCallback(
-    (iso: string) => {
-      const diff = Date.now() - new Date(iso).getTime();
-      const mins = Math.floor(diff / 60000);
-      if (mins < 1) return t("timeJustNow");
-      if (mins < 60) return t("timeMinAgo", { n: mins });
-      const hrs = Math.floor(mins / 60);
-      if (hrs < 24) return t("timeHourAgo", { n: hrs });
-      return t("timeDayAgo", { n: Math.floor(hrs / 24) });
-    },
-    [t]
-  );
 
   // ── Mirror the draft to the host ───────────────────────────────────
   // The host refuses the post-deploy auto-reload while this is non-empty, and
@@ -484,24 +356,8 @@ export function MessageInput() {
       <div className="play-composer-inner w-full min-w-0">
         {/* Choice buttons */}
         {pendingChoices.length > 0 && !content && !isStreaming && !storyBlocked && renderAt(
-          <div className="play-choice-row mb-2 flex flex-wrap items-center gap-1.5">
-            {pendingChoices.map((choice, i) => (
-              <button
-                key={i}
-                onClick={() => { setContent(clampComposerMessage(displayPersonaText(formatPlayerChoice(choice), api.user?.name))); textareaRef.current?.focus(); }}
-                className="play-choice-chip min-w-0 flex-1 whitespace-normal text-left rounded-full border border-border/50 bg-accent px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
-              >
-                <span dangerouslySetInnerHTML={{ __html: renderChatChoiceInline(displayPersonaText(formatPlayerChoice(choice), api.user?.name)) }} />
-              </button>
-            ))}
-            <button
-              onClick={clearPendingChoices}
-              className="play-choice-dismiss flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/30 transition-colors hover:text-muted-foreground/60"
-              title={t("dismissChoices")}
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
+          <ClassicChoiceRow label={t("options")} choices={pendingChoices} playerName={api.user?.name}
+            onChoose={text => { setContent(clampComposerMessage(text)); textareaRef.current?.focus(); }} />
         , choicesMount)}
 
         {/* Glass reply bar card.
@@ -613,107 +469,20 @@ export function MessageInput() {
                   if (e.key === "Escape") { setActionsOpen(false); actionsRef.current?.querySelector("button")?.focus(); }
                 }}>
                   <button type="button" onClick={() => api.openCardOverview()}><BookOpen size={18} className="text-primary" aria-hidden="true" />Overview</button>
+                  <button type="button" disabled={api.isStreaming} onClick={() => api.openSessionManager()}><Library size={18} className="text-primary" aria-hidden="true" />{t("sessions")}</button>
                   <StatsLauncher /><StoryMemoryLauncher />
-                  <button type="button" onClick={handleOpenBranch}><GitBranch size={18} className="text-primary" aria-hidden="true" />{t("branches")}</button>
+                  <StoryOpeningControl />
                   <button onClick={() => {setActionsOpen(false);api.openStateGuardSettings();}}><i aria-hidden="true" className="story-tool-icon icon-guard" />State Update Guard</button>
                   <button onClick={() => {setActionsOpen(false);api.toggleImmersive();}}><i aria-hidden="true" className="story-tool-icon icon-fullscreen" />{api.isImmersive ? "Exit fullscreen" : "Enter fullscreen"}</button>
                   <button type="button" disabled={api.isStreaming || !messages?.length} onClick={() => document.dispatchEvent(new Event("classic-select-messages"))}><i aria-hidden="true" className="story-tool-icon icon-bulk-delete" />Bulk delete</button>
                   <button onClick={() => api.navigate("/app/library")}><i aria-hidden="true" className="story-tool-icon icon-exit" />Exit to main menu</button>
                   </div>
-              {branchOpen && (
-                <div ref={branchRef} className="relative">
-                  <div
-                    role="dialog"
-                    aria-label={t("branches")}
-                    className="absolute top-full right-0 z-50 mb-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-md"
-                  >
-                    <div className="max-h-[60vh] overflow-y-auto">
-                      {branchLoading && !branchCtx && (
-                        <div className="flex items-center justify-center gap-2 p-6 text-xs text-muted-foreground/60">
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                          {t("branchLoading")}
-                        </div>
-                      )}
-
-                      {branchError && !branchLoading && (
-                        <div className="p-4 text-xs text-destructive/80">{t("branchFailed")}</div>
-                      )}
-
-                      {branchCtx && !branchError && (
-                        <>
-                          <BranchSection label={t("branchCurrent")}>
-                            <BranchRow node={branchCtx.current} isCurrent t={t} timeAgo={timeAgo} />
-                          </BranchSection>
-
-                          {branchCtx.parent && (
-                            <BranchSection label={t("branchParent")}>
-                              <BranchRow
-                                node={branchCtx.parent}
-                                onSelect={() => goToBranch(branchCtx.parent!.id)}
-                                leadingIcon={<ArrowUp className="h-3 w-3" />}
-                                t={t}
-                                timeAgo={timeAgo}
-                              />
-                            </BranchSection>
-                          )}
-
-                          {branchCtx.siblings.length > 0 && (
-                            <BranchSection label={`${t("branchSiblings")} (${branchCtx.siblings.length})`}>
-                              {branchCtx.siblings.map((s) => (
-                                <BranchRow key={s.id} node={s} onSelect={() => goToBranch(s.id)} t={t} timeAgo={timeAgo} />
-                              ))}
-                            </BranchSection>
-                          )}
-
-                          {branchCtx.children.length > 0 && (
-                            <BranchSection label={`${t("branchChildren")} (${branchCtx.children.length})`}>
-                              {branchCtx.children.map((c) => (
-                                <BranchRow key={c.id} node={c} onSelect={() => goToBranch(c.id)} t={t} timeAgo={timeAgo} />
-                              ))}
-                            </BranchSection>
-                          )}
-
-                          {!branchCtx.parent &&
-                            branchCtx.siblings.length === 0 &&
-                            branchCtx.children.length === 0 && (
-                              <p className="px-4 py-3 text-[11px] text-muted-foreground/50">{t("branchEmpty")}</p>
-                            )}
-                        </>
-                      )}
-                    </div>
-
-                    <div className="border-t border-border p-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void handleBranchFromLatest()}
-                        disabled={!canBranchFromLatest || branching}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[12px] text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40"
-                      >
-                        {branching ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                        ) : (
-                          <Plus className="h-3.5 w-3.5 text-primary" />
-                        )}
-                        {t("branchFromLatest")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleOpenManager}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                      >
-                        <ListTree className="h-3.5 w-3.5" />
-                        {t("openManager")}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
               </div>, headerMount)}
 
               <button type="button" onClick={() => void pickImage()} disabled={readingImages}
                 className="play-composer-icon-button hover-surface rounded-lg text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40"
                 aria-label={imageText("add")} title={imageText("add")}>
-                {readingImages ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                {readingImages ? <Loader2 className="h-4 w-4 animate-spin" /> : <AttachmentIcon />}
               </button>
 
 
@@ -762,57 +531,3 @@ export function MessageInput() {
     </div>
   );
 }
-
-// Branch panel i18n lives in ./i18n (sandbox has no react-i18next).
-type ChatT = ReturnType<typeof makeChatT>;
-
-function BranchSection({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="border-b border-border/60 last:border-b-0">
-      <div className="px-3 pt-2.5 pb-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/60">
-        {label}
-      </div>
-      <div className="px-1 pb-1.5">{children}</div>
-    </div>
-  );
-}
-
-function BranchRow({
-  node,
-  isCurrent,
-  onSelect,
-  leadingIcon,
-  t,
-  timeAgo,
-}: {
-  node: BranchNode;
-  isCurrent?: boolean;
-  onSelect?: () => void;
-  leadingIcon?: ReactNode;
-  t: ChatT;
-  timeAgo: (iso: string) => string;
-}) {
-  const displayName = node.name || t("untitledBranch");
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      disabled={isCurrent}
-      className={`group flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left transition-colors ${
-        isCurrent ? "bg-primary/10 cursor-default" : "hover:bg-accent"
-      }`}
-    >
-      {leadingIcon && <span className="shrink-0 text-muted-foreground/60">{leadingIcon}</span>}
-      {isCurrent && <Check className="h-3 w-3 shrink-0 text-primary" />}
-      <div className="min-w-0 flex-1">
-        <div className={`truncate text-[12px] ${isCurrent ? "text-foreground" : "text-foreground/90"}`}>
-          {displayName}
-        </div>
-        <div className="truncate text-[10px] text-muted-foreground/50">
-          {node.messageCount} {t("msgs")} · {timeAgo(node.updatedAt)}
-        </div>
-      </div>
-    </button>
-  );
-}
-import { modelFallbackText } from "@yumina/shared";

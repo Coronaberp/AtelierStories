@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronDown } from "lucide-react";
 
@@ -14,16 +14,21 @@ interface MemorySelectProps {
 /** Keep the themed popup inside the Memory dialog's shadow and focus scope. */
 export function MemorySelect({ value, onValueChange, options, label, disabled, className = "" }: MemorySelectProps) {
   const [open, setOpen] = useState(false);
-  const portal = useRef<HTMLDivElement>(null);
+  const [portal, setPortal] = useState<HTMLElement>();
+  const valueId = useId();
+  const capturePortal = useCallback((node: HTMLDivElement | null) => {
+    if (node) setPortal(node.closest<HTMLElement>(".yumina-memory-surface") ?? node);
+  }, []);
   return (
-    <div ref={portal} className={`yumina-memory-select ${className}`}>
+    <div ref={capturePortal} className={`yumina-memory-select ${className}`}>
       <DropdownMenu.Root open={open} onOpenChange={setOpen} modal={false}>
-        <DropdownMenu.Trigger type="button" disabled={disabled} aria-label={label} className="yumina-memory-select-trigger">
-          <span>{options.find(option => option.value === value)?.label ?? value}</span>
+        <DropdownMenu.Trigger type="button" disabled={disabled} aria-label={label} aria-describedby={valueId} className="yumina-memory-select-trigger">
+          <span id={valueId}>{options.find(option => option.value === value)?.label ?? value}</span>
           <ChevronDown aria-hidden="true" />
         </DropdownMenu.Trigger>
-        <DropdownMenu.Portal container={portal.current}>
-          <DropdownMenu.Content data-memory-select-menu="true" className="yumina-memory-select-menu" align="start" sideOffset={4} collisionPadding={24} loop aria-label={label}>
+        <DropdownMenu.Portal container={portal}>
+          <DropdownMenu.Content data-memory-select-menu="true" className="yumina-memory-select-menu" align="start"
+            sideOffset={4} collisionBoundary={portal} collisionPadding={8} hideWhenDetached loop aria-label={label}>
             <DropdownMenu.RadioGroup value={value} onValueChange={onValueChange}>
               {options.map(option => (
                 <DropdownMenu.RadioItem key={option.value} value={option.value} disabled={option.disabled} className="yumina-memory-select-option">
