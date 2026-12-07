@@ -1,3 +1,4 @@
+import { BackGlyph } from "@/components/ui/back-button";
 import { useCallback, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation, Trans } from "react-i18next";
@@ -69,11 +70,7 @@ export function ForgotPasswordPage() {
               {t("forgotPassword.sent.checkSpam")}
             </p>
 
-            <Link to="/login">
-              <button className="w-full rounded-xl border border-white/[0.08] bg-input px-4 py-3 text-sm font-semibold text-foreground transition-all hover:border-white/[0.15] hover:bg-white/[0.06]">
-                {t("forgotPassword.sent.backToSignIn")}
-              </button>
-            </Link>
+            <Link to="/login" className="site-back"><BackGlyph />{t("forgotPassword.sent.backToSignIn")}</Link>
           </div>
       </AuthLayout>
     );

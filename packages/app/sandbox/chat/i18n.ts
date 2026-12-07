@@ -139,9 +139,7 @@ const en: Dict = {
   hideEarlier: "Hide {{count}} earlier messages",
   loadEarlier: "Load earlier messages",
   loadNewer: "Show newer messages",
-  loadedHistory: "Loaded message history",
-  oldestLoaded: "Oldest loaded",
-  newestLoaded: "Newest loaded",
+  jumpToBottom: "Jump to bottom",
   loadingEarlier: "Loading earlier messages...",
   loadEarlierFailed: "Couldn't load earlier messages. Retry",
   // bubble
@@ -161,9 +159,7 @@ const en: Dict = {
 };
 
 const zh: Dict = {
-  loadedHistory: "已加载的消息历史",
-  oldestLoaded: "已加载的最早消息",
-  newestLoaded: "已加载的最新消息",
+  jumpToBottom: "跳到聊天底部",
   generating: "生成中...",
   choiceHint: "在上方选择一个选项，或输入你的操作...",
   placeholder: "输入你想在这个世界中做的任何事！",
@@ -254,9 +250,7 @@ const zh: Dict = {
 };
 
 const ja: Dict = {
-  loadedHistory: "読み込み済みのメッセージ履歴",
-  oldestLoaded: "読み込み済みの最初",
-  newestLoaded: "読み込み済みの最新",
+  jumpToBottom: "チャットの一番下へ移動",
   generating: "生成中...",
   choiceHint: "上から選択肢を選ぶか、自分の行動を入力してください...",
   placeholder: "この世界でやりたいことを自由に入力!",
@@ -347,9 +341,7 @@ const ja: Dict = {
 };
 
 const es: Dict = {
-  loadedHistory: "Historial de mensajes cargados",
-  oldestLoaded: "Más antiguo cargado",
-  newestLoaded: "Más reciente cargado",
+  jumpToBottom: "Ir al final del chat",
   generating: "Generando...",
   choiceHint: "Elige una opción arriba o escribe tu propia acción...",
   placeholder: "¡Escribe lo que quieras hacer en este mundo!",

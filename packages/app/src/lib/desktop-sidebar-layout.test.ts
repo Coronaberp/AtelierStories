@@ -34,8 +34,10 @@ test("the desktop sidebar remains visible while non-Discover content keeps a sep
     appShellSource,
     /"--desktop-sidebar-offset": desktopSidebarOffset/,
   );
-  assert.match(appShellSource, /<Sidebar \/>/);
-  assert.match(coverCropSource, /md:left-\[var\(--desktop-sidebar-offset,0px\)\]/);
+  assert.match(appShellSource, /!hideSidebar && <Sidebar\b/);
+  // The crop dialog now uses the shared viewport-centered modal, outside the rail.
+  assert.match(coverCropSource, /<ModalPanel /);
+  assert.doesNotMatch(coverCropSource, /--desktop-sidebar-offset/);
   assert.match(
     globalsSource,
     /--desktop-sidebar-content-gap: clamp\(0\.5rem, 0\.3rem \+ 0\.25vw, 0\.75rem\)/,

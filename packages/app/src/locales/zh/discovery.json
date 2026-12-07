@@ -1,5 +1,11 @@
 {
   "pageTitle": "发现",
+  "classicView": "经典视图",
+  "newCardView": "新版卡片视图",
+  "cardViewDescription": "用场景卡片展示开场插图和故事简介。",
+  "previousOpening": "上一个开场",
+  "nextOpening": "下一个开场",
+  "cardViewSaveError": "无法保存视图偏好，请重试。",
   "intro": "在这里的世界中，找到你的下一段故事。",
   "featured": "精选世界",
   "featuredFallback": "打开这个世界，看看故事从何开始。",
@@ -66,5 +72,11 @@
   "pageBannerLabel": "页面横幅",
   "pageBannerPublishRequirement": "发布时必填",
   "pageBannerDescription": "用于世界页面顶部的宽幅图片。推荐比例为 16:5，例如 1600 × 500。草稿可以不添加图片直接保存；发布到发现页时，必须同时提供页面横幅和竖版卡片封面。",
-  "pageBannerDraftPlaceholder": "添加横幅前，草稿预览会使用卡片封面"
+  "pageBannerDraftPlaceholder": "添加横幅前，草稿预览会使用卡片封面",
+  "resume": "继续",
+  "sessions": "会话",
+  "allGenres": "全部类型",
+  "searchStories": "搜索故事",
+  "sortStories": "故事排序",
+  "openStory": "打开《{{title}}》"
 }

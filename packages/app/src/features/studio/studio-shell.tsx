@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { StudioBanner } from "./studio-banner";
 import { Suspense, useCallback, useMemo, useRef, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,9 +10,7 @@ import {
   type DockviewApi,
   type IDockviewPanelProps,
 } from "dockview-react";
-import {
-  ArrowLeft,
-  Save,
+import { Save,
   Loader2,
   Play,
   Pencil,
@@ -518,7 +517,8 @@ function StudioChangeReviewPanel(props: IDockviewPanelProps<StudioChangeReviewPa
 }
 
 export function StudioShell() {
-  useStreamBaseProbe();
+  const canUseAgent = useEditorStore(s => !s.editingLocked && !s.readOnlyInspect && !s.guestMode);
+  useStreamBaseProbe(canUseAgent);
   return <MobileStudioShell />;
 }
 
@@ -532,8 +532,9 @@ export function StudioShell() {
  * already has the answer, and re-probing when the tab regains focus or the
  * connection returns picks a network change up within seconds.
  */
-function useStreamBaseProbe() {
+function useStreamBaseProbe(enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return;
     void probeStreamBase();
     const refresh = () => {
       if (document.visibilityState === "visible") void probeStreamBase();
@@ -547,7 +548,7 @@ function useStreamBaseProbe() {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", onOnline);
     };
-  }, []);
+  }, [enabled]);
 }
 
 export function StudioDesktopShell() {
@@ -1018,7 +1019,7 @@ export function StudioDesktopShell() {
       >
         <StudioBanner src={worldDraft.bannerImageUrl} crop={worldDraft.bannerCrop} />
         {/* LEFT: Navigation */}
-        <button
+        <BackButton
           onClick={() => {
             saveLayout();
             navigateBackSafely(
@@ -1026,11 +1027,9 @@ export function StudioDesktopShell() {
               serverWorldId ? `/app/worlds/${encodeURIComponent(serverWorldId)}/edit` : "/app/library",
             );
           }}
-          className="hover-surface rounded-lg p-1.5 text-muted-foreground"
           title={t("studio.backToEditor")}
         >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
+        </BackButton>
 
         <input
           type="text"

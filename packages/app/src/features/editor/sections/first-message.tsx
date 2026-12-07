@@ -35,6 +35,7 @@ const EMPTY_WB: import("@yumina/engine").Worldbook[] = [];
 export function FirstMessageSection({ compact, initialId }: { compact?: boolean; initialId?: string } = {}) {
   const { t } = useTranslation("editor");
   const worldDraft = useEditorStore(s => s.worldDraft);
+  const locked = useEditorStore(s => s.editingLocked || s.guestMode || s.readOnlyInspect);
   const variables = useEditorStore(s => s.worldDraft.variables);
   const worldbooks = useEditorStore(s => s.worldDraft.worldbooks) ?? EMPTY_WB;
   const addEntry = useEditorStore(s => s.addEntry);
@@ -70,6 +71,7 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
   }
 
   function handleTabDragEnd(event: DragEndEvent) {
+    if (locked) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const ids = greetings.map((g) => g.id);
@@ -89,6 +91,7 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
   const imageInsert = useImageInsert(() => contentRef.current?.querySelector("textarea") ?? null, activeGreeting?.id);
 
   function handleCreate() {
+    if (locked) return;
     addEntry("greeting", "system-presets");
     const entries = useEditorStore.getState().worldDraft.entries;
     const newEntry = entries[entries.length - 1];
@@ -110,7 +113,7 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
   }
 
   function handleDelete() {
-    if (!activeGreeting) return;
+    if (locked || !activeGreeting) return;
     removeEntry(activeGreeting.id);
 
     // Adjust index
@@ -127,6 +130,7 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
             <div className="mb-4 flex justify-end">
               <button
                 onClick={handleCreate}
+                disabled={locked}
                 className="flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 <Plus className="h-3 w-3" /> {t("firstMessage.addGreeting")}
@@ -147,6 +151,7 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
             {greetings.length > 0 && (
               <button
                 onClick={handleCreate}
+                disabled={locked}
                 className="flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-[0_0_15px_hsl(var(--primary)/0.3)] transition-colors hover:bg-primary/90"
               >
                 <Plus className="h-3.5 w-3.5" /> {t("firstMessage.addGreeting")}
@@ -161,7 +166,7 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
             {greetings.length > 1 && (
               <div className="space-y-1.5">
                 <DndContext
-                  sensors={sensors}
+                  sensors={locked ? [] : sensors}
                   collisionDetection={closestCenter}
                   onDragEnd={handleTabDragEnd}
                 >
@@ -176,20 +181,22 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
                           id={g.id}
                           label={g.name.trim() || String(i + 1)}
                           active={i === clampedIndex}
+                          reorderable={!locked}
                           onSelect={() => { setActiveIndex(i); }}
                         />
                       ))}
                     </div>
                   </SortableContext>
                 </DndContext>
-                <p className="text-[11px] text-muted-foreground/40">{t("firstMessage.dragHint")}</p>
+                {!locked && <p className="text-[11px] text-muted-foreground/40">{t("firstMessage.dragHint")}</p>}
               </div>
             )}
 
             {activeGreeting && <GreetingNameField
               greeting={activeGreeting}
-              onCommit={(name) => updateEntry(activeGreeting.id, { name })}
-              action={<EditorDeleteControl key={activeGreeting.id} onClick={handleDelete}
+              readOnly={locked}
+              onCommit={(name) => { if (!locked) updateEntry(activeGreeting.id, { name }); }}
+              action={<EditorDeleteControl key={activeGreeting.id} onClick={handleDelete} disabled={locked}
                 aria-label={`${t("firstMessage.deleteGreeting")} · ${activeGreeting.name}`}>
                 <Trash2 aria-hidden="true" />{t("firstMessage.deleteGreeting")}
               </EditorDeleteControl>}
@@ -200,20 +207,21 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
               <div ref={contentRef} className="space-y-3" data-tour="fm-content">
                 <DebouncedTextarea
                   value={activeGreeting.content}
-                  onCommit={(content) => updateEntry(activeGreeting.id, { content })}
+                  readOnly={locked}
+                  onCommit={(content) => { if (!locked) updateEntry(activeGreeting.id, { content }); }}
                   syncKey={activeGreeting.id}
                   rows={12}
                   placeholder={t("firstMessage.placeholder")}
-                  {...imageInsert.dropProps}
+                  {...(!locked && imageInsert.dropProps)}
                   className={cn(
                     "min-h-[240px] w-full resize-y rounded-xl border border-border bg-card px-4 py-4 font-mono text-sm leading-relaxed text-foreground shadow-inner transition-all placeholder:text-muted-foreground/30 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/50",
                     imageInsert.dragOver && "border-primary/60 ring-2 ring-primary/40",
                   )}
                 />
-                {imageInsert.overlays}
+                {!locked && imageInsert.overlays}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-3">
-                    <ImageInsertButton insert={imageInsert} />
+                    {!locked && <ImageInsertButton insert={imageInsert} />}
                     {!isVnInterface(worldDraft.rootComponent) && (
                       <button
                         type="button"
@@ -322,6 +330,7 @@ export function FirstMessageSection({ compact, initialId }: { compact?: boolean;
             <div className="flex items-center gap-3">
               <button
                 onClick={handleCreate}
+                disabled={locked}
                 data-tour="fm-empty-cta"
                 className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_0_15px_hsl(var(--primary)/0.3)] transition-colors hover:bg-primary/90"
               >
@@ -341,25 +350,29 @@ function SortableGreetingTab({
   id,
   label,
   active,
+  reorderable,
   onSelect,
 }: {
   id: string;
   label: string;
   active: boolean;
+  reorderable: boolean;
   onSelect: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   return (
     <button
+      type="button"
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onClick={onSelect}
-      {...attributes}
-      {...listeners}
+      {...(reorderable && attributes)}
+      {...(reorderable && listeners)}
       title={label}
       aria-pressed={active}
       className={cn(
-        "flex h-8 min-w-[32px] cursor-grab touch-none items-center justify-center rounded-lg px-3 text-sm font-medium transition-all active:cursor-grabbing",
+        "flex h-8 min-w-[32px] items-center justify-center rounded-lg px-3 text-sm font-medium transition-all",
+        reorderable && "cursor-grab touch-none active:cursor-grabbing",
         isDragging && "z-10 opacity-80 shadow-md",
         active
           ? "bg-primary text-primary-foreground shadow-sm"

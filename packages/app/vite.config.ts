@@ -12,6 +12,7 @@ const shared = {
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@yumina/engine": path.resolve(__dirname, "../engine/src/index.ts"),
+      "@yumina/shared": path.resolve(__dirname, "../shared/src/index.ts"),
     },
   },
   css: {

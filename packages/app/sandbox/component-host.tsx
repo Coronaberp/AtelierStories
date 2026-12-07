@@ -12,6 +12,7 @@ import { createCreatorAudioGate } from "./creator-audio-gate";
 import React, { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { observeSceneAssets } from './scene-asset-readiness';
 import { visiblePlaytestVnPassage } from "./chat/playtest-vn-passage";
+import { findOpeningPreviewScrollport } from "./chat/opening-preview-scroll";
 
 /**
  * Track every AudioContext a card creates so the host can suspend them when the
@@ -1030,8 +1031,8 @@ export function ComponentHost() {
 
   // Assemble channel state into a single SandboxState for the API
   const assembledState = useMemo(() => assembleState(channels), [channels]);
-  const playtestVnState = useRef(assembledState);
-  playtestVnState.current = assembledState;
+  const latestState = useRef(assembledState);
+  latestState.current = assembledState;
   const [assetVersion, setAssetVersion] = useState(0);
   useEffect(() => {
     const refresh = () => setAssetVersion(version => version + 1);
@@ -1326,9 +1327,24 @@ export function ComponentHost() {
         break;
       }
 
+      case "scroll-opening-preview": {
+        const state = latestState.current;
+        const host = hostRef.current;
+        if (!host || state.mode !== "guest-preview" || !state.openingPreview || !state.readOnly
+          || (msg.edge !== "top" && msg.edge !== "bottom")) break;
+        const viewport = findOpeningPreviewScrollport(host, sandboxScrollState.userScrolled);
+        // This is an explicit reader action from the preview header. Use the
+        // native method so guest mode continues blocking creator auto-scrolls.
+        if (viewport) callNativeElementScrollTo(viewport, {
+          top: msg.edge === "top" ? 0 : viewport.scrollHeight,
+          behavior: "instant",
+        });
+        break;
+      }
+
       case "read-playtest-vn-passage": {
         if (!Number.isSafeInteger(msg.requestId)) break;
-        const state = playtestVnState.current;
+        const state = latestState.current;
         const passage = state.capabilities?.canDirectPassages && !state.isStreaming
           ? visiblePlaytestVnPassage(hostRef.current, state.messages)
           : null;

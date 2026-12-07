@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { Image as PortraitImage } from "@radix-ui/react-avatar";
 import { resolveImageUrl } from "@/lib/asset-url";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -18,9 +19,7 @@ import {
   MessageCircle,
   FolderOpen,
   FolderClosed,
-  Pencil,
-  ArrowLeft,
-  Shield,
+  Pencil, Shield,
   RotateCcw,
   AlertTriangle,
   SlidersHorizontal,
@@ -670,13 +669,12 @@ export function EntriesSection({ compact, mobileListMode, scopeWorldbookId, init
   const entryForm = () => selected ? (
             <div className="p-8 lg:p-12" data-tour="entries-detail">
               {/* Back button — narrow mode only */}
-              <button
+              <BackButton
                 onClick={() => selectEntry(null)}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground @[640px]:hidden mb-4"
+                className="@[640px]:hidden mb-4"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
                 Back
-              </button>
+              </BackButton>
               <div className="mb-8 flex max-w-3xl items-center justify-between gap-2">
                 <h2 className="text-xl font-bold text-foreground">{t("entries.editEntry")}</h2>
                 <div className="flex shrink-0 items-center gap-1">

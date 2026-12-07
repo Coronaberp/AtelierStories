@@ -48,6 +48,7 @@ export function resolveImageUrl(
   if (
     ref.startsWith("http") ||
     ref.startsWith("/cdn") ||
+    /^\/atelier\/discover\/[a-z0-9-]+\.webp$/.test(ref) ||
     ref.startsWith("/vn-assets/") ||
     ref.startsWith("data:") ||
     ref.startsWith("blob:")

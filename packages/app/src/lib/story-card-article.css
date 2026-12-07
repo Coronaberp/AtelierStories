@@ -1,0 +1,31 @@
+[data-story-drag-handle] {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+[data-story-drag-handle]:active { cursor: grabbing; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-story-morph]::view-transition-group(story-card-article) {
+    animation-duration: 340ms;
+    animation-timing-function: cubic-bezier(.22, .74, .18, 1);
+  }
+  html[data-story-morph]::view-transition-image-pair(story-card-article) {
+    overflow: clip;
+    border-radius: 12px;
+    isolation: isolate;
+  }
+  html[data-story-morph]::view-transition-old(story-card-article),
+  html[data-story-morph]::view-transition-new(story-card-article) {
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+  }
+  html[data-story-morph]::view-transition-old(root) { animation: none; opacity: 0; }
+  html[data-story-morph]::view-transition-new(root) { animation: none; }
+}
+
+/* The shared-element snapshot supplies the travel for an opening dialog. */
+html[data-story-morph] [data-story-article][role="dialog"] {
+  animation: none;
+}

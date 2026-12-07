@@ -239,6 +239,8 @@
     "previewDescription": "Uses this opening’s starting values and sample player name. No chat is started.",
     "previewEmpty": "This greeting is empty.",
     "previewLoading": "Loading greeting preview…",
+    "previewJumpTop": "Jump to top of opening preview",
+    "previewJumpBottom": "Jump to bottom of opening preview",
     "previewError": "This greeting could not be previewed. Check the card’s chat layout.",
     "previewAssetError": "A preview image or font could not load. Check the card’s assets.",
     "nameLabel": "Greeting name",

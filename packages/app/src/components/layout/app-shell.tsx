@@ -211,15 +211,13 @@ export function AppShell({ children }: AppShellProps) {
     prefetchShellModals();
   }, []);
 
-  const isDiscover = location.pathname.startsWith("/app/hub");
   const isProfile = location.pathname.startsWith("/app/profile") || location.pathname.startsWith("/app/users") || (isAdminPage && !isAdminWorldInspect);
   const isSettings = location.pathname.startsWith("/app/settings") || location.pathname.startsWith("/app/extensions");
-  const isHubOrProfile = isDiscover || isProfile || isSettings;
   const isLibrary = location.pathname.startsWith("/app/library") || isCreatePagePicker;
   const isCommunity = location.pathname.startsWith("/app/community");
   const isMessages = location.pathname.startsWith("/app/messages");
-  const isImmersiveBg = isHubOrProfile || isLibrary || isCommunity || isMessages;
   const isEditorBg = (location.pathname.match(/\/app\/worlds\/[^/]+\/edit/) || location.pathname.startsWith("/app/studio") || isAdminWorldInspect || (location.pathname === "/app/worlds/create" && !isPickerActive));
+  const isImmersiveBg = !isPlayPage && !isEditorBg;
   const wallpaperPage: WallpaperPage = isMessages
     ? "messages"
     : isCommunity
@@ -420,6 +418,9 @@ export function AppShell({ children }: AppShellProps) {
   }, [sessionPending, sessionUserId, profileId, fetchProfile, clearUserProfile]);
 
   const hideSidebar = /^\/app\/worlds\/[^/]+\/edit\/?$/.test(location.pathname) || location.pathname.startsWith("/app/studio/") || isAdminWorldInspect || (theaterMode && isPlayPage);
+  const showMobileTabBar = !hideSidebar && !isPlayPage && !isEditorBg
+    && location.pathname !== "/app/generate"
+    && (!isMessages || mobilePageScrollId === "dm-page-conversation-list");
   const desktopSidebarOffset = getDesktopSidebarOffset(
     location.pathname,
     hideSidebar,
@@ -462,7 +463,9 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div
       className="app-shell-root relative overflow-hidden bg-background"
+      data-mobile-tabbar={showMobileTabBar || undefined}
       data-play-page={isPlayPage ? "true" : undefined}
+      data-page-wallpaper={isAtelierShell && isImmersiveBg ? "true" : undefined}
       data-atelier-shell={isAtelierShell ? "true" : undefined}
       data-atelier-art={usesAtelierWallpaper ? "anime" : undefined}
       data-atelier-workspace={isEditorBg ? "true" : undefined}
@@ -529,7 +532,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       )}
 
-      {!hideSidebar && <Sidebar />}
+      {!hideSidebar && <Sidebar showMobileTabBar={showMobileTabBar} />}
 
       <div
         className={`app-shell-content relative z-10 flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden ${hideSidebar ? "" : "transition-[padding-left] duration-200 ease-out"}`}

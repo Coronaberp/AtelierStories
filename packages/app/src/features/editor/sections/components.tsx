@@ -71,6 +71,7 @@ function CompileIndicator({ tsxCode }: { tsxCode: string }) {
 export function ComponentsSection() {
   const { t } = useTranslation("editor");
   const rootComponent = useEditorStore((s) => s.worldDraft.rootComponent);
+  const locked = useEditorStore((s) => s.editingLocked || s.guestMode);
   const updateRootComponent = useEditorStore((s) => s.updateRootComponent);
   const installedBundles = useEditorStore((s) => s.worldDraft.installedBundles);
 
@@ -125,7 +126,7 @@ export function ComponentsSection() {
   const activeFileCode = files[safeActiveFile] ?? "";
 
   const handleConfirmFileName = useCallback(() => {
-    if (!fileDialog) return;
+    if (locked || !fileDialog) return;
     const result = normalizeCardFileName(newFileName);
     if (!result.ok) {
       if (result.reason === "empty") return;
@@ -168,7 +169,7 @@ export function ComponentsSection() {
     setActiveFile(name);
     setNewFileName("");
     setFileDialog(null);
-  }, [fileDialog, rootComponent, updateRootComponent, newFileName, t]);
+  }, [fileDialog, rootComponent, updateRootComponent, newFileName, t, locked]);
 
   const openAddFileDialog = useCallback(() => {
     setNewFileName("");
@@ -248,14 +249,14 @@ export function ComponentsSection() {
               </button>
               );
             })}
-            <button
+            {!locked && <button
               type="button"
               onClick={openAddFileDialog}
               className="shrink-0 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted"
               title={t("components.addFile")}
             >
               <Plus className="h-3 w-3" />
-            </button>
+            </button>}
           </div>
 
           <div>
@@ -266,7 +267,7 @@ export function ComponentsSection() {
               <div className="flex items-center gap-3">
                 {/* Bundle files are owned by the bundle that installed them —
                     renaming one out of `_bundles/<slug>/` orphans it there. */}
-                {!safeActiveFile.startsWith("_bundles/") && (
+                {!locked && !safeActiveFile.startsWith("_bundles/") && (
                   <button
                     type="button"
                     onClick={() => openRenameFileDialog(safeActiveFile)}
@@ -275,7 +276,7 @@ export function ComponentsSection() {
                     {t("components.rename")}
                   </button>
                 )}
-                {activeFile !== rootComponent.entryFile && (
+                {!locked && activeFile !== rootComponent.entryFile && (
                   <EditorDeleteControl
                     onClick={() => handleRemoveFile(activeFile)}
                     className="text-xs text-destructive hover:underline"
@@ -287,6 +288,7 @@ export function ComponentsSection() {
             </div>
             <DebouncedTextarea
               value={activeFileCode}
+              readOnly={locked}
               onCommit={(code) => {
                 updateRootComponent({
                   files: { ...rootComponent.files, [activeFile]: code },
@@ -317,7 +319,7 @@ export function ComponentsSection() {
         </div>}
       </div>
 
-      <Dialog open={!!fileDialog} onOpenChange={(open) => { if (!open) setFileDialog(null); }}>
+      <Dialog open={!locked && !!fileDialog} onOpenChange={(open) => { if (!open) setFileDialog(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>

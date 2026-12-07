@@ -1,5 +1,11 @@
 {
   "pageTitle": "Descubrir",
+  "classicView": "Vista clásica",
+  "newCardView": "Nueva vista de tarjetas",
+  "cardViewDescription": "Muestra tarjetas de escena con ilustraciones y vistas previas.",
+  "previousOpening": "Apertura anterior",
+  "nextOpening": "Apertura siguiente",
+  "cardViewSaveError": "No se pudo guardar tu preferencia. Inténtalo de nuevo.",
   "intro": "Encuentra tu próxima historia entre estos mundos.",
   "featured": "Mundo destacado",
   "featuredFallback": "Abre este mundo para ver dónde comienza su historia.",
@@ -66,5 +72,11 @@
   "pageBannerLabel": "Banner de página",
   "pageBannerPublishRequirement": "necesario para publicar",
   "pageBannerDescription": "Imagen panorámica para la parte superior de la página del mundo. Proporción recomendada: 16:5, por ejemplo 1600 × 500. Puedes guardar borradores sin imágenes; para publicar en Descubrir se requieren este banner y una portada vertical para la tarjeta.",
-  "pageBannerDraftPlaceholder": "La vista previa del borrador usa la portada de la tarjeta hasta que añadas un banner"
+  "pageBannerDraftPlaceholder": "La vista previa del borrador usa la portada de la tarjeta hasta que añadas un banner",
+  "resume": "Continuar",
+  "sessions": "Sesiones",
+  "allGenres": "Todos los géneros",
+  "searchStories": "Buscar historias",
+  "sortStories": "Ordenar historias",
+  "openStory": "Abrir {{title}}"
 }

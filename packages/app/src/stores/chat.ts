@@ -1,3 +1,4 @@
+import { reportReloadState } from "@/lib/reload-safety";
 import { afterSessionHistory, whenSessionHistorySettled, withSessionHistoryMutation } from "../lib/session-history-operations";
 import { listenerModeForSession } from "../features/music-dj/preferences";
 import { canSelectStoryOpening } from "@/lib/can-select-story-opening";
@@ -2657,3 +2658,5 @@ export const useChatStore = create<ChatState>((set, get) => ({
       .catch(() => {}));
   },
 }));
+
+reportReloadState(() => ({ chatStreaming: useChatStore.getState().isStreaming }));

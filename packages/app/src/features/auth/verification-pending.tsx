@@ -1,3 +1,4 @@
+import { BackGlyph } from "@/components/ui/back-button";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -86,11 +87,7 @@ export function VerificationPending({ email }: VerificationPendingProps) {
             >
               {resent ? `\u2713 ${t("register.verification.resent")}` : resending ? t("register.verification.resending") : cooldown > 0 ? `${t("register.verification.resend")} (${cooldown}s)` : t("register.verification.resend")}
             </button>
-            <Link to="/login" className="block">
-              <button className="w-full rounded-xl px-4 py-3 text-sm font-medium text-sub/60 transition-colors hover:text-foreground">
-                {t("register.verification.backToSignIn")}
-              </button>
-            </Link>
+            <Link to="/login" className="site-back"><BackGlyph />{t("register.verification.backToSignIn")}</Link>
           </div>
         </div>
     </AuthLayout>

@@ -1,0 +1,246 @@
+.library-card-grid {
+  --library-card-title-line: 1.3rem;
+  --library-card-meta-line: 1rem;
+  --library-card-info-gap: .2rem;
+}
+
+/* Keep the dimensions of the cover and footer available even when the art is offscreen. */
+.library-game-card .library-card-art {
+  content-visibility: auto;
+}
+
+.library-card-grid > *,
+.library-card-grid .library-card-info {
+  min-width: 0;
+}
+
+.library-card-grid .library-card-info {
+  display: grid;
+  grid-template-rows: calc(2 * var(--library-card-title-line)) var(--library-card-meta-line);
+  gap: var(--library-card-info-gap);
+}
+
+.library-card-grid .library-card-info > .library-project-title {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: var(--library-card-title-line);
+}
+
+.library-card-grid .library-card-info > p {
+  margin-block: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--library-card-meta-line);
+}
+
+.library-card-grid :is(.library-game-card, .library-tombstone-card)[data-selected="true"] {
+  scale: none;
+}
+
+.library-project-row-status {
+  display: none;
+}
+
+.library-story-article {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.library-story-article-grip {
+  position: absolute;
+  z-index: 30;
+  inset: .25rem auto auto 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 1.5rem;
+  translate: -50% 0;
+}
+
+.library-story-article-grip::before {
+  width: 1.75rem;
+  height: .25rem;
+  border-radius: 999px;
+  background: var(--color-foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .6);
+  opacity: .65;
+  content: "";
+}
+
+@media (max-width: 767px) {
+  [data-atelier-shell="true"] .library-project-collection {
+    gap: 1.2rem;
+  }
+
+  [data-atelier-shell="true"] .library-project-collection > div > h3 {
+    margin-bottom: .4rem;
+  }
+
+  [data-atelier-shell="true"] .library-project-collection .library-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .library-project-collection .library-card-grid > * + * {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .library-project-collection :is(.library-game-card, .library-tombstone-card) {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .65rem;
+    min-width: 0;
+    /* Two title lines, one status line and one optional attribution line. */
+    min-height: max(84px, calc(2 * var(--library-card-title-line) + 2 * var(--library-card-meta-line) + 2 * var(--library-card-info-gap) + .9rem));
+    padding: .45rem .3rem;
+    border-radius: .45rem;
+    scale: 1;
+    translate: none;
+  }
+
+  .library-project-collection :is(.library-game-card, .library-tombstone-card):is(:hover, :focus-within) {
+    background: var(--color-card);
+  }
+
+  .library-project-collection :is(.library-game-card, .library-tombstone-card)[data-selected="true"] {
+    background: color-mix(in srgb, var(--color-primary) 13%, var(--color-background));
+    box-shadow: inset 2px 0 var(--color-primary);
+  }
+
+  .library-project-collection .library-overview-surface {
+    display: contents;
+  }
+
+  .library-project-collection .library-card-art {
+    position: relative;
+    grid-area: 1 / 1;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border: 1px solid var(--color-border);
+    border-radius: .4rem;
+    background: var(--color-card);
+  }
+
+  .library-project-collection .library-card-art :is(img, .atelier-cover-fallback) {
+    transform: none;
+    filter: none;
+  }
+
+  .library-project-collection .library-tombstone-card .library-card-art img {
+    filter: grayscale(1);
+  }
+
+  .library-project-collection .atelier-cover-fallback::before,
+  .library-project-collection .atelier-cover-fallback__title,
+  .library-project-collection .library-card-cover-badge,
+  .library-project-collection .library-overview-hover-overlay {
+    display: none;
+  }
+
+  .library-project-collection .atelier-cover-fallback {
+    padding: 0;
+  }
+
+  .library-project-collection .atelier-cover-fallback img {
+    width: 72%;
+    height: auto;
+  }
+
+  .library-project-collection .library-card-grid .library-card-info {
+    grid-area: 1 / 2;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-atelier-shell="true"] .library-project-collection .library-project-title {
+    padding: 0;
+    font-size: .98rem;
+    font-weight: 600;
+  }
+
+  .library-project-collection :is(.library-project-row-status, .library-card-info > p) {
+    color: var(--color-muted-foreground);
+    font-size: .77rem;
+  }
+
+  .library-project-collection .library-project-row-status {
+    display: flex;
+    align-items: center;
+    gap: .15rem .55rem;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    line-height: var(--library-card-meta-line);
+  }
+
+  .library-project-collection .library-project-row-status > span {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+  }
+
+  .library-project-collection .library-project-row-status .library-project-status-label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .library-project-collection :is(.library-mobile-controls, .library-tombstone-actions) {
+    position: static;
+    grid-area: 1 / 3;
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    opacity: 1;
+  }
+
+  .library-project-collection .library-tombstone-actions {
+    pointer-events: auto;
+  }
+
+  .library-project-collection :is(.library-mobile-play, .library-mobile-more) {
+    position: static;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-foreground);
+  }
+
+  .library-project-collection .library-mobile-play-label {
+    display: none;
+  }
+
+  .library-project-collection .library-tombstone-actions > div {
+    gap: .2rem;
+  }
+
+  .library-project-collection .library-tombstone-actions button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .library-project-collection .library-card-selection-check {
+    position: static;
+    grid-area: 1 / 3;
+    align-self: center;
+    margin-inline-end: .45rem;
+    pointer-events: none;
+  }
+}

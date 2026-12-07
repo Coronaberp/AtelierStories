@@ -1,3 +1,4 @@
+import { parseImageEmbeds, isImageEmbedSource } from "@yumina/engine";
 import { assertVnSpriteCatalogUpdate } from "@yumina/engine";
 import { personaPresetsSchema, cardShowcaseSchema, worldDefinitionSchema } from "@yumina/engine";
 import { worldVersionRoutes } from "./world-versions.js";
@@ -352,6 +353,20 @@ worldRoutes.get("/", authMiddleware, async (c) => {
       description: worlds.description,
       thumbnailUrl: worlds.thumbnailUrl,
       bannerImageUrl: sql<string | null>`${worlds.schema}->>'bannerImageUrl'`,
+      bannerCrop: sql<Record<string, unknown> | null>`${worlds.schema}->'bannerCrop'`,
+      // Project only player-facing card material; omit prompt and lore bodies from the response.
+      sceneEntries: sql<{id: string; role: string; name: string; content?: string; portrait?: string}[]>`
+        CASE WHEN ${worlds.isPublished} AND ${worlds.status} = 'published' AND ${worlds.visibility} = 'public'
+          THEN (SELECT coalesce(jsonb_agg(jsonb_build_object(
+            'id', e->>'id', 'role', e->>'role', 'name', e->>'name',
+            'portrait', e->>'portrait', 'content', CASE WHEN e->>'role' = 'greeting' THEN e->>'content' END
+          ) ORDER BY ord), '[]'::jsonb)
+          FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${worlds.schema}->'entries') = 'array'
+            THEN ${worlds.schema}->'entries' ELSE '[]'::jsonb END) WITH ORDINALITY items(e, ord)
+          WHERE e->>'enabled' IS DISTINCT FROM 'false' AND e->>'audience' IS DISTINCT FROM 'ai'
+            AND e->'memory'->>'hidden' IS DISTINCT FROM 'true'
+            AND (e->>'role' = 'greeting' OR (e->>'role' = 'character' AND e->>'portrait' <> '')))
+          ELSE '[]'::jsonb END`,
       coverCrop: coverCropCols.coverCrop,
       galleryCoverCrop: coverCropCols.galleryCoverCrop,
       isPublished: worlds.isPublished,
@@ -422,8 +437,18 @@ worldRoutes.get("/", authMiddleware, async (c) => {
 
   // Resolve only the portrait and banner for list view — gallery images resolve lazily in GET /:id.
   // My Projects is a creator view and shows each primary variant as-is.
-  const resolved = await Promise.all(result.map(async (w) => ({
+  const resolved = await Promise.all(result.map(async ({sceneEntries, ...w}) => ({
     ...w,
+    discoverCast: sceneEntries.filter(e => e.role === "character" && e.portrait).slice(0, 5)
+      .map(e => ({ name: e.name, portrait: e.portrait })),
+    discoverOpenings: sceneEntries.flatMap(entry => {
+      if (entry.role !== "greeting" || !entry.content || !entry.id) return [];
+      const embed = parseImageEmbeds(entry.content).embeds[0];
+      const markdownImage = entry.content.match(/!\[[^\]]*\]\(([^\s)]+)\)/)?.[1];
+      const image = embed?.url ?? markdownImage;
+      if (!image || !(isImageEmbedSource(image) || /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(image))) return [];
+      return [{ id: entry.id, name: entry.name, image, hook: embed?.caption }];
+    }),
     editingLocked: await isWorldEditLockedForUser(w.id, currentUser.id, w),
     sharedInLibrary: isInstallationSharedWorld(w.id, w.status),
     thumbnailUrl: resolveImageCdn(w.thumbnailUrl),

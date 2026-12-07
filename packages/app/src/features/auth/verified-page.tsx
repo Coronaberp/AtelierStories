@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useEffect, useState } from "react";
 import { isGameReturnTo, readSafeAuthReturnTo } from "@/lib/auth-return";
 import { useNavigate } from "@tanstack/react-router";
@@ -68,12 +69,12 @@ export function VerifiedPage() {
             {t("verified.failedDescription")}
           </p>
 
-          <button
+          <BackButton
             onClick={() => navigate({ to: "/login" })}
-            className="mt-2 w-full rounded-xl bg-gold px-4 py-3 text-sm font-bold text-primary-foreground shadow-[0_0_20px_rgba(212,194,146,0.15)] transition-all hover:bg-primary-hover hover:shadow-[0_0_30px_rgba(212,194,146,0.25)] active:scale-[0.98]"
+            className="mt-2 w-full"
           >
             {t("verified.backToLogin")}
-          </button>
+          </BackButton>
         </div>
       </AuthLayout>
     );

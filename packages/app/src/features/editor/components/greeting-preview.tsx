@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_CHAT_ROOT, type WorldDefinition, type WorldEntry } from "@yumina/engine";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ import { usePersonasStore } from "@/stores/personas";
 import { FONT_SIZE_SCALE, useUiStore } from "@/stores/ui";
 import type { PersonaSprites } from "@yumina/shared";
 import { projectGreetingPreview } from "./greeting-preview-data";
+import type { OpeningPreviewEdge } from "../../../../sandbox/protocol";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 const defaultRoot = { entryFile: "index.tsx", files: { "index.tsx": DEFAULT_CHAT_ROOT } };
@@ -19,6 +20,10 @@ const defaultRoot = { entryFile: "index.tsx", files: { "index.tsx": DEFAULT_CHAT
 export interface GreetingPreviewSnapshot {
   world: WorldDefinition;
   greeting: WorldEntry;
+}
+
+export interface GreetingPreviewControls {
+  scrollTo: (edge: OpeningPreviewEdge) => void;
 }
 
 function useOpeningPlayer(world: WorldDefinition) {
@@ -81,7 +86,9 @@ function useOpeningPlayer(world: WorldDefinition) {
   }, [playtest, selected, scenePersona, fallbackName, startingStats, worldId, world.id]);
 }
 
-export function GreetingChatFrame({ world, greeting }: GreetingPreviewSnapshot) {
+export function GreetingChatFrame({ world, greeting, controlsRef }: GreetingPreviewSnapshot & {
+  controlsRef?: Ref<GreetingPreviewControls | null>;
+}) {
   const { t, i18n } = useTranslation("editor");
   const [runtimeError, setRuntimeError] = useState("");
   const language = i18n.resolvedLanguage || i18n.language || "en";
@@ -92,7 +99,7 @@ export function GreetingChatFrame({ world, greeting }: GreetingPreviewSnapshot) 
   const sample = useMemo(() => projectGreetingPreview(world, greeting, player.user.name, player.profile, player.startingStats),
     [world, greeting, player]);
   const channelVersion = useRef(0);
-  const { installRoot, pushChannel, setMediaSuspended, iframeRefCallback, sandboxUrl, rendered, assetError } = useSandbox({
+  const { installRoot, pushChannel, setMediaSuspended, scrollOpeningPreview, iframeRefCallback, sandboxUrl, rendered, assetError } = useSandbox({
     onApiCall: method => {
       if (method === "getPersonaProfile") return player.profile;
       throw new Error("This greeting preview is read-only.");
@@ -130,6 +137,12 @@ export function GreetingChatFrame({ world, greeting }: GreetingPreviewSnapshot) 
     }, version);
   }, [sample, world, player, language, zoom, pushChannel]);
   const error = compiled.error || runtimeError;
+  const canScroll = rendered && !error && !assetError;
+  useImperativeHandle<GreetingPreviewControls | null, GreetingPreviewControls | null>(
+    controlsRef,
+    () => canScroll ? { scrollTo: scrollOpeningPreview } : null,
+    [canScroll, scrollOpeningPreview],
+  );
   return <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
     {error && <p role="alert" className="shrink-0 p-4 text-sm text-destructive">{t("firstMessage.previewError")}</p>}
     {!error && assetError && <p role="alert" className="shrink-0 p-4 text-sm text-destructive">{t("firstMessage.previewAssetError")}</p>}

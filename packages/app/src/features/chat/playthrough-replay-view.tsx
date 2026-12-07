@@ -1,8 +1,9 @@
+import { BackButton } from "@/components/ui/back-button";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Heart, Eye, Trash2 } from "lucide-react";
+import { Loader2, Heart, Eye, Trash2 } from "lucide-react";
 import { feedback } from "@/lib/feedback";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { navigateToStoryReturn, type StoryReturnContext } from "@/lib/story-return";
@@ -285,12 +286,11 @@ export function PlaythroughReplayView({ playthroughId, returnContext }: { playth
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-4">
         <p className="text-sm text-muted-foreground/50">{t("replay.notFound")}</p>
-        <button
+        <BackButton
           onClick={handleBack}
-          className="text-sm text-primary hover:underline"
         >
           {t("action.back", { ns: "common" })}
-        </button>
+        </BackButton>
       </div>
     );
   }
@@ -305,13 +305,9 @@ export function PlaythroughReplayView({ playthroughId, returnContext }: { playth
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
       <div className="play-header-inner play-replay-header px-3 py-2">
         <div className="play-replay-header-leading">
-          <button
+          <BackButton
             onClick={handleBack}
-            className="play-header-icon-button hover-surface shrink-0 rounded-md text-muted-foreground"
-            aria-label={t("replay.back")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+            aria-label={t("replay.back")} />
 
           <Avatar className="h-7 w-7 shrink-0 border border-white/10">
             <AvatarImage src={pt.sharer.image ? resolveImageUrl(pt.sharer.image) : undefined} />

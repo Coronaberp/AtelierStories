@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useMemo, useEffect, type ReactNode } from "react";
@@ -15,9 +16,7 @@ import {
   Bell,
   Search,
   Settings2,
-  Ban,
-  ArrowLeft,
-  Dices,
+  Ban, Dices,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -498,13 +497,12 @@ export function BehaviorsSection({
           {selected ? (
             <div className="p-8 lg:p-12">
               {/* Back button — mobile only */}
-              <button
+              <BackButton
                 onClick={() => setSelectedId(null)}
-                className="mb-4 flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground @[640px]:hidden"
+                className="mb-4 @[640px]:hidden"
               >
-                <ArrowLeft className="h-4 w-4" />
                 {t("behaviors.back")}
-              </button>
+              </BackButton>
 
               <div className="mx-auto max-w-3xl space-y-6" data-tour="behaviors-detail">
                 {/* Header */}

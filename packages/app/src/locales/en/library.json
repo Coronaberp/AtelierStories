@@ -18,6 +18,7 @@
     "bundles": "Bundles"
   },
   "sort": {
+    "control": "Sort",
     "sortBy": "Sort by:",
     "alphabetical": "Alphabetical",
     "recent": "Recent",

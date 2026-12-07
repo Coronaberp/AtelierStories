@@ -18,8 +18,9 @@ export function EditorDeleteControl({ onClick, ...props }: ComponentProps<typeof
     <span role="status"><Check size={14} />{t("action.deleted")}</span>
     <button type="button" onClick={event => { event.stopPropagation(); receipt.undo(); }}><Undo2 size={13} />{t("action.undo")}</button>
   </span>;
-  return <HoldToConfirm {...props} onClick={event => {
+  return <HoldToConfirm {...props} data-editor-control="mutate" onClick={event => {
     const before = useEditorStore.getState();
+    if (before.editingLocked || before.guestMode) return;
     onClick?.(event);
     const after = useEditorStore.getState();
     if (after.worldDraft === before.worldDraft || after._past.at(-1) !== before.worldDraft) return;

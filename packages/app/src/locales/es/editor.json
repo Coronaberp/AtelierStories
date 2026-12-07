@@ -92,6 +92,8 @@
     }
   },
   "firstMessage": {
+    "previewJumpTop": "Ir al inicio de la vista previa de la apertura",
+    "previewJumpBottom": "Ir al final de la vista previa de la apertura",
     "nameLabel": "Nombre del saludo",
     "namePlaceholder": "p. ej., Inscripción en la academia",
     "nameHint": "Se muestra en el selector de rutas.",

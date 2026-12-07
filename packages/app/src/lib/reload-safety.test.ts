@@ -5,6 +5,8 @@ import {
   isProtectedPath,
   holdReload,
   activeReloadHolds,
+  reportReloadState,
+  reportedReloadState,
   __resetReloadHoldsForTests,
   type ReloadSnapshot,
 } from "./reload-safety";
@@ -62,4 +64,23 @@ test("holds are counted per reason and released idempotently", () => {
   assert.deepEqual(activeReloadHolds(), ["game-room"]);
   releaseRoom();
   assert.deepEqual(activeReloadHolds(), []);
+});
+
+test("a build refresh reads current flags from loaded stores and waits on a failed read", () => {
+  const idle = { chatStreaming: false, editorDirty: false, studioBusy: false };
+  assert.deepEqual(reportedReloadState(), idle);
+  let busy = true;
+  let readFailed = false;
+  reportReloadState(() => ({ chatStreaming: busy }));
+  reportReloadState(() => ({ editorDirty: busy }));
+  reportReloadState(() => {
+    if (readFailed) throw new Error("store unavailable");
+    return { studioBusy: busy };
+  });
+  assert.deepEqual(reportedReloadState(), { chatStreaming: true, editorDirty: true, studioBusy: true });
+  busy = false;
+  assert.deepEqual(reportedReloadState(), idle);
+  readFailed = true;
+  assert.equal(isSafeToReload({ ...quiet, ...reportedReloadState() }), false);
+  readFailed = false;
 });

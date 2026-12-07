@@ -26,6 +26,9 @@ async function mounted(run: (context: { render: (item: WorldItem) => Promise<voi
   const Detail = (props: { selectedItem: WorldItem }) => { selected = props.selectedItem; return React.createElement("div", { "data-banner": props.selectedItem.bannerImageUrl ?? "" }); };
   const mocks: Record<string, unknown> = {
     "@/hooks/use-media-query": { useMediaQuery: () => false },
+    "@/lib/story-card-article": {
+      useStoryArticle: (_worldId: string, onBack: () => void) => ({ articleRef: null, close: onBack, dragHandleProps: {} }),
+    },
     "./library-detail-panel-desktop": { LibraryDetailPanelDesktop: Detail },
     "./library-detail-panel-mobile": { LibraryDetailPanelMobile: Detail },
   };

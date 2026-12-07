@@ -1,14 +1,11 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
-import { scrollPageTo } from "@/lib/page-scroll";
 import { installScrollAwayHeader } from "@/lib/scroll-away-header";
 import {
   LogIn,
   User,
   Settings,
   LogOut,
-  Search,
   CircleHelp,
-  Menu,
 } from "lucide-react";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
@@ -24,20 +21,19 @@ import {
 } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
 import { getLandingRoute, getProfileRoute } from "@/edition/routes";
-import { useLibrarySearchStore } from "@/stores/library-search";
-import { useDiscoverySearchStore } from "@/stores/discovery-search";
-import { useUserProfileStore } from "@/stores/user-profile";
-import { useUiStore } from "@/stores/ui";
+import { getAccountIdentity, useUserProfileStore } from "@/stores/user-profile";
 import { useCreatePageStore } from "@/stores/create-page";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { signOut, clearSessionCache } from "@/lib/auth-client";
 import { getAvatarInitials } from "@/lib/avatar-initials";
 import { DOCS_URLS } from "@/lib/docs-urls";
+import { AtelierBrand } from "./atelier-brand";
 
 export function TopBarAccountControls() {
   const { t } = useTranslation();
   const { isAuthenticated, session } = useAuthGuard();
   const profile = useUserProfileStore((s) => s.profile);
+  const account = getAccountIdentity(profile, session?.user);
   const { features, auth, edition } = useEdition();
   const router = useRouter();
   const [showMenu, setShowMenu] = useState(false);
@@ -50,7 +46,7 @@ export function TopBarAccountControls() {
   // tying the avatar to that raw state caused a visible flicker to the
   // "Login" button. signOut() clears the profile synchronously, so an
   // unauthenticated user never has profile set.
-  const showAuthenticatedControls = isAuthenticated || !!profile;
+  const showAuthenticatedControls = isAuthenticated || !!account;
 
   useLayoutEffect(() => {
     if (!showMenu || !menuButtonRef.current) return;
@@ -78,8 +74,7 @@ export function TopBarAccountControls() {
     return () => document.removeEventListener("mousedown", handler);
   }, [showMenu]);
 
-  const displayName = profile?.name ?? session?.user?.name ?? "User";
-  const avatarSrc = profile?.image ?? session?.user?.image ?? undefined;
+  const displayName = account?.name ?? "User";
   const initials = getAvatarInitials(displayName);
 
   return (
@@ -165,13 +160,15 @@ export function TopBarAccountControls() {
 
           <button
             ref={menuButtonRef}
+            type="button"
+            aria-label={displayName}
             aria-expanded={showMenu}
             aria-haspopup="true"
             onClick={() => setShowMenu((v) => !v)}
             className="topbar-profile-button flex items-center gap-2 rounded-full border border-white/10 py-1 pl-1 pr-3 transition-colors hover:bg-white/5"
           >
             <Avatar className="h-7 w-7">
-              <AvatarImage src={avatarSrc} />
+              <AvatarImage src={account?.image ?? undefined} alt="" className="object-cover" unoptimized />
               <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
                 {initials}
               </AvatarFallback>
@@ -196,11 +193,6 @@ export function TopBarAccountControls() {
 }
 
 export function TopBar() {
-  const { t } = useTranslation();
-  const hubQuery = useDiscoverySearchStore((state) => state.query);
-  const setHubQuery = useDiscoverySearchStore((state) => state.setQuery);
-  const libraryQuery = useLibrarySearchStore((s) => s.query);
-  const setLibraryQuery = useLibrarySearchStore((s) => s.setQuery);
   const isWorldPreviewOpen = useIsWorldPreviewOpen();
   const location = useLocation();
   const headerRef = useRef<HTMLDivElement>(null);
@@ -212,7 +204,6 @@ export function TopBar() {
   const isMessagesPage = location.pathname.startsWith("/app/messages");
   const isProfilePage =
     location.pathname.startsWith("/app/profile") || location.pathname.startsWith("/app/users");
-  const showSearch = isDiscoverPage || isLibraryPage;
   const isCreatePage = location.pathname.startsWith("/app/worlds/create");
   const isPickerActive = useCreatePageStore((s) => s.isPickerActive);
   const isCreatePicker = isCreatePage && isPickerActive;
@@ -224,22 +215,12 @@ export function TopBar() {
   const isPlayPage =
     location.pathname.startsWith("/app/chat/") || location.pathname.startsWith("/app/preview/");
   const isAdminWorldInspect = location.pathname.startsWith("/app/admin/world-inspect/");
-  const toggleMobileNav = useUiStore((s) => s.toggleMobileNav);
 
   useEffect(() => {
     const header = headerRef.current;
     if (!header || (!isDiscoverPage && !isCommunityPage && !isLibraryPage && !isMessagesPage && !isCreatePicker)) return;
     return installScrollAwayHeader(window, header, setScrollHidden);
   }, [location.pathname, isDiscoverPage, isCommunityPage, isLibraryPage, isMessagesPage, isCreatePicker]);
-
-  const handleDiscoverSearchConfirm = () => {
-    const hubScroller = document.querySelector(".hub-layout-scroll") as HTMLElement | null;
-    scrollPageTo(hubScroller, 0);
-  };
-
-  const searchValue = isLibraryPage ? libraryQuery : hubQuery;
-  const searchPlaceholder = isLibraryPage ? t("search.library") : t("search.hub");
-  const setSearchValue = isLibraryPage ? setLibraryQuery : setHubQuery;
 
   if (isEditPage || (isCreatePage && !isCreatePicker) || isPlayPage || isAdminWorldInspect) return null;
 
@@ -254,8 +235,6 @@ export function TopBar() {
       inert={isWorldPreviewOpen || scrollHidden}
       aria-hidden={isWorldPreviewOpen || scrollHidden || undefined}
       className={`topbar-shell z-50 flex shrink-0 bg-transparent ${
-        showSearch ? "topbar-shell--search" : ""
-      } ${
         isDiscoverPage ? "topbar-shell--discover" : ""
       } ${isLibraryPage ? "topbar-shell--library" : ""} ${
         isCommunityPage ? "topbar-shell--community" : ""
@@ -267,40 +246,9 @@ export function TopBar() {
     >
       <div className="topbar-inner hub-container">
         <div className="topbar-row">
-          <div className="topbar-start">
-            <button
-              type="button"
-              data-mobile-nav-trigger
-              onClick={toggleMobileNav}
-              className="topbar-mobile-trigger rounded-full p-2 text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              title={t("aria.openNav")}
-              aria-label={t("aria.openNav")}
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-          </div>
+          <AtelierBrand className="topbar-mobile-brand" />
 
-          <div className="topbar-center topbar-search-region">
-            {showSearch ? (
-              <div className="topbar-search-glass group relative w-full">
-                <Search className="topbar-search-icon pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
-                <input
-                  type="search"
-                  placeholder={searchPlaceholder}
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                    if (e.key === "Enter" && isDiscoverPage) {
-                      handleDiscoverSearchConfirm();
-                      e.currentTarget.blur();
-                    }
-                  }}
-                  className="topbar-search-input topbar-search-input--glass w-full rounded-full border border-white/5 bg-white/5 pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground/60 transition-all focus:border-white/10 focus:bg-white/10 focus:outline-none"
-                />
-              </div>
-            ) : null}
-          </div>
+          <div className="topbar-center topbar-search-region" />
 
           <div className="topbar-end">
             <TopBarAccountControls />

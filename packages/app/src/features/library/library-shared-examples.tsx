@@ -13,13 +13,13 @@ export function LibrarySharedExamples({ worlds, userId, searchQuery, onSelectIte
   });
   const examples = worlds.filter(world => world.sharedInLibrary && world.creatorId !== userId && world.name.toLowerCase().includes(searchQuery.trim().toLowerCase()));
   if (!examples.length) return null;
-  return <section className="library-section-stack mb-8" aria-label="Example cards">
+  return <section className="library-project-collection library-section-stack mb-8" aria-label="Example cards">
     <div className="library-section-header px-2">
       <h2 className="library-list-title text-2xl font-black tracking-tight text-foreground">Example cards</h2>
       <p className="mt-1 text-sm text-muted-foreground">Play these shared examples or view their read-only editor.</p>
     </div>
     <div className="library-card-grid">
-      {examples.map(item => <LibraryGameCard key={item.id} item={item} onClick={() => onSelectItem(item)}
+      {examples.map(item => <LibraryGameCard key={item.id} item={item} opensDetail onClick={() => onSelectItem(item)}
         onPlay={() => void handlePlay(item)}
         onEdit={() => navigate({ to: "/app/worlds/$worldId/edit", params: { worldId: item.id } })} />)}
     </div>

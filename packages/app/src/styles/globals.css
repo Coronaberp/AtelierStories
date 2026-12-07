@@ -13,9 +13,13 @@
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/inter/latin-700.css";
 @import "./feedback.css";
+@import "../components/ui/back-button.css";
 @import "./modals.css";
 /* Page and shell styling is scoped away from the player and chat. */
 @import "./atelierstories.css";
+@import "../components/layout/mobile-tab-bar.css";
+@import "../features/library/library-overview.css";
+@import "../features/library/library-project-rows.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -622,6 +626,10 @@ body {
   justify-content: flex-end;
   justify-self: end;
   min-width: 0;
+}
+
+.topbar-row > .topbar-mobile-brand {
+  display: none;
 }
 
 .topbar-search-region {
@@ -2433,6 +2441,17 @@ html.dm-mobile-selection-locked body * {
     order: 1;
   }
 
+  [data-atelier-shell="true"] .topbar-row > .topbar-mobile-brand {
+    display: inline-flex;
+    order: 1;
+    justify-content: center;
+    margin-inline: auto;
+  }
+
+  [data-atelier-shell="true"] .topbar-mobile-brand ~ .topbar-end {
+    margin-inline-start: 0;
+  }
+
   .topbar-center {
     order: 2;
     flex: 1 1 100%;
@@ -2459,6 +2478,7 @@ html.dm-mobile-selection-locked body * {
 
   /* Library keeps its own in-page search on mobile; hide the topbar one so
      the page doesn't show two search fields. */
+  .topbar-shell--discover .topbar-search-region:empty,
   .topbar-shell--library .topbar-search-region {
     display: none;
   }
@@ -2882,41 +2902,24 @@ html.dm-mobile-selection-locked body * {
   .mobile-nav-drawer__identity {
     display: flex;
     min-width: 0;
+    flex: 0 0 auto;
     align-items: center;
     gap: 0.6rem;
+    padding: 0.3rem 0.55rem 0.65rem;
   }
 
   .mobile-nav-drawer__avatar {
-    display: grid;
-    height: 2.6rem;
-    width: 2.6rem;
-    flex: 0 0 auto;
-    overflow: hidden;
-    place-items: center;
+    height: 2rem;
+    width: 2rem;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 0.95rem;
     background: var(--color-card);
-  }
-
-  .mobile-nav-drawer__avatar img {
-    height: 100%;
-    width: 100%;
-    object-fit: cover;
-  }
-
-  .mobile-nav-drawer__brand-logo {
-    display: block;
-    height: 2.6rem;
-    width: 2.6rem;
-    flex: 0 0 2.6rem;
-    object-fit: contain;
   }
 
   .mobile-nav-drawer__identity-name {
     overflow: hidden;
     color: var(--color-foreground);
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: 0.9rem;
+    font-weight: 600;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -4018,6 +4021,10 @@ html.dm-mobile-selection-locked body * {
     padding-bottom: 0.35rem;
   }
 
+  .mobile-nav-drawer__identity {
+    padding-block: 0.15rem 0.35rem;
+  }
+
   .mobile-nav-drawer__welcome {
     margin-bottom: 0;
     padding-block: 0.05rem;
@@ -4934,12 +4941,6 @@ html[data-mobile-page-scroll="dm-page-conversation-list"] :is(.dm-page-frame, .d
   backdrop-filter: none;
 }
 
-html[data-mobile-page-scroll="create-picker"] .create-mobile-grid {
-  /* Cards can grow with translated copy and larger text instead of forcing
-     the entire page into a clipped viewport. */
-  grid-auto-rows: minmax(clamp(4.5rem, 10svh, 6rem), auto);
-}
-
 html[data-mobile-page-scroll="admin-main"] .aw-topbar {
   position: sticky;
   top: 0;
@@ -5151,10 +5152,26 @@ html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) .topbar
   display: none;
 }
 
-/* Preserve Community's breathing room explicitly, instead of letting an
-   empty search flex item add an accidental row gap on only some pages. */
-html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) .topbar-shell:not(.topbar-shell--discover) .topbar-inner {
-  padding-bottom: 0.75rem;
+/* Size the mobile banner to its controls and the device's top inset. */
+@media (max-width: 767px) {
+  html[data-mobile-viewport] {
+    --mobile-topbar-height: 60px;
+  }
+  html[data-mobile-viewport] .app-shell-root[data-atelier-shell] .topbar-shell {
+    min-height: calc(var(--mobile-topbar-height) + var(--mobile-safe-top));
+    padding-block: calc(var(--mobile-safe-top) + 8px) 8px;
+    margin-bottom: 0;
+    align-items: center;
+  }
+  html[data-mobile-viewport] .app-shell-root[data-atelier-shell] .topbar-shell::before {
+    inset-block-end: 0;
+    background: var(--reading-canvas-color, var(--color-background));
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  html[data-mobile-viewport] .app-shell-root .topbar-shell .topbar-inner {
+    padding-block: 0;
+  }
 }
 
 @media (min-width: 768px) {
@@ -5241,6 +5258,19 @@ html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) .topbar
   pointer-events: none;
 }
 
+@media (max-width: 35rem) {
+  [data-atelier-shell="true"] .topbar-row:has(.topbar-hit-target, [data-credit-plan]) .topbar-mobile-brand {
+    flex-basis: 100%;
+    order: 2;
+  }
+  [data-atelier-shell="true"] .topbar-row:has(.topbar-hit-target, [data-credit-plan]) .topbar-search-region {
+    order: 3;
+  }
+  [data-atelier-shell="true"] .topbar-row:has(.topbar-hit-target, [data-credit-plan]) .topbar-end {
+    margin-inline-start: auto;
+  }
+}
+
 /* On very narrow phones, keep the five circles together and place credits
    beside search, instead of letting the menu occupy a row by itself. */
 @media (max-width: 359px) {
@@ -5278,6 +5308,13 @@ html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) .topbar
     grid-column: 1 / -3;
     min-width: 0;
   }
+  html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) [data-atelier-shell="true"] .topbar-row:has([data-credit-plan]) .topbar-mobile-brand {
+    grid-area: 2 / 1 / 2 / -1;
+  }
+  html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) [data-atelier-shell="true"] .topbar-row:has([data-credit-plan]) .topbar-search-region,
+  html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) [data-atelier-shell="true"] .topbar-row:has([data-credit-plan]) .topbar-account-controls > :has(> [data-credit-plan]) {
+    grid-row: 3;
+  }
 }
 
 /* Use DM's quiet controls on every mobile surface. The 44px hit area stays
@@ -5314,15 +5351,23 @@ html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) .topbar
   html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) .topbar-shell :is(.topbar-mobile-trigger, .topbar-hit-target, .topbar-profile-button, .topbar-sign-in-button, .topbar-content-level):hover::before { opacity: 1; }
 }
 
-/* Retain the avatar's quiet outline, without turning the whole hit target
-   into another large bubble. Its visible diameter matches the active lens. */
-html:is([data-mobile-page-scroll], [data-mobile-app-canvas="wallpaper"]) .topbar-shell .topbar-profile-button::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: inherit;
-  pointer-events: none;
+/* The ring follows the picture itself in both compact and labelled controls. */
+.topbar-profile-button > span:first-child,
+.mobile-nav-drawer__avatar {
+  outline: 2px solid #d4b66c;
+  outline-offset: 1px;
+}
+
+@keyframes account-avatar-ring {
+  0%, 100% { outline-color: #d4b66c; }
+  50% { outline-color: #000; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .topbar-profile-button > span:first-child,
+  .mobile-nav-drawer__avatar {
+    animation: account-avatar-ring 3.2s ease-in-out infinite;
+  }
 }
 
 /* Match the existing desktop search material instead of a brightness-filtered

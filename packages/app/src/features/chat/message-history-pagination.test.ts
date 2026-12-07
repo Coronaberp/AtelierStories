@@ -135,6 +135,7 @@ test("Verdant's nested scroll viewport reveals local history, fetches the server
   let intersectionCallback: IntersectionObserverCallback | undefined;
   let observedHistoryTarget: Element | undefined;
   let intersectionObserverInstances = 0;
+  let intersectionObserverDisconnections = 0;
   class TestIntersectionObserver implements IntersectionObserver {
     readonly root = null;
     readonly rootMargin = "0px";
@@ -143,7 +144,7 @@ test("Verdant's nested scroll viewport reveals local history, fetches the server
       intersectionObserverInstances += 1;
       intersectionCallback = callback;
     }
-    disconnect() {}
+    disconnect() { intersectionObserverDisconnections += 1; }
     observe(target: Element) { observedHistoryTarget = target; }
     takeRecords(): IntersectionObserverEntry[] { return []; }
     unobserve() {}
@@ -305,6 +306,7 @@ test("Verdant's nested scroll viewport reveals local history, fetches the server
     assert.equal(loadCalls, 4);
     assert.equal(container.textContent?.includes(makeChatT("en")("loadEarlierFailed")), false);
 
+    assert.equal(intersectionObserverInstances, 1, "live API updates reuse the observer within a session");
     let finishStaleLoad: ((loaded: boolean) => void) | undefined;
     loadServer = () => new Promise<boolean>((resolve) => { finishStaleLoad = resolve; });
     const loadAgain = container.querySelector<HTMLButtonElement>('[data-history-direction="older"]');
@@ -318,7 +320,7 @@ test("Verdant's nested scroll viewport reveals local history, fetches the server
       root.render(
         createElement(
           YuminaContext.Provider,
-          { value: { ...api, sessionId: "s2" } },
+          { value: { ...api, sessionId: "s2", hasEarlierMessages: false, isLoadingEarlier: false } },
           createElement(
             "div",
             { className: "verdant-scroll", style: { height: "700px", overflowY: "auto" } },
@@ -334,9 +336,10 @@ test("Verdant's nested scroll viewport reveals local history, fetches the server
     });
     assert.equal(
       intersectionObserverInstances,
-      1,
-      "live API and session updates must not recreate the viewport observer",
+      2,
+      "a new session observes its own transcript",
     );
+    assert.equal(intersectionObserverDisconnections, 1, "the previous session observer is disconnected");
     assert.equal(
       container.textContent?.includes(makeChatT("en")("loadEarlierFailed")),
       false,

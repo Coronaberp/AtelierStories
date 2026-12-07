@@ -108,7 +108,7 @@ export function OverviewSection() {
   const worldIsPublished = useEditorStore(s => s.worldIsPublished);
   const worldDraft = useEditorStore(s => s.worldDraft);
   const serverWorldId = useEditorStore(s => s.serverWorldId);
-  const readOnlyInspect = useEditorStore(s => s.readOnlyInspect);
+  const readOnlyInspect = useEditorStore(s => s.readOnlyInspect || s.editingLocked);
   const guestMode = useEditorStore(s => s.guestMode);
   const historyState = useEditorStore(s => `${s.worldStatus}:${s.pendingEdit?.status ?? ""}`);
   const setField = useEditorStore(s => s.setField);
@@ -166,9 +166,7 @@ export function OverviewSection() {
   const handleImport = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
+      if (!file || useEditorStore.getState().editingLocked) return;
 
       // When called from inside the editor of an existing/published world,
       // we MUST keep `serverWorldId` so:
@@ -187,6 +185,7 @@ export function OverviewSection() {
 
       try {
         const { world, coverImage } = await parseImportedFile(file, { sourceHint: "yumina" });
+        if (useEditorStore.getState().editingLocked) return;
         loadWorldDefinition(world, {
           preserveServerState: isReplacingExisting,
         });
@@ -349,7 +348,8 @@ export function OverviewSection() {
 
   const handleRemoveGalleryImage = useCallback(
     async (index: number) => {
-      if (!serverWorldId) return;
+      const state = useEditorStore.getState();
+      if (!serverWorldId || state.serverWorldId !== serverWorldId || state.readOnlyInspect || state.editingLocked || state.guestMode) return;
       setRemovingIndex(index);
       setGalleryError(null);
       try {
@@ -476,6 +476,7 @@ export function OverviewSection() {
             />
             <button
               onClick={() => importFileRef.current?.click()}
+              disabled={readOnlyInspect || guestMode}
               className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
             >
               <Upload className="h-3.5 w-3.5" />
@@ -632,7 +633,7 @@ export function OverviewSection() {
                 />
                 <HoldToConfirm
                   onClick={() => handleRemoveGalleryImage(index)}
-                  disabled={removingIndex === index}
+                  disabled={removingIndex === index || readOnlyInspect || guestMode}
                   className="touch-reveal absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-red-600 active:bg-red-600 group-hover:opacity-100 disabled:opacity-50 [@media(hover:none)]:h-9 [@media(hover:none)]:w-9"
                 >
                   {removingIndex === index ? (
@@ -644,7 +645,7 @@ export function OverviewSection() {
               </div>
             ))}
 
-            {galleryImages.length < 8 && (
+            {!readOnlyInspect && !guestMode && galleryImages.length < 8 && (
               <>
                 <button
                   onClick={() => openImageImport("gallery")}

@@ -9,6 +9,10 @@ const DiscoveryPage = lazyRouteComponent(
 );
 
 export const Route = createFileRoute("/app/hub")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    previewStory: typeof search.previewStory === "string" ? search.previewStory : undefined,
+    previewOpening: typeof search.previewOpening === "string" ? search.previewOpening : undefined,
+  }),
   component: () => (
     <Suspense fallback={<RouteFallback />}>
       <DiscoveryPage />

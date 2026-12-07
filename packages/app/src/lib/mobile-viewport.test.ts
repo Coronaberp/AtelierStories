@@ -5,8 +5,8 @@ import { JSDOM } from "jsdom";
 import { calculateSoftKeyboardInset, hasTextEntryFocus } from "./mobile-viewport";
 import * as mobileViewport from "./mobile-viewport";
 
-const topBarSource = readFileSync(
-  new URL("../components/layout/top-bar.tsx", import.meta.url),
+const mobileTabBarSource = readFileSync(
+  new URL("../components/layout/mobile-tab-bar.tsx", import.meta.url),
   "utf8",
 );
 
@@ -338,10 +338,10 @@ test("text inputs and sandbox iframes can own a soft keyboard, buttons cannot", 
 });
 
 test("the mobile navigation trigger replaces the native touch focus outline", () => {
-  assert.match(
-    topBarSource,
-    /data-mobile-nav-trigger[\s\S]*?className="[^"]*focus:outline-none[^"]*focus-visible:ring-2[^"]*"/,
-  );
+  const css = readFileSync(new URL("../components/layout/mobile-tab-bar.css", import.meta.url), "utf8");
+  assert.match(mobileTabBarSource, /data-mobile-nav-trigger/);
+  assert.match(css, /-webkit-tap-highlight-color: transparent/);
+  assert.match(css, /\.mobile-tabbar :is\(a,button\):focus-visible\s*\{\s*outline: 2px solid var\(--color-ring\)/);
 });
 
 function viewportHarness(t: test.TestContext, pageScrollId?: import("./mobile-reading-route").MobileReadingPageId, messageCanvas = false, standalone = false) {

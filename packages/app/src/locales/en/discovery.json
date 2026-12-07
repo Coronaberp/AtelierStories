@@ -1,5 +1,11 @@
 {
   "pageTitle": "Discover",
+  "classicView": "Classic view",
+  "newCardView": "New card view",
+  "cardViewDescription": "Show scene cards with opening artwork and story previews.",
+  "previousOpening": "Previous opening",
+  "nextOpening": "Next opening",
+  "cardViewSaveError": "Couldn’t save your view preference. Try again.",
   "intro": "Find your next story among the worlds here.",
   "featured": "Featured world",
   "featuredFallback": "Open this world to see where its story begins.",
@@ -66,5 +72,11 @@
   "pageBannerLabel": "Page banner",
   "pageBannerPublishRequirement": "required to publish",
   "pageBannerDescription": "Wide artwork for the top of your world page. Recommended 16:5, such as 1600 × 500. Drafts can be saved without images; publishing to Discover requires both this banner and a portrait card cover.",
-  "pageBannerDraftPlaceholder": "Draft preview uses the card cover until you add a banner"
+  "pageBannerDraftPlaceholder": "Draft preview uses the card cover until you add a banner",
+  "resume": "Continue",
+  "sessions": "Sessions",
+  "allGenres": "All genres",
+  "searchStories": "Search stories",
+  "sortStories": "Sort stories",
+  "openStory": "Open {{title}}"
 }

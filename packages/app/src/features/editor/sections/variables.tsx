@@ -1,8 +1,9 @@
+import { BackButton } from "@/components/ui/back-button";
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useEffect, useState, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2, Hash, ArrowLeft, Search, X } from "lucide-react";
+import { Plus, Trash2, Hash, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DOCS_URLS } from "@/lib/docs-urls";
 import { useEditorStore } from "@/stores/editor";
@@ -333,12 +334,12 @@ export function VariablesSection({
         )}>
           {selected && clampedIdx !== null ? (
             <div className="p-8 lg:p-12">
-              <button
+              <BackButton
                 onClick={() => selectVariable(null)}
-                className="mb-4 flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground @[640px]:hidden"
+                className="mb-4 @[640px]:hidden"
               >
-                <ArrowLeft className="h-4 w-4" /> {t("variables.back")}
-              </button>
+                 {t("variables.back")}
+              </BackButton>
               <div className="mb-8 flex max-w-3xl items-center justify-between">
                 <h2 className="text-xl font-bold text-foreground">{t("variables.editVariable")}</h2>
                 <EditorDeleteControl

@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { ChaptersSection } from "./sections/chapters";
 import { useStoryNavigation } from "@/hooks/use-story-navigation";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
@@ -6,9 +7,7 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { navigateBackSafely } from "@/lib/safe-back";
 import { useHistoryEntryState } from "@/hooks/use-history-entry-state";
-import {
-  ArrowLeft,
-  Check,
+import { Check,
   ChevronDown,
   Save,
   Loader2,
@@ -533,7 +532,7 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
       <div className="editor-shell-mobile flex h-full min-h-0 flex-col overflow-hidden bg-background">
         <div className="shrink-0 border-b border-border bg-background/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
           <div className="flex items-center gap-2">
-            <button
+            <BackButton
               onClick={() =>
                 onBack
                   ? onBack()
@@ -542,11 +541,9 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
                       serverWorldId ? `/app/library?worldId=${encodeURIComponent(serverWorldId)}` : "/app/library",
                     )
               }
-              className="hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground"
               aria-label={t("action.back", { defaultValue: "Back" })}
             >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
+            </BackButton>
 
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <input
@@ -783,7 +780,7 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
       {/* Header */}
       <div className="editor-shell-header shrink-0 border-b border-border px-3 py-3 md:px-4">
         <div className="editor-shell-header-main flex items-start gap-3 md:items-center">
-          <button
+          <BackButton
             onClick={() =>
               onBack
                 ? onBack()
@@ -792,10 +789,8 @@ export function EditorShell({ onBack, onSwitchToSimple }: EditorShellProps) {
                     serverWorldId ? `/app/library?worldId=${encodeURIComponent(serverWorldId)}` : "/app/library",
                   )
             }
-            className="hover-surface rounded-lg p-1.5 text-muted-foreground"
           >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+          </BackButton>
 
           <div className="flex-1 min-w-0">
             <input

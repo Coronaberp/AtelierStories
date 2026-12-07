@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { MusicDjSettings } from "../music-dj/settings";
 import { ModalHeader } from "../../components/ui/modal-surface";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
@@ -26,9 +27,7 @@ import {
   Info,
   Globe,
   Lock,
-  LogOut,
-  ArrowLeft,
-  ChevronRight,
+  LogOut, ChevronRight,
   Settings as SettingsIcon,
   Image as ImageIcon,
   Upload,
@@ -349,10 +348,8 @@ function SectionHeader({
     >
       <div className="flex items-center gap-2">
         {onBack && (
-          <button type="button" onClick={onBack} aria-label={t("action.back")}
-            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sub transition-colors hover:bg-white/5 hover:text-main md:hidden">
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <BackButton type="button" onClick={onBack} aria-label={t("action.back")}
+            className="md:hidden" />
         )}
         <h2 className="text-xl font-bold text-main">{title}</h2>
       </div>

@@ -9,18 +9,17 @@ import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { useUserProfileStore } from "@/stores/user-profile";
 import { LibraryGameGrid } from "./library-game-grid";
 import { LibraryMyProjects } from "./library-my-projects";
-import { LibrarySharedExamples } from "./library-shared-examples";
+import { LibrarySearchField } from "./library-search-field";
 import { LibraryResourcesTab } from "./library-session-media";
 import { LibraryBundlesTab } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
 import { LibraryDetailPanel } from "./library-detail-panel";
 import { LibraryFavoritesView } from "./library-favorites-view";
 import { useLibrarySearchStore, type LibraryTab } from "@/stores/library-search";
-import { BookOpen, Gamepad2, Hammer, Image, Package, Search } from "lucide-react";
+import { History } from "lucide-react";
 import {
   captureStoryReturnContext,
   navigateToStoryReturn,
-  type StoryReturnContext,
 } from "@/lib/story-return";
 import { navigateBackSafely } from "@/lib/safe-back";
 
@@ -46,10 +45,6 @@ export function LibraryPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<WorldItem | null>(null);
-  const detailReturnContext = useRef<StoryReturnContext | null>(
-    searchWorldId ? { returnTo, returnKey } : null,
-  );
-  const detailSearchWorldId = useRef(searchWorldId);
   const searchQuery = useLibrarySearchStore((s) => s.query);
   const setSearchQuery = useLibrarySearchStore((s) => s.setQuery);
   const activeTab = useLibrarySearchStore((s) => s.activeTab);
@@ -83,24 +78,18 @@ export function LibraryPage() {
     }
   }, [isAuthenticated, fetchWorlds, fetchLibrary, fetchProfile]);
 
-  // Sync tab + selection when the URL `view` param changes mid-session
+  // Sync the tab when the URL `view` param changes mid-session
   // (e.g. the session-export modal navigates to ?view=assets&assetId=…).
   // Without this, the tab state is frozen at mount time.
   useEffect(() => {
-    if (view === "assets") {
-      setActiveTab("assets");
-      setSelectedItem(null);
-    } else if (view === "review-progress") {
-      setActiveTab("projects");
-      setSelectedItem(null);
-    }
+    if (view === "assets") setActiveTab("assets");
+    else if (view === "review-progress") setActiveTab("projects");
   }, [setActiveTab, view]);
 
   useEffect(() => {
     if (previousDefaultViewRequestId.current === defaultViewRequestId) return;
     previousDefaultViewRequestId.current = defaultViewRequestId;
     setActiveTab(features.library ? "games" : "projects");
-    setSelectedItem(null);
   }, [defaultViewRequestId, setActiveTab, features.library]);
 
   const searchSelectedItem = useMemo(() => {
@@ -108,17 +97,13 @@ export function LibraryPage() {
     return worlds.find((world) => world.id === searchWorldId) ?? null;
   }, [searchWorldId, loading, worlds, session?.user?.id]);
 
-  useEffect(() => {
-    if (detailSearchWorldId.current === searchWorldId) return;
-    detailSearchWorldId.current = searchWorldId;
-    if (searchWorldId) {
-      detailReturnContext.current = { returnTo, returnKey };
-    }
-  }, [returnKey, returnTo, searchWorldId]);
-
-  const effectiveSelectedItem = selectedItem ?? searchSelectedItem;
-  const effectiveActiveTab: LibraryTab = searchSelectedItem
-    ? searchSelectedItem.creatorId === userId || !features.library
+  // Entries known only to Library and newly remixed worlds can carry display
+  // metadata ahead of the worlds fetch. The URL still owns which detail is open.
+  const effectiveSelectedItem = searchSelectedItem ?? (
+    searchWorldId && userId && selectedItem?.id === searchWorldId ? selectedItem : null
+  );
+  const effectiveActiveTab: LibraryTab = effectiveSelectedItem
+    ? effectiveSelectedItem.creatorId === userId || !features.library
       ? "projects"
       : "games"
     : hiddenTabs.has(activeTab)
@@ -126,15 +111,14 @@ export function LibraryPage() {
       : activeTab;
 
   function handleRemixComplete(newWorld: WorldItem) {
-    // Clear the URL search param so the auto-select effect doesn't
-    // override selectedItem back to the old/source world after refetch.
     navigate({
       to: "/app/library",
       search: {
         worldId: newWorld.id,
         view: undefined,
         assetId: undefined,
-        ...(detailReturnContext.current ?? {}),
+        returnTo,
+        returnKey,
       },
     });
     useWorldsStore.getState().invalidate();
@@ -144,7 +128,6 @@ export function LibraryPage() {
 
   function handleSelectItem(item: WorldItem) {
     const returnContext = captureStoryReturnContext();
-    detailReturnContext.current = returnContext;
     setSelectedItem(item);
     navigate({
       to: "/app/library",
@@ -158,9 +141,7 @@ export function LibraryPage() {
   }
 
   function handleBackFromDetail() {
-    setSelectedItem(null);
-    navigateToStoryReturn(router.history, detailReturnContext.current ?? {});
-    detailReturnContext.current = null;
+    navigateToStoryReturn(router.history, { returnTo, returnKey });
   }
 
   // Determine which list to pass to the detail panel
@@ -203,40 +184,28 @@ export function LibraryPage() {
     );
   }
 
-  const allTabs: { key: LibraryTab; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
-    { key: "games", label: t("tabs.games"), icon: Gamepad2 },
-    { key: "projects", label: t("tabs.myProjects"), icon: Hammer },
-    { key: "assets", label: t("tabs.assets"), icon: Image },
-    { key: "bundle", label: t("tabs.bundles"), icon: Package },
+  const allTabs: { key: LibraryTab; label: string }[] = [
+    { key: "games", label: t("tabs.games") },
+    { key: "projects", label: t("tabs.myProjects") },
+    { key: "assets", label: t("tabs.assets") },
+    { key: "bundle", label: t("tabs.bundles") },
   ];
   const tabs = allTabs.filter((tab) => !hiddenTabs.has(tab.key));
 
   return (
     <div data-scroll-restoration-id="library-main" className="library-page-shell flex h-full w-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-      {/* Header */}
-      <div className="library-header-shell library-page-header border-b border-white/10 !pb-0">
-        <div className="library-header-top flex w-full flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <h1 className="library-page-title text-4xl font-black text-foreground drop-shadow-lg">
-              {t("page.title")}
-            </h1>
-            {isAuthenticated && <button className="sl-control" onClick={() => useUiStore.getState().openSessionManager()}><BookOpen size={16}/>{chat("library.title")}</button>}
-          </div>
-
-          <div className="library-header-search relative w-full md:max-w-[30rem]">
-            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              aria-label={t("page.searchPlaceholder")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("page.searchPlaceholder")}
-              className="w-full rounded-full border border-white/5 bg-white/5 py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground/60 transition-all focus:border-white/10 focus:bg-white/10 focus:outline-none"
-            />
-          </div>
+      <header className="library-overview-header">
+        <div className="library-overview-heading">
+          <h1 className="library-overview-title">{t("page.title")}</h1>
+          {isAuthenticated && (
+            <button type="button" className="library-overview-action"
+              onClick={() => useUiStore.getState().openSessionManager()}>
+              <History size={16} aria-hidden="true" />{chat("library.title")}
+            </button>
+          )}
         </div>
 
-        <nav className="library-tabs mt-5 w-full">
+        <nav className="library-tabs" aria-label={t("page.title")}>
           {tabs.map((tab) => {
             return (
               <button
@@ -258,33 +227,31 @@ export function LibraryPage() {
                     replace: true,
                   });
                 }}
-                className={`group library-tab-button inline-flex items-center justify-center text-[14.5px] font-bold transition-all duration-300 border-b-2 ${effectiveActiveTab === tab.key
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground/60 hover:text-foreground hover:border-white/30"
-                  }`}
+                className="library-tab-button"
               >
                 {tab.label}
               </button>
             );
           })}
         </nav>
-      </div>
+      </header>
 
       {/* Tab Content */}
       {effectiveActiveTab === "games" && (
-        <LibraryGameGrid
-          searchQuery={searchQuery}
-          onSelectItem={handleSelectItem}
-          onRemixComplete={handleRemixComplete}
-          showNsfw={showNsfw}
-          userId={userId}
-          loading={loading || libraryLoading}
-        />
+        <>
+          <div className="library-overview-controls"><LibrarySearchField /></div>
+          <LibraryGameGrid
+            searchQuery={searchQuery}
+            onSelectItem={handleSelectItem}
+            onRemixComplete={handleRemixComplete}
+            showNsfw={showNsfw}
+            userId={userId}
+            loading={loading || libraryLoading}
+          />
+        </>
       )}
 
       {effectiveActiveTab === "projects" && (
-        <>
-        <LibrarySharedExamples worlds={worlds} userId={userId} searchQuery={searchQuery} onSelectItem={handleSelectItem} />
         <LibraryMyProjects
           worlds={worlds}
           adminLibraryItems={userId && adminLibraryViewerId === userId ? adminLibraryItems : []}
@@ -294,7 +261,6 @@ export function LibraryPage() {
           loading={loading}
           openReviewProgress={view === "review-progress"}
         />
-        </>
       )}
 
       {effectiveActiveTab === "assets" && <LibraryResourcesTab highlightedAssetId={view === "assets" ? assetId : undefined} showBindingHint />}

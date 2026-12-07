@@ -1,3 +1,4 @@
+import { reportReloadState } from "@/lib/reload-safety";
 import { studioTaskSchema, type StudioTask } from "@yumina/shared";
 import { mergeStudioSteering, studioTaskStart } from "@/features/studio/lib/steering";
 import { createStudioRecoveryRequestCoordinator } from "@/lib/studio-recovery-request";
@@ -2349,3 +2350,5 @@ useEditorStore.subscribe((state, previous) => {
   _textBuf = ""; _reasoningBuf = ""; _reasoningCharsBuf = 0;
   useStudioStore.setState({ activeTask: null, isSendingSteering: false, agentHistoryTokens: null, agentCompaction: null, creditPause: null, creditPauseError: null, isResumingCredits: false, isRefreshingCreditPause: false, _pendingImageBatch: null });
 });
+
+reportReloadState(() => { const s = useStudioStore.getState(); return { studioBusy: s.isAgentWorking || s.isChatStreaming }; });

@@ -92,6 +92,8 @@
     }
   },
   "firstMessage": {
+    "previewJumpTop": "冒頭プレビューの先頭へ移動",
+    "previewJumpBottom": "冒頭プレビューの末尾へ移動",
     "nameLabel": "挨拶の名前",
     "namePlaceholder": "例：学院への入学",
     "nameHint": "ルート選択画面に表示されます。",

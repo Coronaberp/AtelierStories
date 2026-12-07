@@ -113,6 +113,50 @@ body:has(:is(.classic-heading,[data-classic-opening-preview])) .play-message-con
 }
 
 .classic-latest-message .classic-message-tools { opacity: 1; }
+
+.classic-jump-to-bottom {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 14;
+  flex: 0 0 0;
+  height: 0;
+  width: 100%;
+  max-width: 1340px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.classic-jump-to-bottom button {
+  position: absolute;
+  inset-block-end: .7rem;
+  inset-inline-end: .8rem;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border, #40382c);
+  border-radius: 50%;
+  background: var(--color-popover, #2c2720);
+  color: var(--color-foreground, #f0e5d4);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 25%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.classic-jump-to-bottom button:hover:not(:disabled) {
+  color: var(--color-primary, #d4c292);
+}
+
+.classic-jump-to-bottom button:focus-visible {
+  outline: 2px solid var(--color-ring, #d4c292);
+  outline-offset: 2px;
+}
+
+.classic-jump-to-bottom button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
 body:has(:is(.classic-heading,[data-classic-opening-preview])) .classic-latest-message .play-message-section:last-child { margin-block-end: 0; }
 .classic-message-actions { container: classic-message-actions / inline-size; }
 .classic-rule-action svg { display: none; }

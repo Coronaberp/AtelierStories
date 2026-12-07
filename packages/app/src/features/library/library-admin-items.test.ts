@@ -54,14 +54,18 @@ function harness(ownWorlds = Array.from({ length: 7 }, (_, i) => world(`draft-${
     "@/lib/fork-attribution": { isOwnTranslationSource: () => false },
     "@/lib/review-state": { deriveReviewState, tallyReviewStates },
     "@/hooks/use-auth-guard": { useAuthGuard: () => ({ isAuthenticated: !!userId, isPending: false }) },
+    "@/components/arc/skeleton/skeleton": { Skeleton: empty },
     "@/components/ui/dialog": { Dialog: empty, DialogContent: empty, DialogHeader: empty, DialogFooter: empty, DialogTitle: empty, DialogDescription: empty },
     "@/components/ui/confirm-dialog": { ConfirmDialog: empty },
     "./library-tombstone-card": { LibraryTombstoneCard: empty },
     "./library-empty-state": { LibraryEmptyState: () => createElement("p", null, "No projects") },
+    "./library-shared-examples": { LibrarySharedExamples: empty },
+    "./library-search-field": { LibrarySearchField: empty },
   };
   const card = loadClientModule<typeof import("./library-game-card")>(new URL("./library-game-card.tsx", import.meta.url), {
     "react-i18next": translation,
     "@/lib/cover-crop": { CroppedImage: ({ src, alt }: { src: string; alt: string }) => createElement("img", { src, alt }) },
+    "@/lib/story-card-article": { openStoryCard: (_card: HTMLElement, _worldId: string, open: () => void) => open() },
   });
   const { LibraryMyProjects } = loadClientModule<typeof import("./library-my-projects")>(new URL("./library-my-projects.tsx", import.meta.url), {
     ...mocks, "./library-game-card": card,
@@ -106,7 +110,7 @@ function section(doc: Document, title: string) {
 function card(doc: Document, name: string) {
   const heading = [...doc.querySelectorAll("h3")].find(node => node.textContent === name);
   assert.ok(heading, `card ${name} should be rendered`);
-  return heading.parentElement!;
+  return heading.closest(".library-game-card")!;
 }
 function button(doc: Document, name: string) { return [...doc.querySelectorAll("button")].find(node => node.textContent?.trim() === name) ?? null; }
 function titles(element: Element | null | undefined) { return [...(element?.querySelectorAll(".library-card-grid h3") ?? [])].map(node => node.textContent); }
@@ -116,6 +120,7 @@ test("admin-only draft is in the In Development grid with counts, stored author,
   try {
     await h.render();
     assert.equal(h.doc.querySelector("h2")?.textContent?.trim(), "My Projects (8)");
+    assert.ok(h.doc.querySelector("h2")?.classList.contains("sr-only"));
     const development = section(h.doc, "In Development");
     assert.ok(development, "the unpublished admin entry belongs with drafts");
     assert.match(development.querySelector("h3")!.textContent!, /\(8\)/);
@@ -123,9 +128,10 @@ test("admin-only draft is in the In Development grid with counts, stored author,
     assert.equal(section(h.doc, "Published"), undefined, "an unpublished admin draft must not create a Published section");
     const seiryu = card(h.doc, "Seiryu Academy");
     assert.ok(seiryu.closest(".library-card-grid"));
+    assert.equal(seiryu.hasAttribute("data-story-card"), false);
     assert.match(seiryu.parentElement!.textContent!, /Admin-only/);
     assert.match(seiryu.parentElement!.textContent!, /by filgachtic/i);
-    assert.deepEqual([...seiryu.querySelectorAll("button")].map(b => b.title), ["Play"]);
+    assert.deepEqual(new Set([...seiryu.querySelectorAll("button:not(.library-card-open)")].map(b => b.getAttribute("title"))), new Set(["Play"]));
     await h.click(seiryu);
     await h.click(seiryu.querySelector('button[title="Play"]'));
     assert.deepEqual(h.navigations, [0, 1].map(() => ({ to: "/app/preview/$worldId", params: { worldId: adminItem.id }, search: { adminPreview: true } })));
@@ -164,6 +170,8 @@ test("ordinary project card still selects details, plays, edits, duplicates, and
   try {
     await h.render();
     const own = card(h.doc, "Own Project");
+    assert.equal(own.getAttribute("data-story-card"), "owned");
+    assert.ok(own.querySelector("button.library-card-open[data-story-card-trigger]"));
     await h.click(own);
     await h.click(own.querySelector('button[title="Play"]'));
     await h.click(own.querySelector('button[title="Edit Project"]'));

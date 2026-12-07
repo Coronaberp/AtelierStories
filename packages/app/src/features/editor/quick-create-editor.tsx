@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { Image as PortraitImage } from "@radix-ui/react-avatar";
 import { resolveImageUrl } from "@/lib/asset-url";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -17,9 +18,7 @@ import {
   Save,
   Loader2,
   Plus,
-  Trash2,
-  ArrowLeft,
-  Play,
+  Trash2, Play,
   Pause,
   MessageCircle,
   FileText,
@@ -458,13 +457,9 @@ export function QuickCreateEditor({
       <div className="editor-shell-mobile flex h-full min-h-0 flex-col overflow-hidden bg-background">
         <div className="shrink-0 border-b border-border bg-background/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
           <div className="flex items-center gap-2">
-            <button
+            <BackButton
               onClick={onBack}
-              className="hover-surface inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground"
-              aria-label={t("entries.back")}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
+              aria-label={t("entries.back")} />
             <input
               type="text"
               value={worldDraft.name}
@@ -587,9 +582,7 @@ export function QuickCreateEditor({
       {/* Header */}
       <header className="editor-shell-header shrink-0 border-b border-border bg-background/80 px-3 py-3 backdrop-blur md:px-4">
         <div className="flex items-center gap-3">
-          <button onClick={onBack} className="hover-surface rounded-lg p-1.5 text-muted-foreground">
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+          <BackButton onClick={onBack} />
           <input
             type="text"
             value={worldDraft.name}

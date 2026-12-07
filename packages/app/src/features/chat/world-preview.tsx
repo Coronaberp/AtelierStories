@@ -1,8 +1,9 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useGuestSessionStart } from "./use-guest-session-start";
 import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, LogIn } from "lucide-react";
+import { Loader2, LogIn } from "lucide-react";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { TopBarAccountControls } from "@/components/layout/top-bar";
 import { WorldRenderer } from "./world-renderer";
@@ -420,12 +421,11 @@ export function WorldPreview({
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-4">
         <p className="text-sm text-muted-foreground/50">{t("preview.worldNotFound")}</p>
-        <button
+        <BackButton
           onClick={handleBack}
-          className="text-sm text-primary hover:underline"
         >
           {t("replay.back")}
-        </button>
+        </BackButton>
       </div>
     );
   }
@@ -435,7 +435,7 @@ export function WorldPreview({
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6" role="alert">
         <p>{t("failedStartSession", { ns: "toasts" })}</p>
         <button className="rounded-lg bg-primary px-4 py-2 text-primary-foreground" onClick={retryStart}>{t("action.retry", { ns: "common" })}</button>
-        <button className="px-4 py-2 text-primary" onClick={handleBack}>{t("replay.back")}</button>
+        <BackButton onClick={handleBack}>{t("replay.back")}</BackButton>
       </div>
     );
   }
@@ -460,14 +460,10 @@ export function WorldPreview({
     <div className="play-header-shell shrink-0 border-b border-border">
       <div className="play-header-inner play-preview-header">
         <div className="play-header-leading">
-          <button
+          <BackButton
             onClick={handleBack}
             aria-label={t("replay.back")}
-            title={t("replay.back")}
-            className="play-header-icon-button hover-surface rounded-md text-muted-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+            title={t("replay.back")} />
           <div className="play-header-title-group min-w-0 flex-1 overflow-hidden">
             <h2 className="play-header-title truncate text-[0.95rem] font-medium text-foreground">{world.name}</h2>
             <p className="play-header-subtitle truncate text-xs text-muted-foreground/50">{characterName}</p>

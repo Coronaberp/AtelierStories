@@ -1,7 +1,9 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  ArrowLeft,
+  ArrowDownToLine,
   ArrowRight,
+  ArrowUpToLine,
   BookOpen,
   ChevronRight,
   Flag,
@@ -13,6 +15,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { getStoryValidationIssues, type WorldDefinition } from "@yumina/engine";
 import { resolveImageUrl } from "@/lib/asset-url";
 import { useEditorStore } from "@/stores/editor";
@@ -22,7 +25,7 @@ import { addStoryChapter, ChaptersSection, deleteStoryChapter } from "./chapters
 import { addPersonaPreset, PersonasSection } from "./personas";
 import { PersonaStatsSummary } from "./persona-starting-stats";
 import { EditorDeleteControl } from "../components/editor-delete-control";
-import { GreetingChatFrame } from "../components/greeting-preview";
+import { GreetingChatFrame, type GreetingPreviewControls } from "../components/greeting-preview";
 import { addStoryRoute, deleteStoryRoute, RoutesEditor, StoryStructurePanel, StoryStructureSwitch } from "../components/story-structure-panel";
 import "./narratives.css";
 
@@ -161,6 +164,7 @@ export function NarrativesSection({
   initialView,
   onViewChange,
 }: NarrativesProps = {}) {
+  const { t } = useTranslation("editor");
   const world = useEditorStore((s) => s.worldDraft);
   const locked = useEditorStore(
     (s) => s.readOnlyInspect || s.editingLocked || s.guestMode,
@@ -175,7 +179,9 @@ export function NarrativesSection({
   const [adding, setAdding] = useState(false);
   const [choosingBeat, setChoosingBeat] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [previewControls, setPreviewControls] = useState<GreetingPreviewControls | null>(null);
   const outlineId = useId();
+  const openingPreviewId = useId();
   const beatChooserTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (choosingBeat) beatChooserTitle.current?.focus();
@@ -320,11 +326,9 @@ export function NarrativesSection({
   if (detail)
     return (
       <section className="narratives-detail">
-        <button type="button" className="narr-back" onClick={closeDetail}>
-          <ArrowLeft size={16} /> Narratives
-        </button>
+        <BackButton onClick={closeDetail}>Narratives</BackButton>
         <fieldset
-          disabled={locked && detail.kind !== "persona"}
+          disabled={locked && detail.kind !== "persona" && detail.kind !== "opening"}
           className="narr-fields"
           key={detail.kind + (detail.id ?? "")}
         >
@@ -478,21 +482,49 @@ export function NarrativesSection({
                 />
               )}
               <h2>{selected.name}</h2>
-              <button
-                type="button"
-                className="narr-edit"
-                onClick={() => setEditing(selected)}
-              >
-                <Pencil size={14} />
-                {locked
-                  ? "View settings"
-                  : "Edit " + types[selected.kind].name.toLowerCase()}
-              </button>
+              <div className={opening ? "narr-opening-actions" : undefined}>
+                <button
+                  type="button"
+                  className="narr-edit"
+                  onClick={() => setEditing(selected)}
+                >
+                  <Pencil size={14} />
+                  {locked
+                    ? "View settings"
+                    : "Edit " + types[selected.kind].name.toLowerCase()}
+                </button>
+                {opening?.content.trim() && (
+                  <>
+                    <button
+                      type="button"
+                      className="narr-preview-jump"
+                      aria-label={t("firstMessage.previewJumpTop")}
+                      title={t("firstMessage.previewJumpTop")}
+                      aria-controls={openingPreviewId}
+                      disabled={!previewControls}
+                      onClick={() => previewControls?.scrollTo("top")}
+                    >
+                      <ArrowUpToLine size={17} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="narr-preview-jump"
+                      aria-label={t("firstMessage.previewJumpBottom")}
+                      title={t("firstMessage.previewJumpBottom")}
+                      aria-controls={openingPreviewId}
+                      disabled={!previewControls}
+                      onClick={() => previewControls?.scrollTo("bottom")}
+                    >
+                      <ArrowDownToLine size={17} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
             </header>
             {opening ? (
               opening.content.trim() ? (
-                <section className="narr-opening-preview" aria-label="Opening chat preview">
-                  <GreetingChatFrame world={world} greeting={opening} />
+                <section id={openingPreviewId} className="narr-opening-preview" aria-label="Opening chat preview">
+                  <GreetingChatFrame world={world} greeting={opening} controlsRef={setPreviewControls} />
                 </section>
               ) : <p className="narr-empty">No text has been written here yet.</p>
             ) : persona ? (

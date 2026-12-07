@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera, Check, Loader2, Settings, X } from "lucide-react";
-import { useUserProfileStore } from "@/stores/user-profile";
+import { getAccountIdentity, useUserProfileStore } from "@/stores/user-profile";
 import { useUserAssetStore } from "@/stores/user-assets";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ImageImportDialog, type ImageImportContext } from "@/components/image-import-dialog";
 import { FieldError } from "@/components/ui/field-error";
-import { resolveImageUrl } from "@/lib/asset-url";
+import { useSession } from "@/lib/auth-client";
 import { getAvatarInitials } from "@/lib/avatar-initials";
 
 const apiBase = import.meta.env.VITE_API_URL || "";
@@ -26,7 +26,9 @@ const headerButtonClass =
 export function ProfileIdentityHeader() {
   const { t } = useTranslation("profile");
   const { t: tSettings } = useTranslation("settings");
+  const { data: session } = useSession();
   const { profile, forceFetchProfile } = useUserProfileStore();
+  const account = getAccountIdentity(profile, session?.user);
   const uploadAsset = useUserAssetStore((s) => s.uploadAsset);
 
   const [editing, setEditing] = useState(false);
@@ -55,8 +57,7 @@ export function ProfileIdentityHeader() {
   const savedName = profile?.name ?? "";
   const trimmedName = displayName.trim();
   const nameChanged = trimmedName.length > 0 && trimmedName !== savedName;
-  const avatarSrc = resolveImageUrl(profile?.image);
-  const initials = getAvatarInitials(profile?.name);
+  const initials = getAvatarInitials(account?.name);
 
   const handleAvatarUpload = async (file: File, context: ImageImportContext, target: NonNullable<typeof imageImport>) => {
     const current = () => imageRequest.current === target.token && ownerId.current === target.ownerId && !context.signal.aborted;
@@ -137,7 +138,7 @@ export function ProfileIdentityHeader() {
             className="group/avatar relative h-32 w-32 overflow-hidden rounded-full border-[6px] border-page bg-page shadow-2xl transition-colors hover:border-gold/60 disabled:cursor-wait sm:h-40 sm:w-40"
           >
             <Avatar className="h-full w-full rounded-full">
-              <AvatarImage src={avatarSrc ?? undefined} className="h-full w-full object-cover bg-page" />
+              <AvatarImage src={account?.image ?? undefined} unoptimized alt="" className="h-full w-full object-cover bg-page" />
               <AvatarFallback className="rounded-full bg-[#111] text-4xl font-bold text-white/80 sm:text-5xl">
                 {initials}
               </AvatarFallback>
@@ -209,7 +210,7 @@ export function ProfileIdentityHeader() {
             </form>
           ) : (
             <h1 className="text-3xl font-black tracking-tight text-main [overflow-wrap:anywhere] sm:text-4xl">
-              {savedName || initials}
+              {account?.name || initials}
             </h1>
           )}
         </div>

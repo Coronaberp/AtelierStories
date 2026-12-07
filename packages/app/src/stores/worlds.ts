@@ -5,7 +5,16 @@ import { feedback } from "@/lib/feedback";
 import i18n from "@/lib/i18n";
 import { useLibraryStore } from "./library";
 
+export interface DiscoverOpening {
+  id: string;
+  name: string;
+  image: string;
+  hook?: string;
+}
+
 export interface WorldItem {
+  discoverOpenings?: DiscoverOpening[];
+  discoverCast?: { name: string; portrait: string }[];
   id: string;
   creatorId: string;
   name: string;

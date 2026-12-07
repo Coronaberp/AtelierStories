@@ -167,6 +167,8 @@
     "mapBooks": "世界书"
   },
   "firstMessage": {
+    "previewJumpTop": "跳到开场白预览顶部",
+    "previewJumpBottom": "跳到开场白预览底部",
     "nameLabel": "开场白名称",
     "namePlaceholder": "例如：学院入学",
     "nameHint": "显示在路线选择器中。",

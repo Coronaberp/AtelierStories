@@ -1,5 +1,11 @@
 {
   "pageTitle": "發現",
+  "classicView": "經典檢視",
+  "newCardView": "新版卡片檢視",
+  "cardViewDescription": "以場景卡片顯示開場插圖和故事簡介。",
+  "previousOpening": "上一個開場",
+  "nextOpening": "下一個開場",
+  "cardViewSaveError": "無法儲存檢視偏好，請再試一次。",
   "intro": "在這裡的世界中，找到你的下一段故事。",
   "featured": "精選世界",
   "featuredFallback": "開啟這個世界，看看故事從何開始。",
@@ -66,5 +72,11 @@
   "pageBannerLabel": "頁面橫幅",
   "pageBannerPublishRequirement": "發布時必填",
   "pageBannerDescription": "用於世界頁面頂端的寬幅圖片。建議比例為 16:5，例如 1600 × 500。草稿可以不新增圖片直接儲存；發布到發現頁時，必須同時提供頁面橫幅和直式卡片封面。",
-  "pageBannerDraftPlaceholder": "新增橫幅前，草稿預覽會使用卡片封面"
+  "pageBannerDraftPlaceholder": "新增橫幅前，草稿預覽會使用卡片封面",
+  "resume": "繼續",
+  "sessions": "工作階段",
+  "allGenres": "全部類型",
+  "searchStories": "搜尋故事",
+  "sortStories": "故事排序",
+  "openStory": "開啟《{{title}}》"
 }

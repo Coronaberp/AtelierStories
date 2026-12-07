@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { ModalHeader } from "./ui/modal-surface";
 import { SessionLibrary, type SavedSession } from "@/features/sessions/session-library";
 import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
@@ -199,7 +200,7 @@ function SessionPickerModalImpl({
         <div className="mx-5 h-px bg-white/[0.06]" />
 
         <div className="px-4 py-3.5">
-          {setup && sessions.length > 0 && <button type="button" className="sl-control mb-3" onClick={() => setSetup(false)}>{t("library.back")}</button>}
+          {setup && sessions.length > 0 && <BackButton type="button" className="mb-3" onClick={() => setSetup(false)}>{t("library.back")}</BackButton>}
           {/* Inline version picker — expands above the button */}
           {showVersionPicker && hasVariants && (
             <div className="mb-3 space-y-1">

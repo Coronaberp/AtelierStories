@@ -25,6 +25,8 @@ import { isOwnTranslationSource } from "@/lib/fork-attribution";
 import { LibraryGameCard } from "./library-game-card";
 import { LibraryTombstoneCard } from "./library-tombstone-card";
 import { LibraryEmptyState } from "./library-empty-state";
+import { LibrarySearchField } from "./library-search-field";
+import { LibrarySharedExamples } from "./library-shared-examples";
 import { SortDropdown } from "./sort-dropdown";
 import { BulkActionsBar } from "./bulk-actions-bar";
 import { deriveReviewState, tallyReviewStates } from "@/lib/review-state";
@@ -301,55 +303,48 @@ export function LibraryMyProjects({
 
   return (
     <>
-    <div className="library-section-stack mb-10">
+    <div className="library-overview-controls">
+      <LibrarySearchField />
+      {!bulkMode && (
+        <SortDropdown
+          compact
+          value={sortBy}
+          onChange={(value) => setSortBy(value as LibraryProjectSort)}
+          options={[
+            { value: "title", label: t("sort.alphabetical") },
+            { value: "recent", label: t("sort.recent") },
+            { value: "releaseDate", label: t("sort.releaseDate") },
+          ]}
+        />
+      )}
+      <div className="library-overview-actions">
+        <BulkActionsBar
+          active={bulkMode}
+          selectedCount={unlockedSelectedIds.length}
+          totalCount={sorted.length}
+          onToggle={() => (bulkMode ? exitBulkMode() : setBulkMode(true))}
+          onSelectAll={() => setSelectedIds(new Set(sorted.filter((world) => !world.editingLocked).map((world) => world.id)))}
+          onClear={() => setSelectedIds(new Set())}
+          onDelete={() => setConfirmBulkDelete(true)}
+        />
+        {!bulkMode && (
+          <button type="button" className="library-overview-action library-overview-create"
+            onClick={() => navigate({ to: "/app/worlds/create" })}>
+            <Plus size={16} aria-hidden="true" />
+            {tc("action.create")}
+          </button>
+        )}
+      </div>
+    </div>
+    <LibrarySharedExamples worlds={worlds} userId={userId} searchQuery={searchQuery} onSelectItem={onSelectItem} />
+    <div className="library-project-collection library-section-stack mb-10">
+      <h2 className="sr-only">{t("projects.title")} {t("projects.count", { count: myProjects.length + adminLibraryItems.length })}</h2>
       <LibraryReviewProgress
         projects={myProjects}
         openByDefault={openReviewProgress}
         loading={externalLoading}
         onOpenProject={(id) => navigate({ to: "/app/worlds/$worldId/edit", params: { worldId: id } })}
       />
-
-      <div className="library-section-header library-list-header flex flex-wrap items-center justify-between gap-3 px-2">
-        <div className="flex items-center gap-3">
-          <div className="h-6 w-1.5 rounded-full bg-primary" />
-          <h2 className="library-list-title text-2xl font-black tracking-tight text-foreground">
-            {t("projects.title")} <span className="text-muted-foreground text-lg font-bold ml-1">{t("projects.count", { count: myProjects.length + adminLibraryItems.length })}</span>
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <BulkActionsBar
-            active={bulkMode}
-            selectedCount={unlockedSelectedIds.length}
-            totalCount={sorted.length}
-            onToggle={() => (bulkMode ? exitBulkMode() : setBulkMode(true))}
-            onSelectAll={() => setSelectedIds(new Set(sorted.filter((w) => !w.editingLocked).map((w) => w.id)))}
-            onClear={() => setSelectedIds(new Set())}
-            onDelete={() => setConfirmBulkDelete(true)}
-          />
-          {!bulkMode && (
-            <>
-            <SortDropdown
-              value={sortBy}
-              onChange={(v) => setSortBy(v as LibraryProjectSort)}
-              options={[
-                { value: "title", label: t("sort.alphabetical") },
-                { value: "recent", label: t("sort.recent") },
-                { value: "releaseDate", label: t("sort.releaseDate") },
-              ]}
-            />
-            <button
-              type="button"
-              className="library-create-button inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              onClick={() => navigate({ to: "/app/worlds/create" })}
-            >
-              <Plus size={17} aria-hidden="true" />
-              {tc("action.create")}
-            </button>
-            </>
-          )}
-        </div>
-      </div>
 
       {externalLoading ? (
         <div className="flex justify-center py-20">
@@ -375,13 +370,15 @@ export function LibraryMyProjects({
                 });
                 return (
                   <div key={item.id} className="flex flex-col">
-                    <LibraryGameCard item={item} status="draft" onClick={preview} onPlay={preview} />
-                    <p className="mt-1 flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground/70">
-                      <span className="shrink-0 rounded-full border border-primary/25 px-1.5 py-0.5 font-semibold text-primary">
-                        {t("projects.adminOnly", { defaultValue: "Admin-only" })}
-                      </span>
-                      <span className="truncate">{t("detail.byAuthor")} {item.creatorName}</span>
-                    </p>
+                    <LibraryGameCard item={item} status="draft" onClick={preview} onPlay={preview}
+                      metadata={
+                        <p className="mt-1 flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground/70">
+                          <span className="shrink-0 rounded-full border border-primary/25 px-1.5 py-0.5 font-semibold text-primary">
+                            {t("projects.adminOnly", { defaultValue: "Admin-only" })}
+                          </span>
+                          <span className="truncate">{t("detail.byAuthor")} {item.creatorName}</span>
+                        </p>
+                      } />
                   </div>
                 );
               }
@@ -412,6 +409,7 @@ export function LibraryMyProjects({
                     onToggleEditingLock={() => void toggleEditingLock(item)}
                     lockPending={lockPendingId === item.id}
                     onClick={() => onSelectItem(item)}
+                    opensDetail
                     status="draft"
                     onEdit={() => navigate({ to: "/app/worlds/$worldId/edit", params: { worldId: item.id } })}
                     onPlay={() => handlePlay(item)}
@@ -422,13 +420,13 @@ export function LibraryMyProjects({
                     selectable={bulkMode}
                     selected={selectedIds.has(item.id) && !item.editingLocked}
                     onSelectChange={(s) => toggleSelect(item.id, s)}
+                    metadata={sourceName && (
+                      <p className="text-[10px] text-muted-foreground/70 truncate mt-0.5 flex items-center gap-1">
+                        <GitFork size={10} className="shrink-0" />
+                        <span className="truncate">{t("projects.basedOn", { name: sourceName })}</span>
+                      </p>
+                    )}
                   />
-                  {sourceName && (
-                    <p className="text-[10px] text-muted-foreground/70 truncate mt-0.5 flex items-center gap-1">
-                      <GitFork size={10} className="shrink-0" />
-                      {t("projects.basedOn", { name: sourceName })}
-                    </p>
-                  )}
                 </div>
               );
             })}
@@ -453,6 +451,7 @@ export function LibraryMyProjects({
                   onToggleEditingLock={() => void toggleEditingLock(item)}
                   lockPending={lockPendingId === item.id}
                   onClick={() => onSelectItem(item)}
+                  opensDetail
                   status="pending_review"
                   onEdit={() => navigate({ to: "/app/worlds/$worldId/edit", params: { worldId: item.id } })}
                   onPlay={() => handlePlay(item)}
@@ -487,6 +486,7 @@ export function LibraryMyProjects({
                   onToggleEditingLock={() => void toggleEditingLock(item)}
                   lockPending={lockPendingId === item.id}
                   onClick={() => onSelectItem(item)}
+                  opensDetail
                   status="rejected"
                   onEdit={() => navigate({ to: "/app/worlds/$worldId/edit", params: { worldId: item.id } })}
                   onPlay={() => handlePlay(item)}
@@ -542,6 +542,7 @@ export function LibraryMyProjects({
                     onToggleEditingLock={() => void toggleEditingLock(item)}
                     lockPending={lockPendingId === item.id}
                     onClick={() => onSelectItem(item)}
+                    opensDetail
                     status="published"
                     onEdit={() => navigate({ to: "/app/worlds/$worldId/edit", params: { worldId: item.id } })}
                     onPlay={() => handlePlay(item)}
@@ -552,13 +553,13 @@ export function LibraryMyProjects({
                     selectable={bulkMode}
                     selected={selectedIds.has(item.id) && !item.editingLocked}
                     onSelectChange={(s) => toggleSelect(item.id, s)}
+                    metadata={sourceName && (
+                      <p className="text-[10px] text-muted-foreground/70 truncate mt-0.5 flex items-center gap-1">
+                        <GitFork size={10} className="shrink-0" />
+                        <span className="truncate">{t("projects.basedOn", { name: sourceName })}</span>
+                      </p>
+                    )}
                   />
-                  {sourceName && (
-                    <p className="text-[10px] text-muted-foreground/70 truncate mt-0.5 flex items-center gap-1">
-                      <GitFork size={10} className="shrink-0" />
-                      {t("projects.basedOn", { name: sourceName })}
-                    </p>
-                  )}
                 </div>
               );
             })}

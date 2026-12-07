@@ -396,7 +396,10 @@ export interface PlaytestVnPassage {
 
 export type ReadPlaytestVnPassage = () => Promise<PlaytestVnPassage | null>;
 
+export type OpeningPreviewEdge = "top" | "bottom";
+
 export type ParentMessage =
+  | { type: "scroll-opening-preview"; edge: OpeningPreviewEdge }
   | { type: "restore-transcript-position"; position: TranscriptPosition }
   | { type: "read-playtest-vn-passage"; requestId: number }
   | InstallRootMessage

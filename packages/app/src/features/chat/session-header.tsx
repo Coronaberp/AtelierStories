@@ -1,9 +1,8 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useChatStore } from "@/stores/chat";
-import {
-  ArrowLeft,
-  BookOpen,
+import { BookOpen,
   Library,
   PanelRight,
   Undo2,
@@ -92,14 +91,10 @@ export function SessionHeader({
     <div className="play-header-shell shrink-0 border-b border-border">
       <div className="play-header-inner play-session-header">
         <div className="play-header-leading">
-          <button
+          <BackButton
             onClick={onBack}
             aria-label={t("replay.back")}
-            title={t("replay.back")}
-            className="play-header-icon-button hover-surface rounded-md text-muted-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+            title={t("replay.back")} />
 
           <div className="play-header-title-group min-w-0 flex-1 overflow-hidden">
             <h2 className="play-header-title truncate text-[0.95rem] font-medium text-foreground">

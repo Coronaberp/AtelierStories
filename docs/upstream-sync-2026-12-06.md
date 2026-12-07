@@ -11,3 +11,7 @@ AtelierStories reviewed the three bundled Yumina releases from `f44419c5` (v0.0.
 The imported runtime, game and supporting memory sources come from the upstream engine under Apache 2.0. Its license and notice are in `packages/engine/third-party/yumina-engine/`. AtelierStories adapted the runtime parser call and exposes these APIs through the existing package entry point.
 
 The separate single-file runtime distribution, hosted SDK and gateway, and multi-AI room orchestration are outside this selection. Existing AtelierStories sessions continue to use the fork’s server persistence and StoryHaven memory.
+
+## December 7 ADE promotion
+
+The ADE release also picks the build-refresh change from `2fe32cb6`. Chat, the editor and Studio report active work when their stores load. The update checker can still defer a reload while a reply is streaming or an edit is unsaved, without importing all three stores on page load.

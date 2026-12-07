@@ -57,8 +57,18 @@ async function setup(count = 1000, entries: Array<Record<string, unknown>> = [],
   const button = (name: string) => [...container.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent?.trim() === name);
   const older = async () => { viewport().scrollTop = 0; const b = button(t("loadEarlier")); assert.ok(b, "Older history is reachable"); await act(async () => b.click()); };
   const newer = async () => { const b = container.querySelector<HTMLButtonElement>('[data-history-direction="newer"]'); assert.ok(b, "Newer history remains reachable"); await act(async () => b.click()); };
-  const jump = async (edge: "oldest" | "newest", keyboard = false) => {
-    const b = container.querySelector<HTMLButtonElement>(`[data-history-jump="${edge}"]`); assert.ok(b,"A direct loaded-history jump is reachable");
+  const jumpButton = () => container.querySelector<HTMLButtonElement>(".classic-jump-to-bottom button");
+  const scroll = async (top: number) => {
+    const element = viewport();
+    await act(async () => {
+      element.dispatchEvent(new dom.window.WheelEvent("wheel", { bubbles: true, deltaY: top - element.scrollTop || -1 }));
+      element.scrollTop = top;
+      element.dispatchEvent(new dom.window.Event("scroll"));
+    });
+    await flush();
+  };
+  const jump = async (keyboard = false) => {
+    const b = jumpButton(); assert.ok(b, "Jump to bottom is reachable after scrolling away");
     b.focus();
     await act(async () => { if (keyboard) b.dispatchEvent(new dom.window.KeyboardEvent("keydown",{bubbles:true,key:"Enter"})); b.click(); });
     return b;
@@ -66,7 +76,7 @@ async function setup(count = 1000, entries: Array<Record<string, unknown>> = [],
   const flush = async () => { await act(async () => { for (let i = 0; frames.size && i < 8; i++) { const batch = [...frames.values()]; frames.clear(); batch.forEach(fn => fn(0)); } }); };
   const grow = async (pixels: number) => { extraHeight += pixels; await act(async()=>resizeCallbacks.forEach(callback=>callback())); await flush(); };
   await render();
-  return { dom, container, requested, calls, rows, viewport, render, older, newer, jump, flush, grow, api: () => api,
+  return { dom, container, requested, calls, rows, viewport, render, older, newer, jump, jumpButton, scroll, flush, grow, api: () => api,
     close: async () => { await act(async () => root.unmount()); for (const [key, descriptor] of previous) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); } },
   };
 }
@@ -88,87 +98,99 @@ test("a 1000-character roster warms only the two mounted speaker portraits", asy
   } finally { await view.close(); }
 });
 
-test("direct loaded-history jumps reach both ends once, keep paging bounded, and follow only explicit newest intent", async () => {
+test("the single bottom jump uses a nested reader viewport and keeps normal history paging bounded", async () => {
   const view = await setup(1000,[],true);
   try {
     const original = view.api().messages, ids = original.map(row=>row.id);
+    assert.equal(view.jumpButton(), null);
+    assert.equal(view.container.querySelector(".play-history-jumps"), null);
+    const { restoreTranscriptPosition } = await import("../../../sandbox/chat/transcript-position");
+    await act(async () => restoreTranscriptPosition({
+      version: 1, sessionId: "fixture", mode: "reading", anchorId: "m0",
+      offset: 0, top: 0, expanded: true, loadedCount: 1000,
+    }));
+    await view.flush();
+    assert.equal(view.rows()[0]?.dataset.mid, "m0");
+    await view.newer(); assert.equal(view.rows()[0]?.dataset.mid, "m50");
     await view.render({hasEarlierMessages:true});
-    const control = await view.jump("oldest",true); await view.flush();
+    await view.older();
     assert.equal(view.rows()[0]?.dataset.mid,"m0"); assert.equal(view.rows().at(-1)?.dataset.mid,"m99");
-    assert.equal(view.viewport().scrollTop,0); assert.equal(view.dom.window.document.activeElement,control,"No message or composer steals keyboard focus");
-    assert.deepEqual(view.calls,[],"Oldest loaded does not fetch the rest of server history");
-    await view.newer(); assert.equal(view.rows()[0]?.dataset.mid,"m50");
-    await view.older(); assert.equal(view.rows()[0]?.dataset.mid,"m0");
     assert.deepEqual(view.calls,["load"],"normal Older retains its existing bounded server-page behavior");
-    await view.jump("newest",true); await view.flush();
+    await view.scroll(200);
+    assert.equal(view.jumpButton()?.parentElement?.parentElement, view.viewport());
+    assert.equal(view.jumpButton()?.getAttribute("aria-label"), t("jumpToBottom"));
+    assert.equal(view.container.querySelectorAll(".classic-jump-to-bottom button").length, 1);
+    await view.jump(true); await view.flush();
     assert.equal(view.rows().at(-1)?.dataset.mid,"m999"); assert.ok(view.rows().length<=100);
     assert.equal(view.viewport().scrollTop,view.viewport().scrollHeight-view.viewport().clientHeight);
+    assert.equal(view.jumpButton(), null);
+    assert.equal(view.dom.window.document.activeElement, view.container.querySelector(".play-message-scroll"));
     await view.render({messages:[...original,...messages(100,1000)],isStreaming:true,streamingContent:"Live newest reply"});
     assert.equal(view.rows().at(-1)?.dataset.mid,"m1099"); assert.ok(view.container.textContent?.includes("Live newest reply"));
-    await view.jump("oldest");
+    await view.scroll(100);
     await view.render({messages:[...view.api().messages,...messages(5,1100)],streamingContent:"Later live reply"});
-    assert.equal(view.rows()[0]?.dataset.mid,"m0"); assert.equal(view.rows().at(-1)?.dataset.mid,"m99");
+    assert.equal(view.rows().at(-1)?.dataset.mid,"m1099");
+    assert.ok(view.jumpButton());
     assert.ok(!view.container.textContent?.includes("Later live reply"));
-    assert.deepEqual(original.map(row=>row.id),ids); assert.equal(original.length,1000); assert.deepEqual(view.calls,["load"],"jumps never add server requests");
+    assert.deepEqual(original.map(row=>row.id),ids); assert.equal(original.length,1000); assert.deepEqual(view.calls,["load"],"the bottom jump does not request a server page");
   } finally { await view.close(); }
 });
 
-test("loaded jumps are honest for partial/empty history and cannot unmount an edit or saving draft", async () => {
+test("jump to bottom stays hidden when already there and cannot unmount an editing or saving draft", async () => {
   const empty = await setup(0);
-  try { assert.equal(empty.container.querySelector('[data-history-jump]'),null); } finally { await empty.close(); }
+  try { assert.equal(empty.jumpButton(), null); } finally { await empty.close(); }
   const view = await setup(20);
   try {
     await view.render({hasEarlierMessages:true});
-    const oldest = await view.jump("oldest"); await view.flush();
-    assert.match(oldest.textContent!,/loaded/i); assert.equal(view.rows().length,20); assert.deepEqual(view.calls,[]);
+    await view.scroll(view.viewport().scrollHeight - view.viewport().clientHeight);
+    assert.equal(view.jumpButton(), null);
+    await view.scroll(200);
+    assert.ok(view.jumpButton());
+    assert.equal(view.rows().length, 20); assert.deepEqual(view.calls, []);
     const row = view.rows()[0]!;
     await act(async()=>row.querySelector<HTMLButtonElement>('button[title="Edit"]')!.click());
-    assert.ok(view.container.querySelector<HTMLButtonElement>('[data-history-jump="newest"]')!.disabled);
-    await view.jump("newest"); assert.equal(view.rows()[0],row); assert.ok(row.querySelector("textarea"));
+    assert.ok(view.jumpButton()?.disabled);
+    await view.jump(); assert.equal(view.rows()[0],row); assert.ok(row.querySelector("textarea"));
     let finish: (value:boolean)=>void = ()=>{}, saveStarted = false;
     await view.render({editMessage:()=>new Promise<boolean>(resolve=>{saveStarted=true;finish=resolve;})});
     await act(async()=>row.querySelector<HTMLTextAreaElement>("textarea")!.dispatchEvent(new view.dom.window.KeyboardEvent("keydown",{bubbles:true,key:"Enter",ctrlKey:true})));
     assert.equal(saveStarted,true); assert.ok(row.querySelector<HTMLTextAreaElement>("textarea")!.disabled);
-    assert.ok(view.container.querySelector<HTMLButtonElement>('[data-history-jump="oldest"]')!.disabled);
+    assert.ok(view.jumpButton()?.disabled);
     await act(async()=>finish(true));
     await view.render({isLoadingEarlier:true});
-    assert.ok(view.container.querySelector<HTMLButtonElement>('[data-history-jump="newest"]')!.disabled);
-    await view.render({isLoadingEarlier:false});
-    await view.render({messages:messages(5)}); await view.jump("newest"); assert.equal(view.rows().at(-1)?.dataset.mid,"m4");
-    await view.render({sessionId:"different",messages:messages(1000)}); assert.equal(view.rows().length,50);
+    assert.ok(view.jumpButton()?.disabled);
+    await view.render({isLoadingEarlier:false, hasEarlierMessages:false, messages:messages(5)});
+    await view.scroll(0); await view.jump(); assert.equal(view.rows().at(-1)?.dataset.mid,"m4");
+    await view.render({sessionId:"different",messages:messages(1000)}); assert.equal(view.rows().length,50); assert.equal(view.jumpButton(),null);
   } finally { await view.close(); }
 });
 
-test("keyboard loaded-history jumps cancel resume and cannot be overwritten by a late checkpoint", async () => {
+test("a keyboard jump to bottom cannot be overwritten by a late reading checkpoint", async () => {
   const view = await setup();
   try {
     const {restoreTranscriptPosition} = await import("../../../sandbox/chat/transcript-position");
     const position = {version:1 as const,sessionId:"fixture",mode:"reading" as const,anchorId:"m100",offset:-20,top:4000,expanded:true,loadedCount:1000};
     await act(async()=>restoreTranscriptPosition(position)); await view.flush();
     assert.ok(view.rows().some(row=>row.dataset.mid==="m100"));
-    await view.jump("newest",true);
+    await view.scroll(150);
+    await view.jump(true);
     await act(async()=>restoreTranscriptPosition(position)); await view.flush();
     assert.equal(view.rows().at(-1)?.dataset.mid,"m999");
     assert.equal(view.viewport().scrollTop,view.viewport().scrollHeight-view.viewport().clientHeight);
-    await view.jump("oldest",true);
-    await act(async()=>restoreTranscriptPosition({...position,anchorId:"m800"})); await view.flush();
-    assert.equal(view.rows()[0]?.dataset.mid,"m0"); assert.equal(view.viewport().scrollTop,0);
-    await view.render({messages:messages(200)}); assert.equal(view.rows()[0]?.dataset.mid,"m0");
+    assert.equal(view.jumpButton(), null);
     assert.ok(view.rows().length<=100); assert.deepEqual(view.calls,[]);
   } finally { await view.close(); }
   const reopened = await setup();
   try { assert.equal(reopened.rows().length,50,"an ignored stale checkpoint is not queued for the next mount"); } finally { await reopened.close(); }
 });
 
-test("explicit Newest follows content growth despite the prior scroll guard, until the reader moves away", async () => {
+test("explicit jump follows content growth despite the prior scroll guard, until the reader moves away", async () => {
   const view = await setup();
   try {
-    await act(async()=>view.viewport().dispatchEvent(new view.dom.window.WheelEvent("wheel",{bubbles:true,deltaY:-20})));
-    view.viewport().scrollTop = 200;
-    await act(async()=>view.viewport().dispatchEvent(new view.dom.window.Event("scroll",{bubbles:true})));
+    await view.scroll(200);
     let guardBlocked = 0;
     Object.defineProperty(view.viewport(),"scrollTo",{configurable:true,value:()=>{guardBlocked++;}});
-    await view.jump("newest"); await view.flush();
+    await view.jump(); await view.flush();
     const next = {...messages(1,1000)[0]!,role:"user" as const};
     await view.render({messages:[...view.api().messages,next],isStreaming:true,streamingContent:"A growing reply"});
     assert.ok(guardBlocked>0,"the ordinary programmatic scroll path remains guarded");

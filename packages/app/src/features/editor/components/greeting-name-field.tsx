@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { WorldEntry } from "@yumina/engine";
 import { DebouncedInput } from "./debounced-field";
 
-export function GreetingNameField({ greeting, onCommit, action }: { action?: ReactNode; greeting: WorldEntry; onCommit: (name: string) => void }) {
+export function GreetingNameField({ greeting, onCommit, action, readOnly }: {
+  action?: ReactNode;
+  greeting: WorldEntry;
+  onCommit: (name: string) => void;
+  readOnly?: boolean;
+}) {
   const { t } = useTranslation("editor");
   const id = useId();
   return <div className="space-y-1.5">
@@ -12,6 +17,7 @@ export function GreetingNameField({ greeting, onCommit, action }: { action?: Rea
       <DebouncedInput
       id={id}
       value={greeting.name}
+      readOnly={readOnly}
       syncKey={greeting.id}
       onCommit={onCommit}
       maxLength={50}

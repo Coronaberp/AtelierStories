@@ -1,14 +1,16 @@
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { ModalHeader, ModalSurface } from "@/components/ui/modal-surface";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { Compass, UserCircle, Plus, Library, ChevronRight, X, Clock3, Shield, LayoutList, MessageSquare, Download, RotateCw } from "lucide-react";
+import { Compass, UserCircle, Plus, Library, Settings, ChevronRight, X, Clock3, Shield, LayoutList, MessageSquare, Download, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SidebarNavItem } from "./sidebar-nav-item";
+import { MobileTabBar } from "./mobile-tab-bar";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { useUiStore } from "@/stores/ui";
 import { useWorldsStore } from "@/stores/worlds";
-import { useUserProfileStore } from "@/stores/user-profile";
+import { getAccountIdentity, useUserProfileStore } from "@/stores/user-profile";
 import { useCreditStore } from "@/edition/slots.state";
 import { useEdition, useIsLocalEdition } from "@/edition/edition";
 import { HOSTED_ROUTES } from "@/edition/routes";
@@ -18,6 +20,7 @@ import { useLibrarySearchStore } from "@/stores/library-search";
 import { isIOS } from "@/hooks/use-touch-device";
 import { feedback } from "@/lib/feedback";
 import { useTranslation } from "react-i18next";
+import { getAvatarInitials } from "@/lib/avatar-initials";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -40,16 +43,17 @@ const navItems: {
   { to: "/app/profile", labelKey: "nav.profile", icon: UserCircle, gate: "profile" },
 ];
 
-export function Sidebar() {
+export function Sidebar({ showMobileTabBar }: { showMobileTabBar: boolean }) {
   const location = useLocation();
   const router = useRouter();
-  const { isAuthenticated, requireAuth } = useAuthGuard();
+  const { isAuthenticated, requireAuth, session } = useAuthGuard();
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen);
   const closeMobileNav = useUiStore((s) => s.closeMobileNav);
   const recentPlayedWorlds = useUiStore((s) => s.recentPlayedWorlds);
   const removeRecentPlayedWorld = useUiStore((s) => s.removeRecentPlayedWorld);
   const worlds = useWorldsStore((s) => s.worlds);
   const profile = useUserProfileStore((s) => s.profile);
+  const account = getAccountIdentity(profile, session?.user);
   const plan = useCreditStore((s) => s.plan);
   const balance = useCreditStore((s) => s.balance);
   const { features } = useEdition();
@@ -61,12 +65,7 @@ export function Sidebar() {
   };
   const visibleNavItems = navItems.filter((item) => item.gate === null || navGates[item.gate]);
   const requestLibraryDefaultView = useLibrarySearchStore((s) => s.requestDefaultView);
-  const isAdmin = profile?.role === "admin";
-  const showsYuminaBrandMark =
-    !isAuthenticated ||
-    !profile?.image ||
-    profile.name.trim().toLowerCase() === "yumina" ||
-    /(?:^|\/)logo\.png(?:[?#]|$)/i.test(profile.image);
+  const isAdmin = profile?.id === account?.id && profile?.role === "admin";
   const { t, i18n } = useTranslation();
   const compactBalance = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, {
     notation: "compact",
@@ -79,7 +78,7 @@ export function Sidebar() {
   const mobileNavReturnFocusRef = useRef<HTMLElement | null>(null);
   const mobileNavShouldRestoreFocusRef = useRef(true);
   const wasMobileNavOpenRef = useRef(false);
-  const isPlayPage = location.pathname.startsWith("/app/chat/") || location.pathname.startsWith("/app/preview/");
+  const openMobileNav = useUiStore((s) => s.openMobileNav);
   const isStandalone =
     typeof window !== "undefined" &&
     (window.matchMedia("(display-mode: standalone)").matches ||
@@ -335,8 +334,17 @@ export function Sidebar() {
         </aside>
       </div>
 
-      {!isPlayPage && (
+      {showMobileTabBar && (
         <>
+          <MobileTabBar
+            pathname={location.pathname}
+            showsProfile={showsProfile}
+            profileRequiresSignIn={!isAuthenticated}
+            onSignIn={() => requireAuth("save worlds to your library")}
+            onLibrary={requestLibraryDefaultView}
+            onMore={openMobileNav}
+            moreOpen={mobileNavOpen}
+          />
           <button
             type="button"
             aria-hidden="true"
@@ -351,44 +359,18 @@ export function Sidebar() {
           <ModalSurface asChild data-modal-sheet=""><aside
             ref={mobileNavDrawerRef}
             className={cn(
-              "mobile-nav-drawer md:hidden",
+              "mobile-nav-drawer mobile-more-sheet md:hidden",
               mobileNavOpen ? "mobile-nav-drawer--open" : "mobile-nav-drawer--closed"
             )}
             aria-hidden={!mobileNavOpen}
-            aria-label={t("mobile.browse")}
+            id="mobile-more-sheet"
+            aria-labelledby="mobile-more-title"
             aria-modal="true"
             inert={!mobileNavOpen}
             role="dialog"
           >
             <ModalHeader asChild><div className="mobile-nav-drawer__header">
-              <div className="mobile-nav-drawer__identity">
-                {showsYuminaBrandMark ? (
-                  <img
-                    src={isAuthenticated && profile?.image ? profile.image : "/atelierstories-mark.svg"}
-                    alt="AtelierStories"
-                    className="mobile-nav-drawer__brand-logo"
-                  />
-                ) : (
-                  <div className="mobile-nav-drawer__avatar">
-                    <img src={profile!.image!} alt="" />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="mobile-nav-drawer__identity-name">
-                    {isAuthenticated ? profile?.name ?? t("nav.profile") : t("mobile.menu")}
-                  </p>
-                  {isAuthenticated && features.billing ? (
-                    <p className="mobile-nav-drawer__identity-meta">
-                      <span className="truncate">{plan ? t(`planName.${plan}` as never) : t("planName.free")}</span>
-                      <span aria-hidden="true">·</span>
-                      <MushroomIcon className="h-3 w-3 text-gold/70" />
-                      <span className="tabular-nums">{compactBalance}</span>
-                    </p>
-                  ) : (
-                    <p className="mobile-nav-drawer__identity-meta">AtelierStories</p>
-                  )}
-                </div>
-              </div>
+              <h2 id="mobile-more-title">{t("nav.more")}</h2>
               <button
                 ref={mobileNavCloseButtonRef}
                 type="button"
@@ -399,10 +381,28 @@ export function Sidebar() {
                 <X className="h-4 w-4" />
               </button>
             </div></ModalHeader>
+            {account && (
+              <div className="mobile-nav-drawer__identity">
+                <Avatar className="mobile-nav-drawer__avatar">
+                  <AvatarImage src={account.image ?? undefined} alt="" className="object-cover" unoptimized />
+                  <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
+                    {getAvatarInitials(account.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="mobile-nav-drawer__identity-name">{account.name}</p>
+                  {isAuthenticated && features.billing && (
+                    <p className="mobile-nav-drawer__identity-meta">
+                      <span className="truncate">{plan ? t(`planName.${plan}` as never) : t("planName.free")}</span>
+                      <span aria-hidden="true">·</span>
+                      <MushroomIcon className="h-3 w-3 text-gold/70" />
+                      <span className="tabular-nums">{compactBalance}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
-            <div className="mobile-nav-drawer__welcome">
-              <span>{t("mobile.browse")}</span>
-            </div>
             <nav
               className="mobile-nav-drawer__list"
               aria-label={t("mobile.browse")}
@@ -415,35 +415,20 @@ export function Sidebar() {
             >
               <button
                 type="button"
-                onClick={() => router.navigate({ to: "/app/worlds/create" })}
-                className={cn(
-                  "mobile-nav-drawer__item mobile-nav-drawer__item--create",
-                  location.pathname.startsWith("/app/worlds/create") && "mobile-nav-drawer__item--active"
-                )}
+                onClick={() => useUiStore.getState().openSessionManager()}
+                className="mobile-nav-drawer__item"
               >
-                <span className="mobile-nav-drawer__item-icon">
-                  <Plus className="h-4.5 w-4.5" />
-                </span>
-                <span className="mobile-nav-drawer__item-copy">
-                  <span className="mobile-nav-drawer__item-label">{t("nav.create")}</span>
-                </span>
+                <span className="mobile-nav-drawer__item-icon"><LayoutList /></span>
+                <span className="mobile-nav-drawer__item-label">{t("mobile.manageSessions")}</span>
                 <ChevronRight className="mobile-nav-drawer__item-arrow" />
               </button>
-
               <button
                 type="button"
-                onClick={() => router.navigate({ to: HOSTED_ROUTES.hub })}
-                className={cn(
-                  "mobile-nav-drawer__item",
-                  location.pathname.startsWith("/app/hub") && "mobile-nav-drawer__item--active"
-                )}
+                onClick={() => router.navigate({ to: "/app/settings" })}
+                className={cn("mobile-nav-drawer__item", location.pathname.startsWith("/app/settings") && "mobile-nav-drawer__item--active")}
               >
-                <span className="mobile-nav-drawer__item-icon">
-                  <Compass className="h-4.5 w-4.5" />
-                </span>
-                <span className="mobile-nav-drawer__item-copy">
-                  <span className="mobile-nav-drawer__item-label">{t("nav.discover")}</span>
-                </span>
+                <span className="mobile-nav-drawer__item-icon"><Settings /></span>
+                <span className="mobile-nav-drawer__item-label">{t("nav.settings")}</span>
                 <ChevronRight className="mobile-nav-drawer__item-arrow" />
               </button>
 
@@ -461,58 +446,6 @@ export function Sidebar() {
                 </span>
                 <span className="mobile-nav-drawer__item-copy">
                   <span className="mobile-nav-drawer__item-label">{t("nav.community")}</span>
-                </span>
-                <ChevronRight className="mobile-nav-drawer__item-arrow" />
-              </button>
-              )}
-
-              <button
-                type="button"
-                onClick={navigateToLibraryDefault}
-                className={cn(
-                  "mobile-nav-drawer__item",
-                  location.pathname.startsWith("/app/library") && "mobile-nav-drawer__item--active"
-                )}
-              >
-                <span className="mobile-nav-drawer__item-icon">
-                  <Library className="h-4.5 w-4.5" />
-                </span>
-                <span className="mobile-nav-drawer__item-copy">
-                  <span className="mobile-nav-drawer__item-label">{t("nav.library")}</span>
-                </span>
-                <ChevronRight className="mobile-nav-drawer__item-arrow" />
-              </button>
-
-              {showsProfile && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (isAuthenticated) {
-                    router.navigate({ to: "/app/profile" });
-                    return;
-                  }
-                  mobileNavShouldRestoreFocusRef.current = false;
-                  closeMobileNav();
-                  window.requestAnimationFrame(() => {
-                    const visibleNavTrigger = Array.from(
-                      document.querySelectorAll<HTMLElement>(
-                        '[data-mobile-nav-trigger], [aria-label="Open navigation"]'
-                      )
-                    ).find((target) => target.getClientRects().length > 0);
-                    visibleNavTrigger?.focus();
-                    requireAuth("save worlds to your library");
-                  });
-                }}
-                className={cn(
-                  "mobile-nav-drawer__item",
-                  location.pathname.startsWith("/app/profile") && "mobile-nav-drawer__item--active"
-                )}
-              >
-                <span className="mobile-nav-drawer__item-icon">
-                  <UserCircle className="h-4.5 w-4.5" />
-                </span>
-                <span className="mobile-nav-drawer__item-copy">
-                  <span className="mobile-nav-drawer__item-label">{t("nav.profile")}</span>
                 </span>
                 <ChevronRight className="mobile-nav-drawer__item-arrow" />
               </button>
@@ -614,17 +547,6 @@ export function Sidebar() {
             </div>
 
             <div className="mobile-nav-drawer__utilities">
-              <button
-                type="button"
-                onClick={() => {
-                  closeMobileNav();
-                  useUiStore.getState().openSessionManager();
-                }}
-                className="mobile-nav-drawer__utility"
-              >
-                <LayoutList className="h-4 w-4" />
-                <span>{t("mobile.manageSessions")}</span>
-              </button>
               {!isStandalone && (
                 <button type="button" onClick={handleInstallApp} className="mobile-nav-drawer__utility">
                   <Download className="h-4 w-4" />

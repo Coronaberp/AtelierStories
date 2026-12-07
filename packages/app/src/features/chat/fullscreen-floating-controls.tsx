@@ -1,4 +1,5 @@
-import { ArrowLeft, Brain, Cpu, Maximize, MoreHorizontal, ShieldCheck } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
+import { Brain, Cpu, Maximize, MoreHorizontal, ShieldCheck } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,15 +46,12 @@ export function FullscreenFloatingControls({
 }: FullscreenFloatingControlsProps) {
   return (
     <>
-      <button
+      <BackButton
+        className="h-11 w-11"
         onPointerDown={onInteractionStart}
         onClick={onBack}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.035] text-muted-foreground transition-all hover:-translate-y-px hover:bg-gold/[0.10] hover:text-action-primary-hover"
         title={backLabel}
-        aria-label={backLabel}
-      >
-        <ArrowLeft className="h-[18px] w-[18px]" />
-      </button>
+        aria-label={backLabel} />
       {showActions && (
         <>
           <DropdownMenu onOpenChange={onMenuOpenChange}>

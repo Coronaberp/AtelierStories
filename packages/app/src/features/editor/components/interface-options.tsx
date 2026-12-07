@@ -9,7 +9,7 @@ import { VnTextDefaults } from "./vn-text-defaults";
 export function InterfaceOptions() {
   const { t } = useTranslation("editor");
   const root = useEditorStore(state => state.worldDraft.rootComponent);
-  const readOnly = useEditorStore(state => state.readOnlyInspect || state.guestMode);
+  const readOnly = useEditorStore(state => state.readOnlyInspect || state.editingLocked || state.guestMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const selected = root ? interfaceKey(root) : "classic";

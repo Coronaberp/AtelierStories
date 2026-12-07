@@ -1,5 +1,6 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { WorldChange, WorldDiff } from "@yumina/engine";
 import type { WorldVersion } from "@yumina/shared";
@@ -90,9 +91,9 @@ export function VersionComparison({ worldId, version, versions, onSelect, onBack
           else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
         }}>
         <header className="shrink-0 border-b border-border p-4 sm:px-6">
-          <button onClick={onBack} className="mb-3 flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" />{t("versionHistory.compare.back")}
-          </button>
+          <BackButton onClick={onBack} className="mb-3">
+            {t("versionHistory.compare.back")}
+          </BackButton>
           <h3 className="text-lg font-semibold">{t("versionHistory.compare.title")}</h3>
           <p id="version-comparison-scope" className="mt-1 text-xs text-muted-foreground">{t("versionHistory.compare.scope")}</p>
           <label className="mt-3 block text-xs font-medium text-muted-foreground">

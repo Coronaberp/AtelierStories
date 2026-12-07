@@ -1,6 +1,8 @@
 import { CardFormatTitle } from "../../src/components/card-format-title";
 import { HoldToConfirm } from "../../src/components/ui/hold-to-confirm";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { ArrowDown } from "lucide-react";
 import { useYumina } from "../sandbox-context";
 import "./classic-chat.css";
 import { MessageBubble } from "./message-bubble";
@@ -20,7 +22,7 @@ import { trackTranscriptPosition } from "./transcript-position";
 import { restoreTranscriptHistory } from "./restore-transcript-history";
 import { isScrollIntent } from "./scroll-intent";
 
-import { chatHistoryRange, chatHistoryAround, selectChatHistory, shiftChatHistory, jumpChatHistory, MAX_CHAT_ROWS, type ChatHistoryWindow, type ChatHistoryEdge } from "./chat-history-window";
+import { chatHistoryRange, chatHistoryAround, selectChatHistory, shiftChatHistory, jumpChatHistory, MAX_CHAT_ROWS, type ChatHistoryWindow } from "./chat-history-window";
 
 // The sandbox scroll guard (component-host.tsx) patches Element.prototype's
 // scrollTop setter to NO-OP programmatic scrolls once the user has scrolled a
@@ -191,6 +193,7 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
   const isOpeningPreview = api.readOnly && api.openingPreview;
   const openingMessageId = isOpeningPreview ? messages[0]?.id : undefined;
   const canSendMessage = api.capabilities?.canSendMessage !== false && !isGuestPreview;
+  const canJumpToBottom = hasMessageHistory && !isOpeningPreview;
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -217,7 +220,8 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
   const historyLoadInFlightRef = useRef(false);
   const historyLoadRequestTokenRef = useRef(0);
   const earlierAnchorRef = useRef<{ element: HTMLElement; firstId: string; offset: number } | null>(null);
-  const historyJumpRef = useRef<{ element: HTMLElement; edge: ChatHistoryEdge; sessionId: string } | null>(null);
+  const bottomJumpRef = useRef<{ element: HTMLElement; sessionId: string } | null>(null);
+  const [jumpViewport, setJumpViewport] = useState<HTMLElement | null>(null);
   const suppressHistoryAutoLoadRef = useRef(false);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState("");
@@ -225,6 +229,7 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
   const savingEditRef = useRef<string | null>(null);
   const [historyWindow, setHistoryWindow] = useState<ChatHistoryWindow | null>(null);
   const range = useMemo(() => chatHistoryRange(messages, historyWindow), [messages, historyWindow]);
+  const hasNewerLoadedMessages = range.end < messages.length;
   const activeMessages = useMemo(() => messages.slice(range.start, range.end), [messages, range.start, range.end]);
   const pendingOlderWindowRef = useRef<{ sessionId: string; firstId: string } | null>(null);
   const [historyLoadRequested, setHistoryLoadRequested] = useState(false);
@@ -256,7 +261,8 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
     historyAutoFillRequestKeyRef.current = null;
     historyLoadInFlightRef.current = false;
     earlierAnchorRef.current = null;
-    historyJumpRef.current = null; suppressHistoryAutoLoadRef.current = false;
+    bottomJumpRef.current = null; suppressHistoryAutoLoadRef.current = false;
+    setJumpViewport(null);
     setHistoryWindow(null);
     pendingOlderWindowRef.current = null;
     laterArmedRef.current = false;
@@ -442,11 +448,11 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
     }
   }, [messages, range, api.sessionId, api.hasEarlierMessages, api.isLoadingEarlier, api.loadEarlierMessages, captureHistoryAnchor, editingMessageId]);
   useLayoutEffect(() => {
-    const jump = historyJumpRef.current;
+    const jump = bottomJumpRef.current;
     if (jump) {
-      historyJumpRef.current = null;
+      bottomJumpRef.current = null;
       if (jump.sessionId === api.sessionId && jump.element.isConnected) {
-        setScrollTopRaw(jump.element,jump.edge === "oldest" ? 0 : Math.max(0,jump.element.scrollHeight-jump.element.clientHeight));
+        setScrollTopRaw(jump.element, Math.max(0, jump.element.scrollHeight - jump.element.clientHeight));
       }
       return;
     }
@@ -482,10 +488,10 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
   }, [messages, range, editingMessageId, captureHistoryAnchor]);
   revealLaterRef.current = handleShowNewer;
 
-  const handleHistoryJump = useCallback((edge: ChatHistoryEdge) => {
+  const jumpToBottom = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
     if (!messages.length || editingMessageId || savingEditRef.current || historyLoadInFlightRef.current || api.isLoadingEarlier) return;
     const element = historySentinelRef.current
-      ? findHistoryScrollContainer(historySentinelRef.current,scrollContainerRef.current) : scrollContainerRef.current;
+      ? findHistoryScrollContainer(historySentinelRef.current, scrollContainerRef.current) : scrollContainerRef.current;
     if (!element) return;
     resumePositionRef.current?.userNavigated();
     releaseInitialAnchorRef.current?.(); releaseInitialAnchorRef.current = null;
@@ -493,15 +499,18 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
     readerMovingUntil.current = 0; freshReaderInput.current = false;
     laterArmedRef.current = false; historyAutoLoadArmedRef.current = false;
     historyIntersectionSeenAwayRef.current = false;
-    // "Loaded" is a scope promise, including when the first loaded page is
-    // shorter than its viewport. Only subsequent reader input may auto-page.
+    // A jump changes the visible window without requesting an older page.
     suppressHistoryAutoLoadRef.current = true;
-    historyJumpRef.current = {element,edge,sessionId:api.sessionId};
-    userScrolledUp.current = edge !== "newest";
-    setHistoryWindow(jumpChatHistory(messages,edge));
-  },[messages,editingMessageId,api.isLoadingEarlier,api.sessionId]);
+    bottomJumpRef.current = { element, sessionId: api.sessionId };
+    userScrolledUp.current = false;
+    if (element.ownerDocument.activeElement === event.currentTarget) {
+      scrollContainerRef.current?.focus({ preventScroll: true });
+    }
+    setJumpViewport(null);
+    setHistoryWindow(jumpChatHistory(messages, "newest"));
+  }, [messages, editingMessageId, api.isLoadingEarlier, api.sessionId]);
 
-  // Explicit Newest / physical-bottom intent may resume built-in following
+  // Jump-to-bottom / physical-bottom intent may resume built-in following
   // without clearing the sandbox's broader custom-interface scroll guard.
   useLayoutEffect(() => {
     const list = scrollContainerRef.current, view = list?.ownerDocument.defaultView;
@@ -584,6 +593,41 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
   }, [maybeRequestEarlierHistory, handleShowNewer, messages, range, historyWindow, editingMessageId]);
   viewportScrollRef.current = handleViewportScroll;
   const handleScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => handleViewportScroll(event.currentTarget), [handleViewportScroll]);
+
+  useEffect(() => {
+    const list = scrollContainerRef.current;
+    const doc = list?.ownerDocument;
+    const view = doc?.defaultView;
+    if (!canJumpToBottom || !list || !doc || !view) return;
+    const viewport = () => historySentinelRef.current
+      ? findHistoryScrollContainer(historySentinelRef.current, list) ?? list : list;
+    let frame: number | null = null;
+    const schedule = () => {
+      if (frame !== null) return;
+      frame = view.requestAnimationFrame(() => {
+        frame = null;
+        const el = viewport();
+        const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+        setJumpViewport(hasNewerLoadedMessages || distance >= AT_BOTTOM_THRESHOLD_PX ? el : null);
+      });
+    };
+    const onScroll = (event: Event) => {
+      if (event.target === viewport()) schedule();
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    observer?.observe(viewport());
+    if (list.firstElementChild) observer?.observe(list.firstElementChild);
+    doc.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    view.addEventListener("resize", schedule);
+    // Measure after initial alignment, including a restored reading position.
+    schedule();
+    return () => {
+      if (frame !== null) view.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      doc.removeEventListener("scroll", onScroll, true);
+      view.removeEventListener("resize", schedule);
+    };
+  }, [canJumpToBottom, hasNewerLoadedMessages]);
 
   useEffect(() => {
     if (!hasMessageHistory) return;
@@ -756,17 +800,9 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
       onScroll={handleScroll}
       className="play-message-scroll flex-1 min-h-0 overflow-y-auto"
       data-classic-opening-preview={isOpeningPreview || undefined}
+      tabIndex={canJumpToBottom ? -1 : undefined}
     >
       <div className="play-message-stack">
-        {hasMessageHistory && <div role="group" aria-label={t("loadedHistory")}
-          className="play-history-jumps sticky top-0 z-10 flex flex-wrap justify-end gap-1 bg-background/95 px-2 py-1">
-          {(["oldest","newest"] as const).map(edge => <button key={edge} type="button" data-history-jump={edge}
-            disabled={!!editingMessageId || !!savingEditId || isEarlierHistoryLoading}
-            onClick={() => handleHistoryJump(edge)}
-            className="min-h-10 rounded px-3 py-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
-            {t(edge === "oldest" ? "oldestLoaded" : "newestLoaded")}
-          </button>)}
-        </div>}
         <div
           ref={historySentinelRef}
           data-history-sentinel="true"
@@ -890,6 +926,20 @@ function ChatTranscript({ rendererComponent }: MessageListProps) {
         <div id="classic-chat-choices">{openingChoices}</div><div ref={bottomRef} className="h-4" />
       </div>
     </div>
+    {canJumpToBottom && jumpViewport && createPortal(
+      <div className="classic-jump-to-bottom">
+        <button
+          type="button"
+          aria-label={t("jumpToBottom")}
+          title={t("jumpToBottom")}
+          disabled={!!editingMessageId || !!savingEditId || isEarlierHistoryLoading}
+          onClick={jumpToBottom}
+        >
+          <ArrowDown size={19} aria-hidden="true" />
+        </button>
+      </div>,
+      jumpViewport,
+    )}
     {selecting && <div className="classic-bulk-toolbar" role="group" aria-label="Bulk delete messages">
       <span className="classic-bulk-count" aria-live="polite">{selected.length ? `${selected.length} selected` : "Select messages"}</span>
       <button type="button" disabled={deleting} onClick={cancelSelection}>Cancel</button>

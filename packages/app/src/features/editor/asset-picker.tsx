@@ -21,6 +21,7 @@ import { useUserAssetStore, type UserAsset } from "@/stores/user-assets";
 import { getUploadMetadata } from "@/lib/asset-upload";
 import { cardImageUrl, fallbackToOriginalOnError } from "@/lib/asset-url";
 import { feedback } from "@/lib/feedback";
+import { useLockedEditorFields } from "./components/locked-editor-fields";
 
 interface AssetPickerProps {
   worldId: string;
@@ -39,7 +40,12 @@ const TYPE_ICONS: Record<string, typeof ImageIcon> = {
 
 const apiBase = import.meta.env.VITE_API_URL || "";
 
-export function AssetPicker({ worldId, filterType, onSelect, onClose }: AssetPickerProps) {
+export function AssetPicker(props: AssetPickerProps) {
+  const locked = useLockedEditorFields();
+  return locked ? null : <EditableAssetPicker {...props} />;
+}
+
+function EditableAssetPicker({ worldId, filterType, onSelect, onClose }: AssetPickerProps) {
   const { t } = useTranslation("editor");
   const { data: session } = useSession();
   const scope = JSON.stringify([session?.user.id, worldId]);

@@ -1,6 +1,7 @@
+import { BackButton } from "@/components/ui/back-button";
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
-import { ArrowLeft, ArrowUp, ArrowDown, BookOpen, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, BookOpen, Plus, Trash2 } from "lucide-react";
 import { chapterSchema, chapterIssues, type StoryChapter, type WorldDefinition } from "@yumina/engine";
 import { useEditorStore } from "@/stores/editor";
 import { useTranslation } from "react-i18next";
@@ -101,7 +102,7 @@ export function ChaptersSection({ compact = false, initialId, storyBeat = false 
   );
   const details = selected && (
     <div key={selected.id} role={compact ? "tabpanel" : undefined} id={`${tabsId}-details-${selected.id}`} aria-labelledby={compact ? `${tabsId}-tab-${selected.id}` : undefined} className="min-w-0 space-y-6">
-      {!compact && !storyBeat && <button type="button" onClick={() => setSelectedId(null)} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground @[640px]:hidden"><ArrowLeft size={16} />All chapters</button>}
+      {!compact && !storyBeat && <BackButton type="button" onClick={() => setSelectedId(null)} className="@[640px]:hidden">All chapters</BackButton>}
       {(!storyBeat || chapters.length > 1) && <div className="flex flex-wrap items-center justify-between gap-3">
         {!storyBeat && <h2 className="text-xl font-bold text-foreground">Edit chapter</h2>}
         <div className="flex flex-wrap items-center gap-2">
