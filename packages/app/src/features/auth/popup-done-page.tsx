@@ -1,3 +1,4 @@
+import { BackGlyph } from "@/components/ui/back-button";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Loader2 } from "lucide-react";
@@ -36,7 +37,7 @@ export function PopupDonePage() {
   }, [error]);
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-background px-6 text-center text-white">
+    <div className="fixed inset-0 flex items-center justify-center bg-background bg-[linear-gradient(rgb(20_19_18_/_70%),rgb(20_19_18_/_75%)),url(/atelier/anime-landscape-banner-v2.webp)] bg-cover bg-center px-6 text-center text-white">
       <div className="max-w-xs space-y-3">
         {standalone ? (
           <CheckCircle2 className="mx-auto size-8 text-emerald-400" aria-hidden="true" />
@@ -50,8 +51,8 @@ export function PopupDonePage() {
           <a
             href="/krew"
             target="_top"
-            className="inline-flex min-h-10 items-center justify-center rounded-md bg-white px-4 text-sm font-medium text-black"
-          >
+            className="site-back"
+          ><BackGlyph />
             {t("krew.signIn.backToGame")}
           </a>
         )}

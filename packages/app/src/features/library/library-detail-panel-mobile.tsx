@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { CardFormatTitle } from "@/components/card-format-title";
 import { useOpenWorldPreview } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
@@ -7,9 +8,7 @@ import { useStoryNavigation } from "@/hooks/use-story-navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Play,
+import { Play,
   Pencil,
   Heart,
   Share2,
@@ -505,15 +504,12 @@ export function LibraryDetailPanelMobile({
           <div className="absolute inset-0 flex items-center justify-center bg-black/55">
             <Lock className="h-12 w-12 text-white/45" aria-hidden="true" />
           </div>
-          <button
+          <BackButton
             type="button"
             onClick={onBack}
             aria-label={tCommon("action.back")}
             title={tCommon("action.back")}
-            className="absolute left-4 top-4 z-20 inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white shadow-lg transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
+            className="absolute left-4 top-4 z-20" />
           </div>
 
           <div className="mx-auto w-full px-4 py-6">
@@ -601,15 +597,12 @@ export function LibraryDetailPanelMobile({
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/55 to-transparent" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent" />
 
-        <button
+        <BackButton
           type="button"
           onClick={onBack}
           aria-label={tCommon("action.back")}
           title={tCommon("action.back")}
-          className="group absolute left-4 top-4 z-20 inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white shadow-lg transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none"
-        >
-          <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden="true" />
-        </button>
+          className="absolute left-4 top-4 z-20" />
 
         {!isProject && (
           <div className="absolute right-4 top-4 z-20">

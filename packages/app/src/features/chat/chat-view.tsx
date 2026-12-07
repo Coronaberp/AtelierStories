@@ -1,5 +1,6 @@
 import { isFirstPartyGamePath } from "@yumina/shared";
 import { GenerationDebugContent } from "./generation-debug-content";
+import { rememberSession } from "@/lib/last-discover-session";
 import { StoryNavigation } from "./chapter-navigation";
 import { useChatTabTitle } from "./chat-tab-title";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
@@ -165,6 +166,10 @@ export function ChatView({
     // Reset app-shell-root scroll — fullscreen iframe requires zero offset
     document.querySelector(".app-shell-root")?.scrollTo(0, 0);
   }, [sessionId, isActive]);
+
+  useEffect(() => {
+    if (isActive && session?.id === sessionId && session.userId) rememberSession(session.userId, sessionId);
+  }, [isActive, sessionId, session?.id, session?.userId]);
 
   useEffect(() => {
     // Stop audio when hidden (navigated away) or switching sessions

@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { ModalHeader } from "../../components/ui/modal-surface";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ModalFrame, ModalPanel } from "@/components/ui/dialog";
@@ -7,7 +8,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
-import { X, Search, Loader2, Clock, Star, Lock, Unlock, Key, Sparkles, Layers, Shuffle, Plus, ArrowLeft, ChevronDown, Info, Check, Globe, Cpu } from "lucide-react";
+import { X, Search, Loader2, Clock, Star, Lock, Unlock, Key, Sparkles, Layers, Shuffle, Plus, ChevronDown, Info, Check, Globe, Cpu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTransientFlag } from "@/hooks/use-transient-flag";
 import {
@@ -513,12 +514,8 @@ function MixConfigView({
       {/* Header */}
       <ModalHeader asChild><div data-vn-dialog-header="" className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={onBack}
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.04] text-white/40 transition-colors hover:bg-white/[0.08] hover:text-white/70"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+          <BackButton
+            onClick={onBack} />
           <div>
             <h2 data-vn-dialog-title="" className="text-sm font-bold text-white">{t("modelMix.title")}</h2>
             <p className="text-[11px] text-white/40">

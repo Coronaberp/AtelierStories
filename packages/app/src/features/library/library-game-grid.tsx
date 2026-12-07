@@ -343,6 +343,7 @@ export function LibraryGameGrid({
           key={li.libraryId}
           item={syntheticItem}
           onClick={() => onSelectItem(syntheticItem)}
+          opensDetail
           status="installed"
           hasUpdate={li.hasUpdate}
           onPlay={() => void startPlay({ id: li.worldId, name: li.worldName, thumbnailUrl: li.worldThumbnailUrl, language: li.worldLanguage, languageGroupId: li.worldLanguageGroupId ?? null })}
@@ -368,6 +369,7 @@ export function LibraryGameGrid({
         key={li.libraryId}
         item={worldItem}
         onClick={() => onSelectItem(worldItem)}
+        opensDetail
         status="installed"
         hasUpdate={li.hasUpdate}
         onEdit={canForkWorld ? () => handleEditClick(worldItem) : undefined}

@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 const css = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 // JSDOM doesn't evaluate viewport media queries; select the actual phone rules.
-const start = css.indexOf("@media (max-width: 767px) {");
+const start = css.lastIndexOf("@media (max-width: 767px) {", css.indexOf(".mobile-nav-backdrop {"));
 const open = css.indexOf("{", start);
 let end = open + 1;
 let depth = 1;
@@ -40,8 +40,8 @@ test("opening and closing the phone menu retains the reading color and scroll lo
         assert.equal(style(element).visibility, opened ? "visible" : "hidden");
         assert.equal(style(element).pointerEvents, opened ? "auto" : "none");
       }
-      assert.equal(style(backdrop).backgroundColor, "rgba(5, 5, 8, 0.62)", "menu still dims the page");
-      assert.equal(style(drawer).backgroundColor, "rgb(17, 17, 20)", "preserve the approved menu surface");
+      assert.equal(style(backdrop).backgroundColor, "rgba(16, 15, 13, 0.62)", "menu still dims the page");
+      assert.equal(style(drawer).background, "var(--color-background)", "the sheet uses the active theme surface");
       assert.equal(style(doc.querySelector('[role="banner"]')!).backgroundColor, "rgba(0, 0, 0, 0)");
       assert.equal(style(doc.documentElement).overflowY, opened ? "hidden" : "auto", "closing must restore document scrolling");
     }

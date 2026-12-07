@@ -1,13 +1,16 @@
 import { CardFormatTitle } from "@/components/card-format-title";
 import { Play, Heart, Trash2, Download, Pencil, Check, Loader2, Lock, Copy, MoreHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import type { WorldItem } from "@/stores/worlds";
 import { CroppedImage } from "@/lib/cover-crop";
+import { openStoryCard } from "@/lib/story-card-article";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
 interface LibraryGameCardProps {
   item: Pick<WorldItem, "id" | "name" | "thumbnailUrl" | "coverCrop" | "editingLocked">;
   onClick: () => void;
+  opensDetail?: boolean;
   status?: "installed" | "draft" | "published" | "cloud" | "update" | "pending_review" | "rejected";
   hasUpdate?: boolean;
   onCopyToProject?: () => void;
@@ -29,11 +32,20 @@ interface LibraryGameCardProps {
   selectable?: boolean;
   selected?: boolean;
   onSelectChange?: (selected: boolean) => void;
+  metadata?: ReactNode;
 }
+
+const PROJECT_STATUS_LABELS: Partial<Record<NonNullable<LibraryGameCardProps["status"]>,
+  "projects.inReviewBadge" | "projects.rejectedBadge"
+>> = {
+  pending_review: "projects.inReviewBadge",
+  rejected: "projects.rejectedBadge",
+};
 
 export function LibraryGameCard({
   item,
   onClick,
+  opensDetail,
   status,
   hasUpdate,
   onPlay,
@@ -54,16 +66,23 @@ export function LibraryGameCard({
   selectable,
   selected,
   onSelectChange,
+  metadata,
 }: LibraryGameCardProps) {
   const { t } = useTranslation("library");
   const isEditingLocked = editingLocked ?? item.editingLocked ?? false;
+  const statusLabelKey = status && PROJECT_STATUS_LABELS[status];
+  const statusLabel = statusLabelKey && t(statusLabelKey);
+  const lockLabel = t("card.locked", { defaultValue: "Locked" });
+  const articleWorldId = opensDetail && !selectable ? item.id : undefined;
   const handleCardClick = (e: React.MouseEvent) => {
     if (selectable) {
       e.stopPropagation();
       onSelectChange?.(!selected);
       return;
     }
-    onClick();
+    const card = e.currentTarget.closest<HTMLElement>("[data-story-card]");
+    if (articleWorldId && card) openStoryCard(card, articleWorldId, onClick);
+    else onClick();
   };
   return (
     <div
@@ -74,7 +93,8 @@ export function LibraryGameCard({
             : "opacity-75 hover:opacity-100 active:opacity-100"
           : "hover:-translate-y-1 active:scale-[0.985]"
       }`}
-      style={{ contentVisibility: "auto", containIntrinsicSize: "0 280px" }}
+      data-selected={selectable && selected ? "true" : undefined}
+      data-story-card={articleWorldId}
       onClick={handleCardClick}
     >
       <div
@@ -86,7 +106,7 @@ export function LibraryGameCard({
             : ""
         }`}
       >
-        <div className="absolute inset-0 overflow-hidden">
+        <div className="library-card-art absolute inset-0 overflow-hidden">
           {item.thumbnailUrl ? (
             <CroppedImage
               // Raw src + width prop for a real 1x/2x srcset (pre-transformed
@@ -113,6 +133,7 @@ export function LibraryGameCard({
           className="library-card-open absolute inset-0 z-[15] rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
           aria-label={item.name}
           aria-pressed={selectable ? !!selected : undefined}
+          data-story-card-trigger={articleWorldId ? "" : undefined}
           onClick={(event) => { event.stopPropagation(); handleCardClick(event); }}
         />
 
@@ -121,16 +142,16 @@ export function LibraryGameCard({
         )}
 
         {isEditingLocked && (
-          <div className="absolute top-10 right-2.5 z-20 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/75 px-2 py-1 text-[10px] font-semibold text-white shadow">
+          <div className="library-card-cover-badge absolute top-10 right-2.5 z-20 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/75 px-2 py-1 text-[10px] font-semibold text-white shadow">
             <Lock size={11} aria-hidden="true" />
-            <span>Locked</span>
+            <span>{lockLabel}</span>
           </div>
         )}
 
         {selectable && selected && (
           <>
-            <div className="pointer-events-none absolute inset-0 z-20 bg-primary/10" />
-            <div className="absolute bottom-2 right-2 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_2px_8px_rgba(0,0,0,0.4)]">
+            <div className="library-card-cover-badge pointer-events-none absolute inset-0 z-20 bg-primary/10" />
+            <div className="library-card-selection-check absolute bottom-2 right-2 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_2px_8px_rgba(0,0,0,0.4)]">
               <Check size={13} strokeWidth={3} />
             </div>
           </>
@@ -139,19 +160,19 @@ export function LibraryGameCard({
         <div className="library-overview-hover-overlay absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
         {status === "update" && (
-          <div className="absolute top-2.5 left-2.5 z-20 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground shadow-[0_0_10px_rgba(201,162,94,0.8)]">
+          <div className="library-card-cover-badge absolute top-2.5 left-2.5 z-20 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground shadow-[0_0_10px_rgba(201,162,94,0.8)]">
             UPDATE
           </div>
         )}
 
         {status === "pending_review" && (
-          <div className="absolute top-2.5 left-2.5 z-20 rounded-full bg-blue-500/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-[0_0_10px_rgba(59,130,246,0.6)] animate-pulse">
+          <div className="library-card-cover-badge absolute top-2.5 left-2.5 z-20 rounded-full bg-blue-500/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-[0_0_10px_rgba(59,130,246,0.6)] animate-pulse">
             {t("projects.inReviewBadge")}
           </div>
         )}
 
         {status === "rejected" && (
-          <div className="absolute top-2.5 left-2.5 z-20 rounded-full bg-red-500/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-[0_0_10px_rgba(239,68,68,0.6)]">
+          <div className="library-card-cover-badge absolute top-2.5 left-2.5 z-20 rounded-full bg-red-500/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-[0_0_10px_rgba(239,68,68,0.6)]">
             {t("projects.rejectedBadge")}
           </div>
         )}
@@ -289,11 +310,13 @@ export function LibraryGameCard({
                 type="button"
                 disabled={playPending}
                 aria-busy={playPending || undefined}
+                aria-label={t("card.play")}
+                title={t("card.play")}
                 onClick={(event) => { event.stopPropagation(); if (!playPending) onPlay(); }}
                 className="library-mobile-play"
               >
                 {playPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Play size={14} fill="currentColor" aria-hidden="true" />}
-                {t("card.play")}
+                <span className="library-mobile-play-label">{t("card.play")}</span>
               </button>
             )}
             {(onEdit || onCopyToProject || onDuplicate || onDelete || onToggleEditingLock || onDownload) && (
@@ -316,9 +339,18 @@ export function LibraryGameCard({
         )}
       </div>
 
-      <h3 className="library-project-title w-full text-[13px] font-bold text-foreground transition-colors group-hover:text-primary">
-        <CardFormatTitle name={item.name} />
-      </h3>
+      <div className="library-card-info">
+        <h3 className="library-project-title w-full text-[13px] font-bold text-foreground transition-colors group-hover:text-primary">
+          <CardFormatTitle name={item.name} />
+        </h3>
+        {(statusLabel || isEditingLocked) && (
+          <div className="library-project-row-status">
+            {statusLabel && <span className="library-project-status-label" title={statusLabel}>{statusLabel}</span>}
+            {isEditingLocked && <span><Lock size={12} aria-hidden="true" />{lockLabel}</span>}
+          </div>
+        )}
+        {metadata}
+      </div>
     </div>
   );
 }

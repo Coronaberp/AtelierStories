@@ -1,7 +1,9 @@
-import { ArrowLeft, Heart, Play } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
+import { Heart, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useOpenWorldPreview } from "@/edition/slots";
 import { useFavoritesStore } from "@/edition/slots.state";
+import { openStoryCard } from "@/lib/story-card-article";
 import type { WorldItem } from "@/stores/worlds";
 
 const CASTLE_ICON = "\u{1F3F0}";
@@ -24,13 +26,12 @@ export function LibraryFavoritesView({
   return (
     <div data-scroll-restoration-id="library-favorites" className="flex h-full w-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden p-4 sm:p-8">
       <div className="mb-8">
-        <button
+        <BackButton
           onClick={onBack}
-          className="mb-4 flex items-center gap-1.5 text-sm text-[#B9B6AE] transition-colors hover:text-gold"
+          className="mb-4"
         >
-          <ArrowLeft className="h-4 w-4" />
           {t("favorites.backToLibrary")}
-        </button>
+        </BackButton>
         <h1 className="flex items-center gap-3 text-[32px] font-black text-white">
           <Heart size={28} className="fill-gold text-gold" />
           {t("favorites.title")}
@@ -41,7 +42,7 @@ export function LibraryFavoritesView({
       </div>
 
       {favorites.length > 0 ? (
-        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
+        <div className="library-card-grid">
           {favorites.map((fav) => {
             const libraryWorld = worlds.find(
               (w) => w.id === fav.worldId || w.sourceWorldId === fav.worldId
@@ -50,16 +51,19 @@ export function LibraryFavoritesView({
             return (
               <button
                 key={fav.id}
-                onClick={() => {
+                type="button"
+                data-story-card={libraryWorld?.id}
+                data-story-card-trigger={libraryWorld ? "" : undefined}
+                onClick={(event) => {
                   if (libraryWorld) {
-                    onSelectItem(libraryWorld);
+                    openStoryCard(event.currentTarget, libraryWorld.id, () => onSelectItem(libraryWorld));
                   } else {
                     void openWorldPreview(fav.worldId);
                   }
                 }}
-                className="group flex flex-col text-left transition-all hover:-translate-y-1"
+                className="group flex min-w-0 flex-col text-left transition-all hover:-translate-y-1"
               >
-                <div className="relative mb-3 aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/5 shadow-lg transition-all group-hover:border-gold/50 group-hover:shadow-[0_8px_25px_rgba(201,162,94,0.15)]">
+                <div className="relative mb-2 aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/5 shadow-lg transition-all group-hover:border-gold/50 group-hover:shadow-[0_8px_25px_rgba(201,162,94,0.15)]">
                   {fav.worldThumbnailUrl ? (
                     <img
                       src={fav.worldThumbnailUrl}
@@ -85,9 +89,11 @@ export function LibraryFavoritesView({
                   </div>
                 </div>
 
-                <h3 className="w-full truncate text-[13px] font-bold text-white transition-colors group-hover:text-gold">
-                  {fav.worldName ?? "Untitled"}
-                </h3>
+                <div className="library-card-info w-full">
+                  <h3 className="library-project-title w-full text-[13px] font-bold text-white transition-colors group-hover:text-gold">
+                    {fav.worldName ?? libraryWorld?.name ?? "Untitled"}
+                  </h3>
+                </div>
               </button>
             );
           })}

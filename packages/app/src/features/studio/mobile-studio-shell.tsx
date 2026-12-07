@@ -1,10 +1,10 @@
+import { BackButton } from "@/components/ui/back-button";
 import { Image as PortraitImage } from "@radix-ui/react-avatar";
 import { resolveImageUrl } from "@/lib/asset-url";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import "./card-workspace.css";
 import { RoutesSection } from "../editor/sections/routes";
 import { EndingsSection } from "../editor/sections/endings";
-import { StudioBanner } from "./studio-banner";
 import { ModalHeader } from "../../components/ui/modal-surface";
 import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,9 +12,7 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { navigateBackSafely } from "@/lib/safe-back";
 import type { IDockviewPanelProps } from "dockview-react";
-import {
-  ArrowLeft,
-  Check,
+import { Check,
   ChevronDown,
   ChevronRight,
   Download,
@@ -22,7 +20,8 @@ import {
   Layers2,
   Loader2,
   Maximize2,
-  MoreVertical,
+  Ellipsis,
+  Pencil,
   Package,
   Play,
   Redo2,
@@ -38,6 +37,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -47,8 +47,9 @@ import { useStudioStore } from "@/stores/studio";
 import type { YuminaBundle } from "@yumina/engine";
 import { BundleCreator, BundleImporter, ImportBundleModal, WorldPublishModal } from "@/edition/slots";
 import { useEdition } from "@/edition/edition";
-import { ExportCardMenu } from "../editor/export-card-menu";
+import { useCardExportOptions } from "../editor/use-card-export-options";
 import { LocalPublicationControl } from "../editor/local-publication-control";
+import { LockedEditorFields } from "../editor/components/locked-editor-fields";
 import { ReviewStateControl } from "../editor/review-state-control";
 import { feedback } from "@/lib/feedback";
 import { AudioSection } from "../editor/sections/audio";
@@ -212,6 +213,18 @@ const MOBILE_PANEL_LABEL_KEYS: Record<MobileStudioPanelId, string> = {
 };
 
 const MOBILE_PANEL_IDS = new Set<MobileStudioPanelId>(Object.keys(MOBILE_PANEL_COMPONENTS) as MobileStudioPanelId[]);
+// These panels create sessions, agent work, or imports. Read-only Studio
+// keeps the authoring panels available for browsing and copying.
+const PANELS_REQUIRING_WRITES = new Set(["ai-chat", "playtest", "marketplace"]);
+
+function studioPanelGroups(readOnly: boolean) {
+  if (!readOnly) return ADE_GROUPS;
+  return ADE_GROUPS.map(group => ({
+    ...group,
+    items: group.items.filter(item => !PANELS_REQUIRING_WRITES.has(item.id)),
+  })).filter(group => group.items.length);
+}
+
 const MIN_SPLIT_PERCENT = 28;
 const MAX_SPLIT_PERCENT = 72;
 
@@ -452,6 +465,8 @@ function MobilePanelRenderer({ panelId, narrativeView, onNarrativeViewChange }: 
   narrativeView?: StudioNarrativeView;
   onNarrativeViewChange?: (view?: StudioNarrativeView) => void;
 }) {
+  const readOnly = useEditorStore(s => s.editingLocked || s.readOnlyInspect || s.guestMode);
+  if (readOnly && PANELS_REQUIRING_WRITES.has(panelId)) return null;
   if (panelId === "narratives") {
     return <NarrativesSection key={narrativeView ?? "outline"} initialView={narrativeView} onViewChange={onNarrativeViewChange} />;
   }
@@ -516,19 +531,21 @@ function MobilePaneFrame({
           <Layers2 className="h-3.5 w-3.5" />
           {t("studio.mobile.switchPanel")}
         </button>
-        <button
-          type="button"
-          onClick={() => onFocus(pane)}
-          className={cn(
-            "inline-flex h-8 w-8 items-center justify-center rounded-full border transition",
-            focused
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border/70 bg-background/80 text-muted-foreground hover:border-primary/60 hover:text-foreground",
-          )}
-          title={pane === "active" ? t("studio.mobile.openSplit") : focused ? t("studio.mobile.backToSplit") : t("studio.mobile.focusPane")}
-        >
-          {focused ? <X className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-        </button>
+        {focused && pane !== "active" ? (
+          <BackButton onClick={() => onFocus(pane)} title={t("studio.mobile.backToSplit")} />
+        ) : (
+          <button
+            type="button"
+            onClick={() => onFocus(pane)}
+            className={cn(
+              "inline-flex h-8 w-8 items-center justify-center rounded-full border transition",
+              focused ? "border-primary bg-primary text-primary-foreground" : "border-border/70 bg-background/80 text-muted-foreground hover:border-primary/60 hover:text-foreground",
+            )}
+            title={pane === "active" ? t("studio.mobile.openSplit") : t("studio.mobile.focusPane")}
+          >
+            {focused ? <X className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+        )}
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <MobilePanelRenderer panelId={panelId} narrativeView={narrativeView} onNarrativeViewChange={onNarrativeViewChange} />
@@ -541,17 +558,19 @@ function MobilePanelPicker({
   open,
   pane,
   currentPanel,
+  readOnly,
   onClose,
   onSelect,
 }: {
   open: boolean;
   pane: MobilePane | null;
   currentPanel: MobileStudioPanelId;
+  readOnly: boolean;
   onClose: () => void;
   onSelect: (panelId: MobileStudioPanelId) => void;
 }) {
   const { t } = useTranslation("editor");
-  const groups = ADE_GROUPS;
+  const groups = studioPanelGroups(readOnly);
 
   if (!open || !pane) return null;
 
@@ -691,14 +710,10 @@ function MobileReviewFrame({
           <Layers2 className="h-3.5 w-3.5" />
           {t("studio.mobile.openSplit")}
         </button>
-        <button
+        <BackButton
           type="button"
           onClick={onBackToAgent}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border/70 bg-background/80 text-muted-foreground transition hover:border-primary/60 hover:text-foreground"
-          title={t("studio.mobile.backToAgent")}
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+          title={t("studio.mobile.backToAgent")} />
       </div>
       {loading ? (
         <div className="flex min-h-0 flex-1 items-center justify-center bg-background p-6 text-xs text-muted-foreground">
@@ -718,6 +733,7 @@ export function MobileStudioShell() {
   const serverWorldId = useEditorStore(s => s.serverWorldId);
   const isDirty = useEditorStore(s => s.isDirty);
   const saving = useEditorStore(s => s.saving);
+  const { options: exportOptions } = useCardExportOptions({ worldId: serverWorldId, disabled: saving });
   const saveDraft = useEditorStore(s => s.saveDraft);
   const setField = useEditorStore(s => s.setField);
   const canUndo = useEditorStore(s => s.canUndo);
@@ -727,7 +743,9 @@ export function MobileStudioShell() {
   const variants = useEditorStore(s => s.variants);
   const variantsLoading = useEditorStore(s => s.variantsLoading);
   const variantLabel = useEditorStore(s => s.variantLabel);
-  const readOnlyInspect = useEditorStore(s => s.readOnlyInspect);
+  const editingLocked = useEditorStore(s => s.editingLocked);
+  const guestMode = useEditorStore(s => s.guestMode);
+  const readOnlyInspect = useEditorStore(s => s.readOnlyInspect || s.editingLocked || s.guestMode);
   const mode = useStudioStore(s => s.mode);
   const pendingAuthoringTask = useStudioStore(s => s.pendingAuthoringTask);
   const opensPersonas = useRouterState({ select: state => isStudioPersonasLink(state.location.search) });
@@ -789,13 +807,15 @@ export function MobileStudioShell() {
   const [showPublishModal, setShowPublishModal] = useState(false);
   const { features } = useEdition();
   const handleSave = useCallback(async () => {
+    if (readOnlyInspect) return;
     saveMobileLayout(serverWorldId, layout);
     await saveDraft();
-  }, [layout, saveDraft, serverWorldId]);
+  }, [layout, readOnlyInspect, saveDraft, serverWorldId]);
 
   // Publish / submit-for-review from mobile Studio — same flow as the classic
   // editor + desktop Studio. A draft variant goes through first-publish review.
   const handlePublishClick = useCallback(async () => {
+    if (readOnlyInspect) return;
     saveMobileLayout(serverWorldId, layout);
     if (useEditorStore.getState().isDirty) {
       const ok = await saveDraft();
@@ -806,14 +826,14 @@ export function MobileStudioShell() {
       return;
     }
     setShowPublishModal(true);
-  }, [layout, saveDraft, serverWorldId, t]);
+  }, [layout, readOnlyInspect, saveDraft, serverWorldId, t]);
 
   const handleVariantSwitch = useCallback(
     async (targetWorldId: string) => {
       if (targetWorldId === serverWorldId || saving) return;
       saveMobileLayout(serverWorldId, layout);
       const store = useEditorStore.getState();
-      if (store.isDirty) {
+      if (store.isDirty && !readOnlyInspect) {
         const saved = await store.saveDraft();
         if (!saved) return;
       }
@@ -822,7 +842,7 @@ export function MobileStudioShell() {
         params: { worldId: targetWorldId },
       });
     },
-    [layout, router, saving, serverWorldId],
+    [layout, readOnlyInspect, router, saving, serverWorldId],
   );
 
   const handlePointerDown = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
@@ -847,7 +867,7 @@ export function MobileStudioShell() {
   }, []);
 
   const selectPanelForPicker = useCallback((panelId: MobileStudioPanelId) => {
-    if (!pickerPane) return;
+    if (!pickerPane || (readOnlyInspect && PANELS_REQUIRING_WRITES.has(panelId))) return;
     updateNarrativeView(pickerPane);
     updateLayout(
       pickerPane === "active"
@@ -861,7 +881,7 @@ export function MobileStudioShell() {
     setReviewPayload(null);
     setReviewLoading(false);
     setPickerPane(null);
-  }, [mode, pickerPane, setMode, updateLayout, updateNarrativeView]);
+  }, [mode, pickerPane, readOnlyInspect, setMode, updateLayout, updateNarrativeView]);
 
   const resetSplit = useCallback(() => {
     updateLayout({ splitPercent: DEFAULT_MOBILE_LAYOUT.splitPercent, mode: "split" });
@@ -876,10 +896,11 @@ export function MobileStudioShell() {
   }, [layout.activePanel, mode, updateLayout]);
 
   const openAgentWorkspace = useCallback(() => {
+    if (readOnlyInspect) return;
     setAgentOpen(true);
     setReviewPayload(null);
     setReviewLoading(false);
-  }, []);
+  }, [readOnlyInspect]);
 
   useEffect(() => {
     if (pendingAuthoringTask?.worldId === serverWorldId) openAgentWorkspace();
@@ -900,6 +921,7 @@ export function MobileStudioShell() {
   }, [updateLayout]);
 
   useEffect(() => {
+    if (readOnlyInspect) return;
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ toolCall?: ToolCall; agentRunId?: string }>).detail;
       if (!detail?.toolCall) return;
@@ -930,9 +952,10 @@ export function MobileStudioShell() {
     };
     window.addEventListener("yumina:studio-mobile-review", handler);
     return () => window.removeEventListener("yumina:studio-mobile-review", handler);
-  }, [apiBase, serverWorldId, updateLayout]);
+  }, [apiBase, readOnlyInspect, serverWorldId, updateLayout]);
 
   useEffect(() => {
+    if (readOnlyInspect) return;
     const handler = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key === "z") {
         event.preventDefault();
@@ -956,20 +979,21 @@ export function MobileStudioShell() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [layout, serverWorldId]);
+  }, [layout, readOnlyInspect, serverWorldId]);
 
-  const isPlaytest = mode === "playtest";
-  const workspaceMode = reviewPayload ? "review" : layout.mode;
-  const activePanel = layout.activePanel;
-  const topPanel = layout.topPanel;
-  const bottomPanel = layout.bottomPanel;
+  const isPlaytest = !readOnlyInspect && mode === "playtest";
+  const workspaceMode = !readOnlyInspect && reviewPayload ? "review" : layout.mode === "review" ? "single" : layout.mode;
+  const canBrowsePanel = (panel: MobileStudioPanelId) => !readOnlyInspect || !PANELS_REQUIRING_WRITES.has(panel);
+  const activePanel = canBrowsePanel(layout.activePanel) ? layout.activePanel : "narratives";
+  const topPanel = canBrowsePanel(layout.topPanel) ? layout.topPanel : "narratives";
+  const bottomPanel = canBrowsePanel(layout.bottomPanel) ? layout.bottomPanel : "lorebook";
   const focusedPanel = focusedPane === "top" ? topPanel : focusedPane === "bottom" ? bottomPanel : null;
   const pickerCurrentPanel = pickerPane === "active" ? activePanel : pickerPane === "top" ? topPanel : bottomPanel;
 
   function openTab(destination: MobileStudioDestination) {
     if (destination === "ai-chat") {openAgentWorkspace(); return;}
     const { panel: id, narrativeView } = mobilePanelDestination(destination);
-    if (!id) return;
+    if (!id || !canBrowsePanel(id)) return;
     if (id === "playtest" && activePanel !== "playtest") {
       lastEditor.current = activePanel === "narratives" && layout.narrativeViews.active === "personas" ? "personas" : activePanel;
     }
@@ -989,6 +1013,7 @@ export function MobileStudioShell() {
     }
   }
   function openDirectInWorkspace(anchor: DirectPlaytestAnchor, returnFocus: () => void, choosePassage: ChooseDirectPassage) {
+    if (readOnlyInspect) return;
     usePlaytestDirect.setState({request:{anchor, choosePassage, returnToPlaytest: () => {
       setAgentOpen(false);
       requestAnimationFrame(returnFocus);
@@ -1003,20 +1028,17 @@ export function MobileStudioShell() {
     if (activePanel === id) openTab(next[index] ?? next[index - 1] ?? "narratives");
   }
   const TabSection = tabSections[activePanel as keyof typeof tabSections];
-  const groups = ADE_GROUPS;
+  const groups = studioPanelGroups(readOnlyInspect);
   const lore = worldDraft.entries.filter(entry => entry.role !== "greeting");
   const label = (id: MobileStudioPanelId) => t(MOBILE_PANEL_LABEL_KEYS[id] as never);
+  const previewLabel = isPlaytest ? t("studio.edit") : t("studio.panels.playtest");
+  const isSaved = Boolean(serverWorldId) && !isDirty;
+  const saveLabel = saving ? t("components.savingUi") : isSaved ? t("shell.saved") : t("studio.save");
   return (
     <div className="card-workspace mobile-studio-shell flex h-full min-h-0 w-full flex-col overflow-hidden overscroll-none bg-background">
-      <div
-        className={cn(
-          "relative isolate shrink-0 border-b px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] transition-colors",
-          isPlaytest ? "border-emerald-500/40 bg-emerald-950/10" : "border-border bg-background/95",
-        )}
-      >
-        <StudioBanner src={worldDraft.bannerImageUrl} crop={worldDraft.bannerCrop} />
-        <div className="flex items-center gap-2">
-          <button
+      <header className="studio-masthead">
+        <div className="studio-masthead__row">
+          <BackButton
             type="button"
             onClick={() => {
               saveMobileLayout(serverWorldId, layout);
@@ -1025,22 +1047,26 @@ export function MobileStudioShell() {
                 serverWorldId ? `/app/library?worldId=${encodeURIComponent(serverWorldId)}` : "/app/library",
               );
             }}
-            className="hover-surface inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground"
-            title={t("studio.backToEditor")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+            className="studio-masthead__back"
+            title={t("common:action.back", { defaultValue: "Back" })}
+          />
 
-          <div className="min-w-0 flex-1">
-            <small>World library</small>
-            <input
-              type="text"
-              value={worldDraft.name}
-              onChange={(e) => setField("name", e.target.value)}
-              placeholder={t("shell.namePlaceholder", { defaultValue: "Untitled" })}
-              readOnly={readOnlyInspect}
-              className="w-full min-w-0 truncate bg-transparent text-sm font-semibold text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
-            />
+          <div className="studio-masthead__identity">
+            <div className="studio-masthead__name">
+              <h1>{worldDraft.name || t("shell.untitledWorld")}</h1>
+              {!readOnlyInspect && (
+                <input
+                  type="text"
+                  aria-label={t("shell.namePlaceholder")}
+                  value={worldDraft.name}
+                  onChange={(event) => setField("name", event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
+                  }}
+                  placeholder={t("shell.namePlaceholder")}
+                />
+              )}
+            </div>
             {variants.length >= 2 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -1061,7 +1087,7 @@ export function MobileStudioShell() {
                     const showStar = variant.isPrimaryVariant && sameLangCount >= 2;
                     // Show 设为主 for any same-language 副 (discoverable); a draft one
                     // is muted + guides to publish first.
-                    const canPromote = variant.isPrimaryVariant === false && sameLangCount >= 2;
+                    const canPromote = !readOnlyInspect && variant.isPrimaryVariant === false && sameLangCount >= 2;
                     const promoteReady = canPromote && variant.status === "published";
                     return (
                       <DropdownMenuItem
@@ -1103,37 +1129,55 @@ export function MobileStudioShell() {
             )}
           </div>
 
-          <button className="studio-preview" onClick={() => openTab(isPlaytest ? lastEditor.current : "playtest")}><Play size={15}/>{isPlaytest ? "Edit" : "Preview"}</button>
-          <button
-            type="button"
-            onClick={undo}
-            disabled={!canUndo}
-            className="hover-surface inline-flex h-9 w-8 items-center justify-center rounded-xl text-muted-foreground disabled:opacity-30"
-            title={t("studio.undo")}
-          >
-            <Undo2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={redo}
-            disabled={!canRedo}
-            className="hover-surface inline-flex h-9 w-8 items-center justify-center rounded-xl text-muted-foreground disabled:opacity-30"
-            title={t("studio.redo")}
-          >
-            <Redo2 className="h-4 w-4" />
-          </button>
+          {!readOnlyInspect && (
+            <>
+              <button
+                type="button"
+                className="studio-masthead__action"
+                onClick={() => openTab(isPlaytest ? lastEditor.current : "playtest")}
+                aria-label={previewLabel}
+                title={previewLabel}
+              >
+                {isPlaytest ? <Pencil /> : <Play />}
+                <span>{previewLabel}</span>
+              </button>
+              <button
+                type="button"
+                className="studio-masthead__action studio-masthead__save"
+                onClick={handleSave}
+                disabled={saving || !isDirty}
+                aria-label={saveLabel}
+                title={saveLabel}
+              >
+                {saving ? <Loader2 className="animate-spin" /> : isSaved ? <Check /> : <Save />}
+                <span>{saveLabel}</span>
+              </button>
+            </>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="hover-surface inline-flex h-9 w-8 items-center justify-center rounded-xl text-muted-foreground"
+                className="studio-masthead__action"
+                aria-label={t("studio.moreActions")}
                 title={t("studio.moreActions")}
               >
-                <MoreVertical className="h-4 w-4" />
+                <Ellipsis />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" collisionPadding={8} className="studio-masthead__menu">
+              {!readOnlyInspect && (
+                <>
+                  <DropdownMenuItem disabled={!canUndo} onSelect={undo}>
+                    <Undo2 />{t("studio.undo")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={!canRedo} onSelect={redo}>
+                    <Redo2 />{t("studio.redo")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem onClick={openSingleWorkspace} className="gap-2 text-xs">
                 <Maximize2 className="h-3.5 w-3.5 text-muted-foreground" />
                 {t("studio.mobile.singleWorkspaceAction")}
@@ -1146,7 +1190,7 @@ export function MobileStudioShell() {
                 <RotateCcw className="h-3.5 w-3.5 text-muted-foreground" />
                 {t("studio.mobile.resetSplit")}
               </DropdownMenuItem>
-              {features.bundles && (
+              {!readOnlyInspect && features.bundles && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setShowImportModal(true)} className="gap-2 text-xs">
@@ -1159,26 +1203,18 @@ export function MobileStudioShell() {
                   </DropdownMenuItem>
                 </>
               )}
+              {!readOnlyInspect && !features.publishing && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>{t("shell.exportCard", { defaultValue: "Export card" })}</DropdownMenuLabel>
+                  {exportOptions}
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving || !isDirty}
-            className="relative inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity disabled:opacity-40"
-          >
-            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-            {t("studio.save")}
-            {isDirty && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-background bg-amber-300" />}
-          </button>
-          {/* Publish + review state in one control (green when live & clean;
-              otherwise shows the state + opens a popover with the action). */}
           {!readOnlyInspect && features.publishing && (
             <ReviewStateControl onPublish={handlePublishClick} size="sm" disabled={saving || !serverWorldId} />
-          )}
-          {!readOnlyInspect && !features.publishing && (
-            <ExportCardMenu worldId={serverWorldId} size="sm" disabled={saving || !serverWorldId} />
           )}
         </div>
 
@@ -1189,7 +1225,7 @@ export function MobileStudioShell() {
         {/* Marketplace CTA — slim primary-tinted row mirrors the simple editor's
             "browse community bundles" card. Hidden once marketplace is the
             active panel so the row doesn't shout at users already there. */}
-        {features.bundles && activePanel !== "marketplace" && topPanel !== "marketplace" && bottomPanel !== "marketplace" && (
+        {!readOnlyInspect && features.bundles && activePanel !== "marketplace" && topPanel !== "marketplace" && bottomPanel !== "marketplace" && (
           <button
             type="button"
             onClick={openMarketplace}
@@ -1204,11 +1240,12 @@ export function MobileStudioShell() {
           </button>
         )}
 
-      </div>
+      </header>
 
+      <LockedEditorFields locked={editingLocked || guestMode} showNotice={editingLocked}>
       <nav aria-label="Card workspace" className="card-tabs">
         <button aria-pressed={!catalogOpen && activePanel === "narratives"} onClick={() => openTab("narratives")}><WorkspaceIcon name="narratives" />{label("narratives")}</button>
-        {pinned.filter(id => !["narratives","first-message","chapters","routes","endings"].includes(id)).map(id => <span className="inline-flex shrink-0" key={id}>
+        {pinned.filter(id => canBrowsePanel(id) && !["narratives","first-message","chapters","routes","endings"].includes(id)).map(id => <span className="inline-flex shrink-0" key={id}>
           <button aria-pressed={!catalogOpen && activePanel === id} onClick={() => openTab(id)}><WorkspaceIcon name={workspaceGroup(id)} />{label(id)}</button>
           <button className="card-tab-close" aria-label={`Close ${label(id)}`} title={`Close ${label(id)}`} onClick={() => closeTab(id)}><WorkspaceIcon name="close" size={14}/></button>
         </span>)}
@@ -1257,7 +1294,7 @@ export function MobileStudioShell() {
             </aside>}
             {activePanel !== "ai-chat" && activePanel !== "playtest" && <main className="card-panel" key={activePanel}>
               {activePanel === "lorebook" ? (manageLore ? <EntriesSection compact mobileListMode/> : entryId ? <EntriesSection key={entryId} initialEntryId={entryId} onEntrySelect={id => setEntryId(id ?? undefined)}/> : <p className="card-entry-prompt">Select a lorebook entry.</p>) : activePanel === "narratives" ? (
-                <div className="card-tab-sheet"><MobilePanelRenderer panelId="narratives" narrativeView={layout.narrativeViews.active}
+                <div className="card-tab-sheet card-narratives-sheet"><MobilePanelRenderer panelId="narratives" narrativeView={layout.narrativeViews.active}
                   onNarrativeViewChange={view => updateNarrativeView("active", view)} /></div>
               ) : TabSection ? <div className="card-tab-sheet"><TabSection/></div> : <MobilePanelRenderer panelId={activePanel}/>}
             </main>}
@@ -1314,21 +1351,23 @@ export function MobileStudioShell() {
         )}
       </div>
 
+      </LockedEditorFields>
       {!readOnlyInspect && serverWorldId && <FloatingLittleIdot key={serverWorldId} open={agentOpen} onOpenChange={setAgentOpen}/>}
 
       <MobilePanelPicker
         open={pickerPane !== null}
         pane={pickerPane}
         currentPanel={pickerCurrentPanel}
+        readOnly={readOnlyInspect}
         onClose={() => setPickerPane(null)}
         onSelect={selectPanelForPicker}
       />
 
-      {showBundleCreator && (
+      {!readOnlyInspect && showBundleCreator && (
         <BundleCreator onClose={() => setShowBundleCreator(false)} />
       )}
       <Suspense fallback={null}>
-        {showImportModal && (
+        {!readOnlyInspect && showImportModal && (
           <ImportBundleModal
             onClose={() => setShowImportModal(false)}
             onImportBundle={(bundle) => {
@@ -1339,7 +1378,7 @@ export function MobileStudioShell() {
         )}
       </Suspense>
       <Suspense fallback={null}>
-        {showPublishModal && serverWorldId && (
+        {!readOnlyInspect && showPublishModal && serverWorldId && (
           <WorldPublishModal
             initialWorldId={serverWorldId}
             onClose={() => setShowPublishModal(false)}
@@ -1352,7 +1391,7 @@ export function MobileStudioShell() {
           />
         )}
       </Suspense>
-      {importingBundle && (
+      {!readOnlyInspect && importingBundle && (
         <BundleImporter
           bundle={importingBundle}
           onClose={() => setImportingBundle(null)}

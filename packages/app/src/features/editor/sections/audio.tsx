@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useRef, useEffect } from "react";
@@ -12,9 +13,7 @@ import {
   Square,
   FolderOpen,
   Search,
-  Settings2,
-  ArrowLeft,
-} from "lucide-react";
+  Settings2, } from "lucide-react";
 import { feedback } from "@/lib/feedback";
 import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 import { cn } from "@/lib/utils";
@@ -313,17 +312,16 @@ export function AudioSection({ compact, mobileListMode }: { compact?: boolean; m
           !selected && !showBgmPanel && "hidden @[640px]:flex"
         )}>
           {showBgmPanel ? (
-            <div className="w-full"><button type="button" onClick={() => selectTrack(null)} className="m-4 inline-flex items-center gap-2 text-sm text-muted-foreground @[640px]:hidden"><ArrowLeft size={16}/>{t("audio.back")}</button><BgmConfigPanel /></div>
+            <div className="w-full"><BackButton type="button" onClick={() => selectTrack(null)} className="m-4 @[640px]:hidden">{t("audio.back")}</BackButton><BgmConfigPanel /></div>
           ) : selected ? (
             <div className="p-8 lg:p-12">
               {/* Back button — narrow mode only */}
-              <button
+              <BackButton
                 onClick={() => selectTrack(null)}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground @[640px]:hidden mb-4"
+                className="@[640px]:hidden mb-4"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
                 {t("audio.back")}
-              </button>
+              </BackButton>
               <div className="mx-auto max-w-3xl space-y-6">
                 {/* Track Name & Delete */}
                 <div className="flex items-center gap-4">

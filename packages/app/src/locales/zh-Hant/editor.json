@@ -167,6 +167,8 @@
     "mapBooks": "世界書"
   },
   "firstMessage": {
+    "previewJumpTop": "跳到開場白預覽頂部",
+    "previewJumpBottom": "跳到開場白預覽底部",
     "nameLabel": "開場白名稱",
     "namePlaceholder": "例如：學院入學",
     "nameHint": "顯示在路線選擇器中。",

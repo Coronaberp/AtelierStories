@@ -1,6 +1,7 @@
+import { BackButton } from "@/components/ui/back-button";
 import { EditorDeleteControl } from "@/features/editor/components/editor-delete-control";
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, Flag, GitBranch, Plus, Search, Trash2 } from "lucide-react";
+import { Flag, GitBranch, Plus, Search, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Condition, StoryEnding, StoryRoute, Variable, WorldDefinition } from "@yumina/engine";
 import { getStoryValidationIssues } from "@yumina/engine";
@@ -135,7 +136,7 @@ export function StoryStructurePanel({ section, initialId, storyBeat = false }: {
 
         <div data-story-scroll className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto", !selected && "hidden @[640px]:block")}>
           {selected ? <div className="p-5 @[640px]:p-8 @[1000px]:p-12">
-            <button type="button" onClick={() => setSelectedId(null)} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground @[640px]:hidden"><ArrowLeft className="h-4 w-4" />Back to {section}</button>
+            <BackButton type="button" onClick={() => setSelectedId(null)} className="mb-4 @[640px]:hidden">Back to {section}</BackButton>
             <article key={selected.id} data-story-detail={selected.id} className="mx-auto max-w-3xl space-y-6">
               <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-foreground">Edit {singular}</h2>

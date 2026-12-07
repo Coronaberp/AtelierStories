@@ -54,6 +54,16 @@ interface UserProfileState {
   clear: () => void;
 }
 
+type AccountIdentity = { id: string; name: string; image?: string | null };
+
+export function getAccountIdentity(
+  profile: AccountIdentity | null,
+  sessionUser?: AccountIdentity | null,
+): AccountIdentity | null {
+  if (profile && (!sessionUser || profile.id === sessionUser.id)) return profile;
+  return sessionUser ?? null;
+}
+
 let latestProfileRequestId = 0;
 
 const apiBase = import.meta.env?.VITE_API_URL || "";

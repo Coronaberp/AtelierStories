@@ -17,6 +17,7 @@
     "bundles": "资源包"
   },
   "sort": {
+    "control": "排序",
     "sortBy": "排序：",
     "alphabetical": "按字母",
     "recent": "最近",

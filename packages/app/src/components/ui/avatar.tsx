@@ -20,21 +20,33 @@ Avatar.displayName = AvatarPrimitive.Root.displayName;
 
 const AvatarImage = React.forwardRef<
   React.ComponentRef<typeof AvatarPrimitive.Image>,
-  React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Image>
->(({ className, src, ...props }, ref) => (
-  // Resolve raw S3 keys / @asset refs into CDN URLs here so avatars render
-  // everywhere, even from endpoints that return `user.image` unresolved. Also
-  // size them through the CF resizer (~128px) so a user who uploaded a multi-MB
-  // avatar doesn't ship the full original for a 40px circle. Foreign OAuth
-  // avatar URLs (Google/Discord) pass through untransformed.
-  <AvatarPrimitive.Image
-    ref={ref}
-    src={cardImageUrl(src, 128) ?? resolveImageUrl(src)}
-    decoding="async"
-    className={cn("aspect-square h-full w-full", className)}
-    {...props}
-  />
-));
+  React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Image> & { unoptimized?: boolean }
+>(({ className, src, unoptimized, onLoadingStatusChange, ...props }, ref) => {
+  const originalSrc = resolveImageUrl(src);
+  const sizedSrc = unoptimized ? originalSrc : cardImageUrl(src, 128) ?? originalSrc;
+  const [failedTransform, setFailedTransform] = React.useState<string>();
+  const imageSrc = sizedSrc === failedTransform ? originalSrc : sizedSrc;
+
+  return (
+    <AvatarPrimitive.Image
+      key={imageSrc}
+      ref={ref}
+      src={imageSrc}
+      decoding="async"
+      className={cn("aspect-square h-full w-full", className)}
+      onLoadingStatusChange={(status) => {
+        // Radix preloads before mounting the img. Handle transform failures
+        // here so the original gets a chance before showing the initials.
+        if (status === "error" && imageSrc !== originalSrc) {
+          setFailedTransform(imageSrc);
+          return;
+        }
+        onLoadingStatusChange?.(status);
+      }}
+      {...props}
+    />
+  );
+});
 AvatarImage.displayName = AvatarPrimitive.Image.displayName;
 
 const AvatarFallback = React.forwardRef<

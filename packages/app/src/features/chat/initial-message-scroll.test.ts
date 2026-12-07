@@ -6,11 +6,12 @@ import { JSDOM } from "jsdom";
 
 test("reopened chat follows delayed layout, stops on user input, and resets for another session", async () => {
   const dom = new JSDOM('<div id="root"></div>', { pretendToBeVisual: true });
-  const keys = ["window", "document", "navigator", "Element", "HTMLElement", "Node", "MutationObserver", "CustomEvent",
+  const keys = ["window", "document", "navigator", "Element", "HTMLElement", "Node", "MutationObserver", "CustomEvent", "CSS",
     "requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver", "React", "IS_REACT_ACT_ENVIRONMENT"] as const;
   const saved = new Map(keys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const key of keys) {
     const value = key === "React" ? React : key === "IS_REACT_ACT_ENVIRONMENT" ? true
+      : key === "CSS" ? { escape: (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "\\$&") }
       : (dom.window as unknown as Record<string, unknown>)[key];
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
@@ -62,7 +63,7 @@ test("reopened chat follows delayed layout, stops on user input, and resets for 
         { value: { ...api, sessionId, mode } as typeof api }, createElement(MessageList, { rendererComponent: null }))));
     };
     await render("s1");
-    const scroll = container.querySelector<HTMLElement>(".play-message-scroll")!;
+    let scroll = container.querySelector<HTMLElement>(".play-message-scroll")!;
     assert.ok(scroll);
     assert.equal(container.querySelectorAll(".play-message-row").length, 29);
     await resize(500, 2000);
@@ -76,6 +77,7 @@ test("reopened chat follows delayed layout, stops on user input, and resets for 
     await resize(400, 2800);
     assert.equal(scroll.scrollTop, 1000, "reading older messages must not be interrupted");
     await render("s2");
+    scroll = container.querySelector<HTMLElement>(".play-message-scroll")!;
     await resize(400, 3000);
     assert.equal(scroll.scrollTop, 2600, "another session starts at its own latest message");
     scroll.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
@@ -83,7 +85,29 @@ test("reopened chat follows delayed layout, stops on user input, and resets for 
     await resize(400, 3200);
     assert.equal(scroll.scrollTop, 900, "keyboard scrolling also releases the initial anchor");
     await render("preview", "guest-preview");
-    assert.equal(callbacks.size, 0, "preview must not acquire an initial bottom anchor");
+    const guestTranscript = container.querySelector<HTMLElement>(".play-message-scroll")!;
+    await resize(400, 3200);
+    assert.equal(isInitialTranscriptScroll(guestTranscript), false, "guest view does not acquire an initial bottom anchor");
+
+    api.messages = messages.slice(0, 1);
+    await render("single-opening");
+    const singleTranscript = container.querySelector<HTMLElement>(".play-message-scroll")!;
+    await resize(400, 1250);
+    const jump = container.querySelector<HTMLButtonElement>(".classic-jump-to-bottom button")!;
+    assert.equal(jump?.getAttribute("aria-label"), "Jump to bottom", "one overflowing message qualifies without a prior scroll");
+    jump.focus();
+    await act(async () => jump.click());
+    assert.equal(singleTranscript.scrollTop, 850);
+    assert.equal(container.querySelector(".classic-jump-to-bottom button"), null);
+    assert.equal(dom.window.document.activeElement, singleTranscript);
+
+    api.openingPreview = true;
+    api.readOnly = true;
+    await render("preview-opening");
+    await resize(400, 1250);
+    assert.equal(container.querySelector(".classic-jump-to-bottom button"), null);
+    api.openingPreview = false;
+    api.readOnly = false;
 
     // The RPC can resolve well before the separate messages channel renders.
     // A fixed delay must not request page 2 using page 1's stale React state.

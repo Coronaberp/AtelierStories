@@ -2,14 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { useEditorStore } from "@/stores/editor";
+import { getSessionSafe } from "@/lib/auth-client";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
 import { useUnsavedChangesGuard } from "@/features/editor/use-unsaved-changes-guard";
 import { UnsavedChangesDialog } from "@/features/editor/unsaved-changes-dialog";
-
-const EditorShell = lazyRouteComponent(
-  () => import("@/features/editor/editor-shell"),
-  (m) => m.EditorShell
-);
 
 const StudioShell = lazyRouteComponent(
   () => import("@/features/studio/studio-shell"),
@@ -18,35 +14,31 @@ const StudioShell = lazyRouteComponent(
 
 function WorldEditPage() {
   const { worldId } = Route.useParams();
+  const { guestView } = Route.useRouteContext();
   const loadWorld = useEditorStore((s) => s.loadWorld);
   const loadingWorld = useEditorStore((s) => s.loadingWorld);
   const serverWorldId = useEditorStore((s) => s.serverWorldId);
   const isDirty = useEditorStore((s) => s.isDirty);
   const editingLocked = useEditorStore((s) => s.editingLocked);
-  const setReadOnlyInspect = useEditorStore((s) => s.setReadOnlyInspect);
+  const guestMode = useEditorStore((s) => s.guestMode);
+  const setGuestMode = useEditorStore((s) => s.setGuestMode);
   // Block SPA navigation + browser close when there are unsaved changes
-  const blocker = useUnsavedChangesGuard(isDirty);
+  const blocker = useUnsavedChangesGuard(isDirty && !editingLocked && !guestView);
+
+  useEffect(() => {
+    setGuestMode(guestView);
+    return () => setGuestMode(false);
+  }, [guestView, setGuestMode]);
 
   useEffect(() => {
     loadWorld(worldId);
     return () => { useEditorStore.getState().stopAutosave(); };
   }, [worldId, loadWorld]);
 
-  useEffect(() => {
-    setReadOnlyInspect(editingLocked);
-    return () => setReadOnlyInspect(false);
-  }, [editingLocked, setReadOnlyInspect]);
-
   // Show spinner while loading or before the correct world is in the store
-  if (loadingWorld || serverWorldId !== worldId) {
+  if (loadingWorld || serverWorldId !== worldId || guestMode !== guestView) {
     return <LoadingSpinner />;
   }
-
-  if (editingLocked) return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <EditorShell />
-    </Suspense>
-  );
 
   return (
     <>
@@ -59,6 +51,10 @@ function WorldEditPage() {
 }
 
 export const Route = createFileRoute("/app/worlds/$worldId/edit")({
+  beforeLoad: async () => {
+    const session = await getSessionSafe();
+    return { guestView: !session.data };
+  },
   component: WorldEditPage,
 });
 

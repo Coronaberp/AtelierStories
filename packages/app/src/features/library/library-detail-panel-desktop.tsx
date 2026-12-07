@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { CardFormatTitle } from "@/components/card-format-title";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { useOpenWorldPreview } from "@/edition/slots";
@@ -8,9 +9,7 @@ import { useStoryNavigation } from "@/hooks/use-story-navigation";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Play,
+import { Play,
   Pencil,
   Heart,
   Share2,
@@ -360,13 +359,10 @@ export function LibraryDetailPanelDesktop({
       >
         <div className={heroMedia.hasBanner ? "relative z-10 w-full shrink-0 pb-[10rem]" : "relative z-10 h-[38rem] w-full shrink-0"}>
           <div data-world-detail-media={heroMedia.hasBanner ? "banner" : "cover"} className={heroMedia.hasBanner ? "relative aspect-[16/5] w-full overflow-hidden rounded-[2.15rem] border border-white/10 bg-[#202024]" : "absolute inset-x-0 top-0 h-[28rem] overflow-hidden rounded-[2.15rem] border border-white/10 bg-[#202024]"}>
-            <button
+            <BackButton
               onClick={onBack}
-              className="group absolute left-6 top-6 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/80 shadow-lg backdrop-blur-md transition-all hover:bg-black/60 hover:text-white"
-              title={isProject ? t("detail.backToProjects") : t("detail.backToGames")}
-            >
-              <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
-            </button>
+              className="absolute left-6 top-6 z-50"
+              title={isProject ? t("detail.backToProjects") : t("detail.backToGames")} />
 
             {heroMedia.src ? (
               <CroppedImage
@@ -457,13 +453,10 @@ export function LibraryDetailPanelDesktop({
       {/* Hero Banner */}
       <div className="library-detail-hero relative z-10 w-full shrink-0 pb-[10rem]">
         <div data-world-detail-media={heroMedia.hasBanner ? "banner" : "cover"} className={heroMedia.hasBanner ? "library-detail-hero-media relative aspect-[16/5] w-full overflow-hidden rounded-[2.15rem] border border-white/10 bg-[#202024]" : "library-detail-hero-media relative aspect-[16/5] min-h-[28rem] w-full overflow-hidden rounded-[2.15rem] border border-white/10 bg-[#202024]"}>
-          <button
+          <BackButton
             onClick={onBack}
-            className="library-detail-back-button group absolute left-6 top-6 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/80 shadow-lg backdrop-blur-md transition-all hover:bg-black/60 hover:text-white"
-            title={isProject ? t("detail.backToProjects") : t("detail.backToGames")}
-          >
-            <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
-          </button>
+            className="absolute left-6 top-6 z-50"
+            title={isProject ? t("detail.backToProjects") : t("detail.backToGames")} />
 
           {heroMedia.src ? (
             <CroppedImage

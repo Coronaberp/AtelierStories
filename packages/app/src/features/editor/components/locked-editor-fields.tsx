@@ -1,17 +1,27 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Lock } from "lucide-react";
 
 const fieldControl = '[role="switch"],[role="checkbox"],[role="radio"],[data-editor-control]:not([data-editor-control="browse"])';
 
+const LockedEditorContext = createContext(false);
+
+export function useLockedEditorFields() {
+  return useContext(LockedEditorContext);
+}
+
 /** Keep section/file navigation and text selection available on locked cards. */
-export function LockedEditorFields({ locked, children }: { locked: boolean; children: ReactNode }) {
+export function LockedEditorFields({ locked, showNotice = true, children }: {
+  locked: boolean;
+  showNotice?: boolean;
+  children: ReactNode;
+}) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!locked || !root.current) return;
     const surface = root.current;
     const protect = () => {
       for (const input of surface.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input,textarea")) {
-        if (input instanceof HTMLInputElement && input.type === "search") continue;
+        if (input.dataset.editorControl === "browse" || (input instanceof HTMLInputElement && input.type === "search")) continue;
         if (input instanceof HTMLTextAreaElement || ["text", "number", "email", "url", "password"].includes(input.type)) input.readOnly = true;
         else if (input.type !== "hidden") input.disabled = true;
       }
@@ -42,11 +52,11 @@ export function LockedEditorFields({ locked, children }: { locked: boolean; chil
           event.preventDefault(); event.stopPropagation();
         }
       }}>
-      {locked && <div role="status" className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-primary/10 px-4 py-3 text-sm text-foreground">
+      {locked && showNotice && <div role="status" className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-primary/10 px-4 py-3 text-sm text-foreground">
         <Lock aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
         Locked card · Read-only. You can browse its sections and source files.
       </div>}
-      {children}
+      <LockedEditorContext.Provider value={locked}>{children}</LockedEditorContext.Provider>
     </div>
   );
 }

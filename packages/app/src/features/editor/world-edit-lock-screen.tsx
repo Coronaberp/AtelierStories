@@ -1,3 +1,4 @@
+import { BackGlyph } from "@/components/ui/back-button";
 import { LockKeyhole } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,7 @@ export function WorldEditLockScreen() {
       <h1 className="text-xl font-semibold text-foreground">{t("shell.cardLocked", { defaultValue: "Card locked" })}</h1>
       <p className="mt-3 break-words text-sm text-muted-foreground">{name}</p>
       <p className="mt-2 text-sm text-muted-foreground">{t("shell.cardLockedDescription", { defaultValue: "Editing and Studio changes are temporarily disabled. You can still play this card from your library." })}</p>
-      <Link to="/app/library" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">{t("shell.backToLibrary", { defaultValue: "Back to library" })}</Link>
+      <Link to="/app/library" className="site-back mt-5"><BackGlyph />{t("shell.backToLibrary", { defaultValue: "Back to library" })}</Link>
     </div>
   </main>;
 }

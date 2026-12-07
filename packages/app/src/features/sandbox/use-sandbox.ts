@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SandboxBridge, type ApiHandler, type StreamHandler } from "./bridge-parent";
-import type { ChannelDataMap, SandboxMode } from "../../../sandbox/protocol";
+import type { ChannelDataMap, OpeningPreviewEdge, SandboxMode } from "../../../sandbox/protocol";
 import type { StateChannel } from "@yumina/engine";
 import { SANDBOX_DOC_URL } from "@/lib/sandbox-doc-url";
 import { fetchSandboxAsset } from "./asset-fetch";
@@ -132,6 +132,10 @@ export function useSandbox(opts: {
     bridgeRef.current?.setMediaSuspended(suspended);
   }, []);
 
+  const scrollOpeningPreview = useCallback((edge: OpeningPreviewEdge) => {
+    bridgeRef.current?.send({ type: "scroll-opening-preview", edge });
+  }, []);
+
   const sendAudioEnded = useCallback((trackId: string) => {
     bridgeRef.current?.sendAudioEnded(trackId);
   }, []);
@@ -166,6 +170,7 @@ export function useSandbox(opts: {
     installRoot,
     pushChannel,
     setMediaSuspended,
+    scrollOpeningPreview,
     sendAudioEnded,
     restoreComposerDraft,
     restoreTranscriptPosition,

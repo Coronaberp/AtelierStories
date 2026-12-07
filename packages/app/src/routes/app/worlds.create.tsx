@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import { SourceWorldDialog } from "@/features/editor/components/source-world-dialog";
 import { ModalHeader } from "../../components/ui/modal-surface";
 import { ModalFrame, ModalPanel } from "@/components/ui/dialog";
@@ -5,9 +6,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { Suspense, useState, useRef, useCallback, useLayoutEffect } from "react";
 import {
   ChevronRight,
-  Loader2,
-  ArrowLeft,
-  Sparkles,
+  Loader2, Sparkles,
   Wand2,
   Upload,
 } from "lucide-react";
@@ -123,45 +122,24 @@ function TemplatePicker({
     // Mobile shares Discover's document scrollport; the shell owns safe areas.
     <div data-scroll-restoration-id="create-picker" className="create-shell flex h-full min-h-0 w-full overflow-hidden px-4 pb-3 pt-0 md:items-start md:justify-center md:overflow-y-auto md:p-6 lg:p-8">
       <div className="create-col mx-auto flex h-full min-h-0 w-full max-w-[430px] flex-col md:h-auto md:max-w-6xl">
-        <div className="shrink-0 animate-[fadeInUp_0.5s_ease-out_both] md:hidden">
-          <div className="mb-1 flex items-center gap-3">
-            <button
-              onClick={onBack}
-              className="flex min-h-11 items-center gap-2 rounded-full pr-3 text-sm text-white/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              title={t("create.back")}
-            >
-              <ArrowLeft className="h-5 w-5" />
-              {t("create.back")}
-            </button>
-          </div>
-          <div className="relative w-fit">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-5 -inset-y-3 rounded-full bg-amber-200/10 blur-xl"
-            />
-            <h1
-              className="relative mb-3 bg-gradient-to-r from-white via-amber-100 to-amber-200 bg-clip-text text-[clamp(1.75rem,8vw,2rem)] font-bold leading-[1.08] tracking-[-0.035em] text-transparent drop-shadow-[0_2px_14px_rgba(245,190,82,0.32)]"
-              style={{
-                fontFamily:
-                  '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif',
-              }}
-            >
-              {t("create.mobileTitle", {
-                defaultValue: "Create a New Story",
-              })}
-            </h1>
-          </div>
-        </div>
+        <header className="md:hidden">
+          <BackButton
+            type="button"
+            onClick={onBack}
+          >
+            {t("create.back")}
+          </BackButton>
+          <h1 className="mt-2 text-[2rem] leading-tight tracking-tight text-foreground">
+            {t("create.mobileTitle", { defaultValue: "Create a New Story" })}
+          </h1>
+        </header>
 
         <div className="hidden items-end justify-between gap-3 animate-[fadeInUp_0.5s_ease-out_both] md:flex">
           <div className="flex min-w-0 items-start gap-3">
-            <button
+            <BackButton
               onClick={onBack}
-              className="hover-surface mt-0.5 shrink-0 rounded-xl p-2 text-muted-foreground transition-colors hover:text-foreground"
-              title={t("create.back")}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
+              className="mt-0.5"
+              title={t("create.back")} />
             <div className="min-w-0">
               <h1 className="mb-2 text-3xl font-black tracking-tight text-white lg:text-4xl">
                 {t("create.title")}
@@ -179,28 +157,23 @@ function TemplatePicker({
 
         {importError ? <FieldError message={importError} /> : null}
 
-        <div className="create-mobile-grid mt-[clamp(0.75rem,3vh,2rem)] grid min-h-0 flex-1 auto-rows-fr grid-cols-1 gap-[clamp(0.375rem,1vh,0.625rem)] md:hidden">
-          {createOptions.map((option, index) => {
-            return (
-              <button
-                key={option.id}
-                onClick={() => handleClick(option)}
-                className="create-mobile-card group relative grid min-h-0 cursor-pointer grid-cols-[1fr_auto] items-center overflow-hidden rounded-lg border border-border bg-card px-4 py-[clamp(0.5rem,1.25vh,1.25rem)] text-left transition-colors duration-200 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                style={
-                  {
-                    animationDelay: `${index * 100}ms`,
-                  } as React.CSSProperties
-                }
-              >
-                <img src={option.artwork} alt="" className="create-option-art" decoding="async" />
-                <span className="create-option-shade" aria-hidden="true" />
-                <span className="relative z-10 block translate-x-8 text-base font-extrabold leading-tight text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.55)]">
-                  {t(option.titleKey)}
-                </span>
-                <ChevronRight className="relative z-10 h-6 w-6 text-white/85 drop-shadow-[0_1px_8px_rgba(0,0,0,0.55)] transition-transform group-hover:translate-x-0.5" />
-              </button>
-            );
-          })}
+        <div className="create-mobile-grid mt-5 grid gap-1 pb-4 md:hidden">
+          {[...createOptions.filter((option) => option.template), ...createOptions.filter((option) => !option.template)].map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              data-featured={Boolean(option.template)}
+              className="create-mobile-option"
+              onClick={() => handleClick(option)}
+            >
+              <img src={option.artwork} alt="" decoding="async" />
+              <span className="create-mobile-copy">
+                <strong>{t(option.titleKey)}</strong>
+                <span>{t(option.descKey)}</span>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          ))}
         </div>
 
         <div className="create-grid mt-7 hidden grid-cols-1 gap-4 pb-4 md:grid md:grid-cols-2 md:gap-5 lg:grid-cols-3">

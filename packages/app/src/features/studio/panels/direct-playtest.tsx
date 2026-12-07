@@ -1,6 +1,7 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { create } from "zustand";
-import { Check, Loader2, Pencil, X } from "lucide-react";
+import { Check, Loader2, Pencil } from "lucide-react";
 import { extractResponseChoices } from "@yumina/engine";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -314,14 +315,14 @@ export function PlaytestDirectAuthor({ anchor: initialAnchor, onReturn, choosePa
           <h2 className="text-base font-semibold">Little Idot</h2>
           <p className="text-xs text-muted-foreground">Playtest · Story rule</p>
         </div>
-        <Button variant="ghost" size="icon" type="button" aria-label="Return to playtest" onClick={onReturn} disabled={Boolean(busy)}><X /></Button>
+        <BackButton aria-label="Return to playtest" onClick={onReturn} disabled={Boolean(busy)} />
       </header>
       <div ref={scrollArea} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         {savedMessage ? (
           <div className="grid gap-3">
             <p role="status" className="font-medium text-primary">{savedMessage}</p>
             {draft && <p className="text-sm text-foreground">{draft.interpretation}</p>}
-            <Button type="button" onClick={onReturn} className="justify-self-start">Return to playtest</Button>
+            <BackButton onClick={onReturn} className="justify-self-start">Return to playtest</BackButton>
           </div>
         ) : (
           <>

@@ -1,10 +1,11 @@
+import { BackButton } from "@/components/ui/back-button";
 "use client";
 
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ClipboardEvent as ReactClipboardEvent, CSSProperties, FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { Transition, Variants } from "motion/react";
-import { ArrowLeft, Bold, Check, Code, Heading1, Heading2, Heading3, Italic, Link, List, ListOrdered, Minus, Pilcrow, Quote, SquareCode, Strikethrough, Unlink } from "lucide-react";
+import { Bold, Check, Code, Heading1, Heading2, Heading3, Italic, Link, List, ListOrdered, Minus, Pilcrow, Quote, SquareCode, Strikethrough, Unlink } from "lucide-react";
 import { motionTokens } from "../lib/motion-tokens";
 import styles from "./rich-text-editor.module.css";
 
@@ -1518,7 +1519,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             </div>
           </Face> : <Face key="link" direction={direction} reduced={reduced} onSize={onFaceSize}>
             <form className={styles.linkRow} onSubmit={event => { event.preventDefault(); applyLink(); }}>
-              <button type="button" className={styles.tool} aria-label="Back to formatting" onClick={() => closeLink()}><ArrowLeft {...icon} /></button>
+              <BackButton type="button" aria-label="Back to formatting" onClick={() => closeLink()}></BackButton>
               <input
                 ref={linkInputRef}
                 className={styles.linkInput}

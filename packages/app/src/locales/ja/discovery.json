@@ -1,5 +1,11 @@
 {
   "pageTitle": "発見",
+  "classicView": "クラシック表示",
+  "newCardView": "新しいカード表示",
+  "cardViewDescription": "シーンカードにオープニングの画像と物語の紹介を表示します。",
+  "previousOpening": "前のオープニング",
+  "nextOpening": "次のオープニング",
+  "cardViewSaveError": "表示設定を保存できませんでした。もう一度お試しください。",
   "intro": "ここにある世界から、次の物語を見つけましょう。",
   "featured": "注目の世界",
   "featuredFallback": "この世界を開いて、物語の始まりを見てみましょう。",
@@ -66,5 +72,11 @@
   "pageBannerLabel": "ページバナー",
   "pageBannerPublishRequirement": "公開時に必須",
   "pageBannerDescription": "世界のページ上部に表示する横長の画像です。推奨比率は16:5（例：1600 × 500）です。画像なしでも下書きは保存できますが、発見ページへの公開にはページバナーと縦長のカード表紙の両方が必要です。",
-  "pageBannerDraftPlaceholder": "バナーを追加するまでは、下書きのプレビューにカード表紙を使用します"
+  "pageBannerDraftPlaceholder": "バナーを追加するまでは、下書きのプレビューにカード表紙を使用します",
+  "resume": "再開",
+  "sessions": "セッション",
+  "allGenres": "全ジャンル",
+  "searchStories": "物語を検索",
+  "sortStories": "並べ替え",
+  "openStory": "{{title}}を開く"
 }

@@ -1,3 +1,4 @@
+import { reportReloadState } from "@/lib/reload-safety";
 import { currentStatusRoot } from "@/features/editor/lib/status-template-upgrade";
 import { invalidJsonDefault } from "@/features/editor/lib/json-default";
 import { create } from "zustand";
@@ -850,11 +851,11 @@ function commitDraft(
   };
 }
 
-function guestProtectedUpdate(
-  s: Pick<EditorState, "guestMode">,
+function editableMetadataUpdate(
+  s: Pick<EditorState, "guestMode" | "editingLocked">,
   update: Partial<EditorState>,
 ): Partial<EditorState> {
-  return s.guestMode ? {} : update;
+  return s.guestMode || s.editingLocked ? {} : update;
 }
 
 /**
@@ -992,7 +993,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   undo: () => {
     set((s) => {
-      if (s.guestMode) return {};
+      if (s.guestMode || s.editingLocked) return {};
       if (s._past.length === 0) return s;
       const previous = s._past[s._past.length - 1]!;
       const newPast = s._past.slice(0, -1);
@@ -1012,7 +1013,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   redo: () => {
     set((s) => {
-      if (s.guestMode) return {};
+      if (s.guestMode || s.editingLocked) return {};
       if (s._future.length === 0) return s;
       const next = s._future[0]!;
       const newFuture = s._future.slice(1);
@@ -1071,6 +1072,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   loadWorld: async (worldId: string) => {
+    const { guestMode, readOnlyInspect } = get();
     editorSession++;
     retireRecoveryOffer();
     loadAbort?.abort();
@@ -1147,14 +1149,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         _baseSchema: structuredClone(draft),
       });
 
-      // Clear localStorage draft only after successful load
-      localStorage.removeItem(DRAFT_KEY);
+      // Read-only routes leave the browser's writable recovery draft intact.
+      const current = get();
+      const readOnlyView = guestMode || readOnlyInspect || current.guestMode || current.readOnlyInspect || current.editingLocked;
+      if (!readOnlyView) localStorage.removeItem(DRAFT_KEY);
 
       // Offer crash recovery if we found a matching unsaved draft. It stays
       // until acted on (dropping it silently would lose the recovered work),
       // but it belongs to THIS world: the handle is retired by every world
       // swap, and the click re-checks the loaded id in case one slips through.
-      if (recoveryDraft && !data.editingLocked) {
+      if (recoveryDraft && !readOnlyView) {
         const recovered = recoveryDraft;
         dismissRecoveryPill = feedback.persistent(
           tr("editor:shell.recoverDraftFound", "Unsaved changes from last time"),
@@ -1162,8 +1166,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
             label: tr("editor:shell.recoverDraftAction", "Recover"),
             onClick: () => {
               dismissRecoveryPill = null;
-              if (get().serverWorldId !== worldId) return;
-              set(commitDraft(get(), recovered));
+              const current = get();
+              if (current.serverWorldId !== worldId || current.editingLocked || current.guestMode || current.readOnlyInspect) return;
+              set(commitDraft(current, recovered));
             },
           },
           { id: "editor-draft-recovery" },
@@ -1283,8 +1288,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   submitPendingEdit: async () => {
-    const { serverWorldId } = get();
-    if (!serverWorldId) return false;
+    const { serverWorldId, editingLocked, readOnlyInspect, guestMode } = get();
+    if (!serverWorldId || editingLocked || readOnlyInspect || guestMode) return false;
     try {
       // Submit the visible working copy, not an older saved draft. A save that
       // races with more typing leaves isDirty=true; require another click then.
@@ -1335,8 +1340,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   withdrawPendingEdit: async () => {
-    const { serverWorldId } = get();
-    if (!serverWorldId) return false;
+    const { serverWorldId, editingLocked, readOnlyInspect, guestMode } = get();
+    if (!serverWorldId || editingLocked || readOnlyInspect || guestMode) return false;
     try {
       const res = await fetch(`${apiBase}/api/worlds/${serverWorldId}/pending/withdraw`, {
         method: "POST",
@@ -2199,12 +2204,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   loadWorldDefinition: (def, options) => {
+    const preserveServerState = options?.preserveServerState ?? false;
+    const prev = get();
+    if (preserveServerState && (prev.editingLocked || prev.guestMode)) return;
     retireRecoveryOffer();
     loadAbort?.abort();
     if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
-    const preserveServerState = options?.preserveServerState ?? false;
     if (!preserveServerState) editorSession++;
-    const prev = get();
     const base = createEmptyWorld();
     const rawDraft: WorldDefinition = {
       ...base,
@@ -2273,6 +2279,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   applyImportedCover: async (blob) => {
+    const { editingLocked, guestMode, readOnlyInspect } = get();
+    if (editingLocked || guestMode || readOnlyInspect) return;
     // The thumbnail endpoint needs an owned, server-side world. Create one
     // first if this is a fresh import (mirrors the manual cover-upload flow).
     let id = get().serverWorldId;
@@ -2734,12 +2742,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return currentHash !== record.originalHash;
   },
 
-  setGalleryImages: (images) => set((s) => guestProtectedUpdate(s, { galleryImages: images, isDirty: true })),
-  setAnnouncement: (value) => set((s) => guestProtectedUpdate(s, { announcement: value, isDirty: true })),
-  setApproxTime: (value) => set((s) => guestProtectedUpdate(s, { approxTime: value, isDirty: true })),
-  setTags: (tags) => set((s) => guestProtectedUpdate(s, { tags, isDirty: true })),
-  setLanguage: (value) => set((s) => guestProtectedUpdate(s, { language: value, isDirty: true })),
-  setVariantLabel: (value) => set((s) => guestProtectedUpdate(s, { variantLabel: value, isDirty: true })),
+  setGalleryImages: (images) => set((s) => editableMetadataUpdate(s, { galleryImages: images, isDirty: true })),
+  setAnnouncement: (value) => set((s) => editableMetadataUpdate(s, { announcement: value, isDirty: true })),
+  setApproxTime: (value) => set((s) => editableMetadataUpdate(s, { approxTime: value, isDirty: true })),
+  setTags: (tags) => set((s) => editableMetadataUpdate(s, { tags, isDirty: true })),
+  setLanguage: (value) => set((s) => editableMetadataUpdate(s, { language: value, isDirty: true })),
+  setVariantLabel: (value) => set((s) => editableMetadataUpdate(s, { variantLabel: value, isDirty: true })),
 
   loadVariants: async () => {
     const { serverWorldId } = get();
@@ -2763,8 +2771,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   createVariant: async (label: string, language?: string | null) => {
-    const { serverWorldId, isDirty } = get();
-    if (!serverWorldId) return null;
+    const { serverWorldId, isDirty, editingLocked, readOnlyInspect, guestMode } = get();
+    if (!serverWorldId || editingLocked || readOnlyInspect || guestMode) return null;
 
     // Auto-save current world if dirty
     if (isDirty) {
@@ -2798,6 +2806,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   setPrimary: async (variantId: string) => {
+    const { editingLocked, readOnlyInspect, guestMode } = get();
+    if (editingLocked || readOnlyInspect || guestMode) return;
     try {
       const res = await fetch(`${apiBase}/api/worlds/${variantId}/set-primary`, {
         method: "POST",
@@ -3175,3 +3185,5 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     stopServerAutosave();
   },
 }));
+
+reportReloadState(() => ({ editorDirty: useEditorStore.getState().isDirty }));

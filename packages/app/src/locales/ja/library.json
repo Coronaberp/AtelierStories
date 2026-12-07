@@ -17,6 +17,7 @@
     "bundles": "バンドル"
   },
   "sort": {
+    "control": "並べ替え",
     "sortBy": "並び替え:",
     "alphabetical": "アルファベット順",
     "recent": "最近",

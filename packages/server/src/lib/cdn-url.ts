@@ -39,6 +39,8 @@ function getOrigin(): string {
  *
  * Synchronous — pure string manipulation, zero I/O.
  */
+// Older private worlds may still reference bundled cover images.
+const legacyDiscoverCover = /^\/atelier\/discover\/[a-z0-9-]+\.webp$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ASSET_REF_RE = /^@asset:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
@@ -46,7 +48,7 @@ export function resolveImageCdn(url: string | null | undefined): string | null {
   if (!url) return null;
   // Local upload responses can be saved directly as profile/persona images.
   // These are already resolved and must not be encoded as another storage key.
-  if (url.startsWith("/cdn/")) return url;
+  if (url.startsWith("/cdn/") || legacyDiscoverCover.test(url)) return url;
   if (url.startsWith("http")) return url;
   if (url.startsWith("data:") || url.startsWith("blob:")) return null;
   // @asset:UUID references → extract the UUID and route to /cdn/:assetId

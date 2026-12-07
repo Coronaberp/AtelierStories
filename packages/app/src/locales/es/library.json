@@ -19,6 +19,7 @@
     "bundles": "Paquetes"
   },
   "sort": {
+    "control": "Ordenar",
     "sortBy": "Ordenar por:",
     "alphabetical": "Alfabético",
     "recent": "Reciente",

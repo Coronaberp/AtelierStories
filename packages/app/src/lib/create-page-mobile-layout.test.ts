@@ -16,11 +16,8 @@ test("Create keeps desktop panes and identifies its mobile document scroll surfa
     source,
     /className="create-col mx-auto flex h-full min-h-0[^\"]*flex-col md:h-auto/,
   );
-  assert.match(
-    source,
-    /className="create-mobile-grid mt-\[clamp\([^\"]+\)\] grid min-h-0 flex-1 auto-rows-fr grid-cols-1 gap-\[clamp\([^\"]+\)\] md:hidden"/,
-  );
-  assert.match(source, /className="group relative grid min-h-0 cursor-pointer/);
+  assert.match(source, /className="create-mobile-grid [^"]*md:hidden"/);
+  assert.match(source, /className="create-mobile-option"/);
   assert.match(source, /data-scroll-restoration-id="create-picker"/);
   assert.doesNotMatch(source, /min-h-28/);
 });

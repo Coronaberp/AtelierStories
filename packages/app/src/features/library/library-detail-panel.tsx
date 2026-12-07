@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useStoryArticle } from "@/lib/story-card-article";
 import {
   LibraryDetailPanelDesktop,
   type LibraryDetailPanelProps,
@@ -12,6 +13,7 @@ const apiBase = import.meta.env.VITE_API_URL || "";
 
 export function LibraryDetailPanel(incomingProps: LibraryDetailPanelProps) {
   const item = incomingProps.selectedItem;
+  const { articleRef, close, dragHandleProps } = useStoryArticle(item.id, incomingProps.onBack);
   const [preview, setPreview] = useState<{
     item: typeof item;
     bannerImageUrl: string | null;
@@ -36,9 +38,9 @@ export function LibraryDetailPanel(incomingProps: LibraryDetailPanelProps) {
     }).catch(() => { /* Existing portrait remains available if preview cannot load. */ });
     return () => controller.abort();
   }, [item]);
-  const props = preview?.item === item
-    ? { ...incomingProps, selectedItem: { ...item, bannerImageUrl: preview.bannerImageUrl, bannerCrop: preview.bannerCrop } }
-    : incomingProps;
+  const selectedItem = preview?.item === item
+    ? { ...item, bannerImageUrl: preview.bannerImageUrl, bannerCrop: preview.bannerCrop }
+    : item;
   const isMobileDetail = useMediaQuery("(max-width: 767px)");
 
   // A different story starts at its cover. Keep this in the stable parent:
@@ -49,9 +51,13 @@ export function LibraryDetailPanel(incomingProps: LibraryDetailPanelProps) {
     detail?.scrollTo({ top: 0, left: 0, behavior: "auto" });
     detail?.closest<HTMLElement>(".app-shell-main-mobile-scrollable")?.scrollTo({ top: 0, left: 0, behavior: "auto" });
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-  }, [props.selectedItem.id]);
+  }, [item.id]);
 
-  return isMobileDetail
-    ? <LibraryDetailPanelMobile {...props} />
-    : <LibraryDetailPanelDesktop {...props} />;
+  const props = { ...incomingProps, selectedItem, onBack: close };
+  return (
+    <div ref={articleRef} data-story-article={item.id} tabIndex={-1} className="library-story-article">
+      <div {...dragHandleProps} className="library-story-article-grip" aria-hidden="true" />
+      {isMobileDetail ? <LibraryDetailPanelMobile {...props} /> : <LibraryDetailPanelDesktop {...props} />}
+    </div>
+  );
 }
